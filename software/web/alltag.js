@@ -76,7 +76,7 @@ export function start(w, signal) {
 
   // Lautstärke
   const regler = $('#lregler', w);
-  let benutzt = 0;
+  let benutzt = 0, gezeigt = false;                           // gezeigt: Regler hat schon den Wert der Box
   regler.addEventListener('input', e => { benutzt = Date.now(); $('#lzahl', w).textContent = e.target.value + NB + '%'; }, {signal});
   regler.addEventListener('change', async e => {
     benutzt = Date.now();
@@ -89,11 +89,13 @@ export function start(w, signal) {
     const z = S.zustand; if (!z) return;
     const l = z.lautstaerke;
     if (l.prozent == null) {
-      regler.disabled = true; $('#lzahl', w).textContent = '–';
+      regler.disabled = true; gezeigt = false; $('#lzahl', w).textContent = '–';
       $('#ltext', w).textContent = l.ausgaben[l.aktiv].eingerichtet ? 'Der Lautstärkeregler der Box antwortet nicht.' : 'Dieser Ausgang ist noch nicht eingerichtet.';
     } else {
       regler.disabled = false; regler.max = Math.max(l.max, 5);
-      if (Date.now() - benutzt > 2500 && Date.now() - bedient.zeit > 800) { regler.value = l.prozent; $('#lzahl', w).textContent = l.prozent + NB + '%'; }
+      if (!gezeigt || (Date.now() - benutzt > 2500 && Date.now() - bedient.zeit > 800)) {
+        regler.value = l.prozent; $('#lzahl', w).textContent = l.prozent + NB + '%'; gezeigt = true;
+      }
       $('#ltext', w).textContent = `${l.name} · höchstens ${l.max}${NB}%` + (l.max < l.max_ausgang ? ' (gerade Ruhezeit)' : '');
     }
     // Ampel: alles gut oder was zu tun ist

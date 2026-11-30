@@ -23,6 +23,7 @@ import subprocess
 import sys
 import threading
 import time
+import traceback
 import unicodedata
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -885,6 +886,21 @@ GROESSE = {"/api/cover/hochladen": BILD_MAX}                # sonst gilt 4096 By
 
 # ---------------------------------------------------------------- Webserver
 
+FEHLER_PAUSE_S = 300               # derselbe Fehler steht höchstens alle 5 Minuten im Protokoll (die Seite fragt jede Sekunde)
+_FEHLER_ZULETZT = {}
+
+
+def fehler_melden(pfad, e):
+    """Fehler beim Beantworten einer Anfrage mit Fundstelle ins Protokoll (Diagnose) schreiben."""
+    schluessel, jetzt = (pfad, type(e).__name__), time.monotonic()
+    if jetzt - _FEHLER_ZULETZT.get(schluessel, -FEHLER_PAUSE_S) < FEHLER_PAUSE_S:
+        return
+    _FEHLER_ZULETZT[schluessel] = jetzt
+    stellen = traceback.extract_tb(e.__traceback__)
+    wo = " <- ".join(f"{os.path.basename(s.filename)}:{s.lineno} {s.name}" for s in reversed(stellen[-3:]))
+    log(f"Interner Fehler bei {pfad}: {e!r} ({wo})")
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
@@ -928,6 +944,19 @@ class Handler(BaseHTTPRequestHandler):
         return self._antwort(404, {"fehler": "nicht gefunden"})
 
     def do_GET(self):
+        try:
+            self._get()
+        except ConnectionError:                      # das Handy hat nicht mehr auf die Antwort gewartet
+            pass
+        except Exception as e:                       # sonst bräche die Verbindung ab und sähe aus wie "kein WLAN"
+            pfad = urllib.parse.urlsplit(self.path).path
+            fehler_melden(pfad, e)
+            try:
+                self._antwort(500, {"ok": False, "meldung": f"Interner Fehler: {e!r}"})
+            except ConnectionError:
+                pass
+
+    def _get(self):
         url = urllib.parse.urlsplit(self.path)
         pfad, abfrage = url.path, urllib.parse.parse_qs(url.query)
         if pfad in ("/api/karte", "/api/zustand", "/api/karten"):

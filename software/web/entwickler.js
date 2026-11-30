@@ -1,5 +1,5 @@
 // Entwickler-Einstellungen: Ton, Bedienung, Etiketten, System. Alles, was nicht zum Alltag gehört.
-import {$, NB, S, abo, bedient, boxAktion, datum, kopieren, einstLaden, einstSpeichern, esc, holen, kartenLaden, melden, sicher, symbol, toast, zustandLaden, zustandTexte} from './kern.js';
+import {$, NB, S, abo, bedient, boxAktion, datum, kopieren, einstLaden, einstSpeichern, esc, fehlerText, holen, ZEITLIMIT, kartenLaden, melden, sicher, symbol, toast, zustandLaden, zustandTexte} from './kern.js';
 import {equalizer} from './klang.js';
 
 const QUELLE = {aufnahme: 'Aufnahme', sprache: 'Sprachausgabe', ton: 'nur Töne'};
@@ -52,7 +52,7 @@ export function ton(w, signal) {
   holen('/api/ansagen').then(a => {
     $('#aliste', w).innerHTML = a.ansagen.map(x => `<div class="ansage"><button class="btn" data-name="${esc(x.name)}" aria-label="Anhören: ${esc(x.text)}">▶</button>
       <span>${esc(x.text)}<br><span class="q">${QUELLE[x.quelle] || x.quelle} · ${esc(x.name)}</span></span></div>`).join('');
-  }).catch(() => { $('#aliste', w).textContent = 'Keine Verbindung zur Box.'; });
+  }).catch(x => { $('#aliste', w).textContent = fehlerText(x); });
   $('#aliste', w).addEventListener('click', async e => { const b = e.target.closest('[data-name]'); if (b) melden(await sicher('/api/ansage', {name: b.dataset.name})); }, {signal});
 }
 
@@ -138,7 +138,7 @@ export function bedienung(w, signal) {
 
   async function live() {                                                        // Prüfansicht offen: schneller, mit Rohwerten
     while (form.open && !signal.aborted && document.visibilityState === 'visible') {
-      try { anzeigen(await holen('/api/bedienung')); } catch (e) { /* weiter */ }
+      try { anzeigen(await holen('/api/bedienung', ZEITLIMIT.karte)); } catch (e) { /* weiter */ }
       await new Promise(r => setTimeout(r, 300));
     }
   }
@@ -176,7 +176,7 @@ export function bedienung(w, signal) {
           ${el.gesten.map(x => `<div class="geste${x.doppelt ? ' doppelt' : ''}"><span class="wie">${esc(x.wie)}</span><span>${esc(x.was)}</span></div>`).join('')}</div>`;
       }).join('');
       $('#beleghinweise', w).innerHTML = '<b>Schutz gegen Fehlbedienung</b><br>' + b.hinweise.map(esc).join('<br>');
-    } catch (x) { $('#belegliste', w).textContent = 'Keine Verbindung zur Box.'; }
+    } catch (x) { $('#belegliste', w).textContent = fehlerText(x); }
   }, {signal});
 }
 
@@ -282,7 +282,7 @@ export function system(w, signal) {
   $('#mdetails', w).addEventListener('toggle', async e => {
     if (!e.target.open) return;
     try { const m = await holen('/api/meldungen'); const p = $('#mtext', w); p.textContent = m.text || '(keine Meldungen)'; p.scrollTop = p.scrollHeight; }
-    catch (x) { $('#mtext', w).textContent = 'Keine Verbindung zur Box.'; }
+    catch (x) { $('#mtext', w).textContent = fehlerText(x); }
   }, {signal});
   ['#mkopieren', '#dkopieren'].forEach(id => $(id, w).addEventListener('click', async e => {
     const text = $('#' + e.currentTarget.dataset.quelle, w).textContent;
@@ -293,7 +293,7 @@ export function system(w, signal) {
   $('#ddetails', w).addEventListener('toggle', async e => {
     if (!e.target.open) return;
     $('#dtext', w).textContent = 'wird geladen …';
-    try { const d = await holen('/api/diagnose'); $('#dtext', w).textContent = d.text || '(keine Angaben)'; }
-    catch (x) { $('#dtext', w).textContent = 'Keine Verbindung zur Box.'; }
+    try { const d = await holen('/api/diagnose', ZEITLIMIT.diagnose); $('#dtext', w).textContent = d.text || '(keine Angaben)'; }
+    catch (x) { $('#dtext', w).textContent = fehlerText(x); }
   }, {signal});
 }

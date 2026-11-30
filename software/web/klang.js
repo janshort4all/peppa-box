@@ -1,6 +1,6 @@
 // Grafischer Equalizer: 10 Bänder als Punkte auf einer Kurve, senkrecht ziehen (Finger oder Maus),
 // Pfeiltasten am gewählten Punkt, doppelt tippen = 0 dB.
-import {$, esc, holen, melden, sicher, toast} from './kern.js';
+import {$, esc, fehlerText, holen, melden, sicher, toast} from './kern.js';
 
 const VORLAGE_NAMEN = {neutral: 'Neutral', klein: 'Kleiner Lautsprecher', sprache: 'Hörspiel', weich: 'Weicher'};
 const EQ = {B: 360, H: 238, L: 34, R: 10, O: 24, U: 40};                       // Größe und Ränder (SVG-Einheiten)
@@ -10,7 +10,7 @@ const eqKurz = n => n.replace(' kHz', 'k').replace(' Hz', '');
 export async function equalizer(w, signal) {
   w.innerHTML = '<div class="leise">wird geladen …</div>';
   let klang, ziehen = null, timer = null;
-  try { klang = await holen('/api/klang'); } catch (e) { w.textContent = 'Keine Verbindung zur Box.'; return; }
+  try { klang = await holen('/api/klang'); } catch (e) { w.textContent = fehlerText(e); return; }
   if (signal.aborted) return;
 
   const eqX = i => EQ.L + (EQ.B - EQ.L - EQ.R) * (i + 0.5) / klang.namen.length;

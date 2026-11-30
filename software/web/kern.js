@@ -12,8 +12,8 @@ export function esc(t) {
 // ------------------------------------------------------------ gemeinsamer Zustand
 
 // karte: /api/karte (jede Sekunde), zustand: /api/zustand (alle 5 s), einst: Einstellungen,
-// karten: Kartenliste samt Etikett-Angaben, offline: Box gerade nicht erreichbar
-export const S = {karte: null, zustand: null, einst: null, ausgaenge: {}, karten: null, offline: false, stand: 0};
+// karten: Kartenliste samt Etikett-Angaben, offline: Box seit einer Weile nicht erreichbar, boxfehler: Box antwortet seit einer Weile fehlerhaft
+export const S = {karte: null, zustand: null, einst: null, ausgaenge: {}, karten: null, offline: false, boxfehler: false, stand: 0};
 export const bus = new EventTarget();
 const melde = name => bus.dispatchEvent(new Event(name));
 
@@ -25,9 +25,26 @@ export function abo(signal, name, fn, sofort = true) {
 
 // ------------------------------------------------------------ Verbindung zur Box
 
-export async function holen(pfad) {
-  const r = await fetch(pfad, {cache: 'no-store'});
-  return r.json();
+// Ein einzelner Aussetzer ist normal (WLAN-Wechsel, Handy wacht gerade auf). Gemeldet wird erst, was so lange anhält.
+export const GEDULD_MS = 10000;
+// Länger wartet die Seite nicht auf eine Antwort (die Diagnose sammelt viele Angaben und darf länger brauchen)
+export const ZEITLIMIT = {karte: 6000, zustand: 15000, sonst: 30000, diagnose: 120000};
+/** Die Box hat geantwortet, aber mit einem Fehler oder unlesbar: kein Verbindungsproblem. */
+export class BoxFehler extends Error {}
+
+export async function holen(pfad, zeitlimit = ZEITLIMIT.sonst) {
+  const abbruch = new AbortController();
+  const uhr = setTimeout(() => abbruch.abort(), zeitlimit);
+  try {
+    const r = await fetch(pfad, {cache: 'no-store', signal: abbruch.signal});
+    const text = await r.text();
+    if (!r.ok) throw new BoxFehler(`${pfad}: Fehler ${r.status}`);
+    try { return JSON.parse(text); } catch (e) { throw new BoxFehler(`${pfad}: Antwort unlesbar`); }
+  } finally { clearTimeout(uhr); }
+}
+/** Text für eine Seite, deren Abfrage gescheitert ist. */
+export function fehlerText(e) {
+  return e instanceof BoxFehler ? 'Die Box meldet einen Fehler.' : 'Keine Verbindung zur Box.';
 }
 export async function senden(pfad, daten) {
   const kopf = {'X-Peppa-Box': '1'};
@@ -54,18 +71,52 @@ async function einmal(name, tun) {                             // nie zwei gleic
   laeuft[name] = true;
   try { await tun(); } finally { laeuft[name] = false; }
 }
-function offline(wert) {
-  if (S.offline !== wert) { S.offline = wert; melde('verbindung'); }
+let antwortZeit = 0;                    // wann die Box zuletzt geantwortet hat
+let stummSeit = null;                   // seit wann Abfragen ohne Antwort bleiben
+const fehlerSeit = {};                  // je Abfrage: seit wann die Antworten fehlerhaft sind
+let runde = 0;                          // steigt, wenn die Seite wieder sichtbar wird
+
+function verbindungPruefen() {
+  const lange = seit => seit != null && Date.now() - seit >= GEDULD_MS;
+  const offline = lange(stummSeit), boxfehler = Object.values(fehlerSeit).some(lange);
+  if (offline === S.offline && boxfehler === S.boxfehler) return;
+  S.offline = offline; S.boxfehler = boxfehler; melde('verbindung');
+}
+/** Beim Zurückkehren zur Seite zählt nicht mehr, was vorher schiefging (das Handy hat geschlafen). */
+function verbindungNeu() {
+  runde++; stummSeit = null;
+  Object.keys(fehlerSeit).forEach(k => delete fehlerSeit[k]);
+  verbindungPruefen();
+}
+/** Regelmäßige Abfrage, die über die Verbindung Buch führt. Ergibt die Daten oder null. */
+async function abfragen(name, pfad) {
+  const beginn = Date.now(), meine = runde;
+  try {
+    const daten = await holen(pfad, ZEITLIMIT[name]);
+    antwortZeit = Date.now(); stummSeit = null; delete fehlerSeit[name];
+    verbindungPruefen();
+    return daten;
+  } catch (e) {
+    console.warn(e);
+    if (meine === runde) {
+      if (e instanceof BoxFehler) { antwortZeit = Date.now(); stummSeit = null; fehlerSeit[name] ??= beginn; }
+      else stummSeit ??= Math.max(beginn, antwortZeit);        // eine spätere Antwort einer anderen Abfrage zählt
+      verbindungPruefen();
+    }
+    return null;
+  }
 }
 export function karteLaden() {
   return einmal('karte', async () => {
-    try { S.karte = await holen('/api/karte'); offline(false); } catch (e) { offline(true); }
+    const d = await abfragen('karte', '/api/karte');
+    if (d) S.karte = d;
     melde('karte');
   });
 }
 export function zustandLaden() {
   return einmal('zustand', async () => {
-    try { S.zustand = await holen('/api/zustand'); offline(false); melde('zustand'); } catch (e) { offline(true); }
+    const d = await abfragen('zustand', '/api/zustand');
+    if (d) { S.zustand = d; melde('zustand'); }
   });
 }
 export async function einstLaden() {
@@ -93,7 +144,7 @@ export function starten() {
   const sichtbar = () => document.visibilityState === 'visible';
   setInterval(() => { if (sichtbar()) karteLaden(); }, 1000);
   setInterval(() => { if (sichtbar()) zustandLaden(); }, 5000);
-  document.addEventListener('visibilitychange', () => { if (sichtbar()) { karteLaden(); zustandLaden(); } });
+  document.addEventListener('visibilitychange', () => { if (sichtbar()) { verbindungNeu(); karteLaden(); zustandLaden(); } });
 }
 
 // Zeitpunkt der letzten Bedienung: kurz danach keine Werte von der Box in Regler schreiben
@@ -258,7 +309,7 @@ async function warteBisZurueck(neuLaden) {
   await new Promise(r => setTimeout(r, 3000));
   for (let i = 0; i < 90; i++) {
     try {
-      await holen('/api/karte');
+      await holen('/api/karte', ZEITLIMIT.karte);
       if (neuLaden) { location.reload(); return; }              // neue Fassung der Seite holen
       $('#voll').classList.add('versteckt'); zustandLaden(); return;
     } catch (e) { /* noch nicht da */ }

@@ -1174,3 +1174,12 @@ Recherche in den offenen Issues und im CHANGELOG von librespot (Stand 17.11.2026
 - **Lücke 2 (`Steuerung._soll_pruefen`):** Nach einem Start an der gemerkten Stelle vergleicht die Prüfung den laufenden Titel mit dem gemerkten (auch `linked_from`). Zweimal falsch → einmal neu starten, jetzt über die Nummer in der Titelliste (`offset.position`, neu: `spotify.abspielen(index=…)`), sonst wieder über die URI. Bleibt es falsch, läuft die Karte ab dort. Solange der Titel falsch ist, wird **keine Stelle gemerkt** (vorher hätte die falsche Stelle die gemerkte überschrieben).
 - **Tests:** neu `software/test_titelfolge.py` (13). Gesamt 614 grün, 1 übersprungen. Update über die Eltern-Seite reicht.
 - **Am Gerät zu prüfen:** Protokollzeilen „Titelfolge: …“ und „Falscher Titel nach dem Start …“. Bei einer Hörspiel-Karte (Album) ein Kapitel zu Ende laufen lassen: nächstes Kapitel folgt.
+
+## Nachtrag 30.11.2026 – Meldung „Keine Verbindung zur Box“, obwohl die Box spielt (Branch `fix/verbindungsmeldung-3011`)
+- **Anlass:** Die Eltern-Seite zeigte oft den roten Balken, während die Box fehlerfrei spielte. Umsetzung freigegeben am 30.11.
+- **Befund im Code (nicht am Gerät nachgestellt):** eine einzige fehlgeschlagene Abfrage zeigte den Balken; jeder Fehler (auch ein interner der Box-Seite oder eine unlesbare Antwort) hieß „nicht im WLAN“; Abfragen hatten kein Zeitlimit. Welche Ursache am Gerät zuschlägt, ist offen.
+- **Änderung `web/kern.js`:** Balken erst, wenn 10 s lang keine Antwort kommt (`GEDULD_MS`); Zeitlimits je Abfrage (`ZEITLIMIT`: Karte 6 s, Zustand 15 s, Diagnose 120 s, sonst 30 s); beim Zurückkehren zur Seite beginnt die Zählung neu. Aktionen (Knöpfe) haben weiter kein Zeitlimit.
+- **Interne Fehler:** `peppa_web` antwortet mit 500 statt die Verbindung abzubrechen und schreibt „Interner Fehler bei …“ mit Fundstelle ins Protokoll (gleicher Fehler höchstens alle 5 min). Die Seite zeigt dafür nach 10 s eine eigene Meldung.
+- **Lautstärke:** Nach einem Seitenwechsel stand bis zur nächsten Zustandsabfrage „–“; der Wert erscheint jetzt sofort.
+- **Tests:** `test_browser` (Aussetzer, 10 s, hängende Abfragen, interner Fehler, Lautstärke), `test_web` (500 + Protokoll). Gesamt 619 grün, 1 übersprungen.
+- **Am Gerät zu prüfen:** Nach dem Übernehmen in `main` Update über die Eltern-Seite (kein `dienst_einrichten.sh`). Erscheint der Balken weiter dauerhaft: Seite über die IP-Adresse statt `peppabox.local` öffnen und die Diagnose ansehen.

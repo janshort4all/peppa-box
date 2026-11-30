@@ -442,6 +442,19 @@ class Seite(unittest.TestCase):
         st, erg = self.senden("/api/ansage", {"name": "bereit"}, kopf=False)
         self.assertEqual(st, 403)
 
+    def test_interner_fehler_antwortet_statt_abzubrechen(self):
+        peppa_web._FEHLER_ZULETZT.clear()
+        with mock.patch.object(peppa_web, "zustand", side_effect=KeyError("probe")), \
+                mock.patch.object(peppa_web, "log") as log:
+            for _ in range(3):
+                with self.assertRaises(urllib.error.HTTPError) as f:
+                    self.holen("/api/zustand")
+                self.assertEqual(f.exception.code, 500)
+                self.assertIn("probe", json.load(f.exception)["meldung"])
+        self.assertEqual(log.call_count, 1, "derselbe Fehler steht nur einmal im Protokoll")
+        self.assertIn("/api/zustand", log.call_args[0][0])
+        self.assertIn("KeyError", log.call_args[0][0])
+
     def test_akku_vom_player_bevorzugt(self):
         p = {"laeuft": True, "akku": {"spannung": 3.9, "prozent": 70, "richtung": "akku"}}
         with mock.patch.object(peppa_web.akku, "lesen") as lesen:

@@ -26,9 +26,14 @@ function bereichsschalter() {
     `<a href="#/${gemerkt(b)}" class="${b === 'dev' ? 'dev' : ''}" data-bereich="${b}" aria-current="false">${v.name}</a>`).join('') + '</div>';
 }
 
+const MELDUNG = {
+  offline: 'Keine Verbindung zur Box. Ist sie an und im WLAN?',
+  boxfehler: 'Die Box ist erreichbar, meldet aber einen Fehler. Näheres unter Entwickler → System → Diagnose.',
+};
+
 function geruest() {
   $('#app').innerHTML = `
-    <div id="banner" class="banner versteckt" role="alert">Keine Verbindung zur Box. Ist sie an und im WLAN?</div>
+    <div id="banner" class="banner versteckt" role="alert"></div>
     <header class="kopf"><img class="logo" src="/logo.png" alt="Peppa Box"><div class="rest" id="chip-kopf"></div>${bereichsschalter()}</header>
     <aside class="seitenleiste" id="seitenleiste">
       <img class="logo" src="/logo.png" alt="Peppa Box">
@@ -94,7 +99,11 @@ function kartenchip() {
 
 geruest();
 abo(new AbortController().signal, 'karte', kartenchip, false);
-bus.addEventListener('verbindung', () => $('#banner').classList.toggle('versteckt', !S.offline));
+bus.addEventListener('verbindung', () => {
+  const art = S.offline ? 'offline' : S.boxfehler ? 'boxfehler' : null, b = $('#banner');
+  if (art) b.textContent = MELDUNG[art];
+  b.classList.toggle('versteckt', !art);
+});
 bus.addEventListener('zustand', () => { $('#rechner').textContent = S.zustand ? S.zustand.rechner : ''; });
 window.addEventListener('hashchange', zeigen);
 starten();

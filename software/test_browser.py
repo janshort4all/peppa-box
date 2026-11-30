@@ -291,15 +291,66 @@ class Browser(unittest.TestCase):
                 pg.click("#dkopieren")
                 self.assertEqual(pg.evaluate("navigator.clipboard.readText()"), "== Version ==\nabc")
 
-    def test_keine_verbindung_zeigt_hinweis(self):
+    def start_verbunden(self):
+        self.pg.goto(self.url + "/#/start")
+        expect(self.pg.locator("#ampel .ampel").first).to_be_visible()          # erste Antworten sind da
+
+    def test_keine_verbindung_zeigt_hinweis_erst_nach_zehn_sekunden(self):
         pg = self.pg
-        pg.goto(self.url + "/#/start")
-        expect(pg.locator("#hero")).to_be_visible()
+        self.start_verbunden()
         self.ctx.set_offline(True)
-        expect(pg.locator("#banner")).to_be_visible(timeout=6000)
+        pg.wait_for_timeout(7000)
+        expect(pg.locator("#banner")).to_be_hidden()
+        expect(pg.locator("#banner")).to_be_visible(timeout=8000)
+        expect(pg.locator("#banner")).to_contain_text("Keine Verbindung zur Box")
         self.ctx.set_offline(False)
         expect(pg.locator("#banner")).to_be_hidden(timeout=6000)
 
+    def test_einzelne_aussetzer_zeigen_nichts(self):
+        pg = self.pg
+        self.start_verbunden()
+        anzahl = []
+
+        def jede_dritte_scheitert(route):
+            anzahl.append(1)
+            route.abort() if len(anzahl) % 3 == 0 else route.continue_()
+        pg.route("**/api/**", jede_dritte_scheitert)
+        for _ in range(26):                                                   # 13 s lang hinsehen
+            pg.wait_for_timeout(500)
+            self.assertTrue(pg.locator("#banner").is_hidden())
+        self.assertGreater(len(anzahl), 6)
+
+    def test_haengende_abfragen_werden_abgebrochen_und_gemeldet(self):
+        pg = self.pg
+        self.start_verbunden()
+        haengt = []
+        pg.route("**/api/**", lambda route: haengt.append(route.request.url))     # nie beantwortet
+        expect(pg.locator("#banner")).to_be_visible(timeout=20000)
+        self.assertGreaterEqual(sum("/api/karte" in u for u in haengt), 2, "nach dem Zeitlimit wird neu gefragt")
+        pg.unroute("**/api/**")
+        expect(pg.locator("#banner")).to_be_hidden(timeout=20000)
+
+    def test_interner_fehler_hat_eigene_meldung(self):
+        pg = self.pg
+        self.start_verbunden()
+        with mock.patch.object(peppa_web, "zustand", side_effect=KeyError("probe")):
+            expect(pg.locator("#banner")).to_be_visible(timeout=20000)
+            expect(pg.locator("#banner")).to_contain_text("meldet aber einen Fehler")
+            pg.wait_for_timeout(2500)                                          # Karten-Abfrage klappt: Meldung bleibt stehen
+            expect(pg.locator("#banner")).to_contain_text("meldet aber einen Fehler")
+        expect(pg.locator("#banner")).to_be_hidden(timeout=8000)
+
+    def test_lautstaerke_steht_sofort_nach_seitenwechsel(self):
+        pg = self.pg
+        info = {"aktiv": "lautsprecher", "name": "Lautsprecher", "prozent": 35, "max": 100, "max_ausgang": 100,
+                "ausgaben": {"lautsprecher": {"name": "Lautsprecher", "eingerichtet": True}}}
+        with mock.patch.object(peppa_web, "lautstaerke_info", return_value=info):
+            self.start_verbunden()
+            pg.click(".leiste a >> text=Zeiten")
+            expect(pg.locator("#inhalt h1")).to_have_text("Zeiten")
+            pg.click(".leiste a >> text=Start")
+            expect(pg.locator("#lzahl")).to_contain_text("35", timeout=500)
+            self.assertEqual(pg.locator("#lregler").input_value(), "35")
 
 if __name__ == "__main__":
     unittest.main()

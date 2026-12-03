@@ -17,6 +17,8 @@ import socket
 import time
 import urllib.request
 
+import netz_ipv4
+
 APRESOLVE = "https://apresolve.spotify.com/?type=accesspoint&type=dealer&type=spclient"
 RUECKFALL = ["ap.spotify.com:443", "ap-gew4.spotify.com:4070"]
 WEB_API = "api.spotify.com:443"          # die Web-API, mit der der Player die Box sucht (zum Vergleich)
@@ -60,7 +62,7 @@ def _host_port(ziel):
     return host, int(port)
 
 
-def ziel_pruefen(ziel, getaddrinfo=socket.getaddrinfo, verbinden=verbinden, zeitlimit=ZEITLIMIT_S):
+def ziel_pruefen(ziel, getaddrinfo=netz_ipv4.ORIGINAL, verbinden=verbinden, zeitlimit=ZEITLIMIT_S):
     """Alle Adressen eines Servers in der Reihenfolge des Systems: [(Familie, IP, ok, Dauer, Fehler)]."""
     host, port = _host_port(ziel)
     gesehen, adressen = set(), []
@@ -76,13 +78,13 @@ def ziel_pruefen(ziel, getaddrinfo=socket.getaddrinfo, verbinden=verbinden, zeit
     return ergebnis
 
 
-def bericht(holen=apresolve_holen, getaddrinfo=socket.getaddrinfo, verbinden=verbinden,
+def bericht(holen=apresolve_holen, getaddrinfo=netz_ipv4.ORIGINAL, verbinden=verbinden,
             zeitlimit=ZEITLIMIT_S):
     """Text für die Diagnose."""
     zeilen = []
     try:
         liste = ziele(holen())
-        zeilen.append("Server laut apresolve.spotify.com (wie librespot):")
+        zeilen.append("Server laut apresolve.spotify.com (wie librespot), Adressen in der Reihenfolge des Systems:")
     except Exception as e:
         liste = [(z, "Rückfall") for z in RUECKFALL] + [(WEB_API, "Web-API (Player)")]
         zeilen.append(f"apresolve.spotify.com nicht erreichbar ({e!r}), Rückfall-Server:")

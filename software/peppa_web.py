@@ -37,8 +37,11 @@ import etikett
 import karten
 import klang
 import lautstaerke
+import netz_ipv4
 import spotify_netz
 import toene
+
+netz_ipv4.einschalten()     # Befund 03.12.2026: IPv6 zu Spotify antwortet nicht (Cover, Titel, Links)
 
 ORDNER = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(ORDNER)
@@ -289,7 +292,11 @@ def _ipv6_jetzt():
     adr = befehl(["ip", "-6", "-o", "addr", "show", "dev", "wlan0", "scope", "global"], zeit=5)[1]
     weg = befehl(["ip", "-6", "route", "show", "default"], zeit=5)[1]
     return (f"Globale IPv6-Adressen: {len([z for z in adr.splitlines() if 'inet6' in z])}\n"
-            f"IPv6-Standardweg: {'ja' if weg.strip() else 'nein'}")
+            f"IPv6-Standardweg: {'ja' if weg.strip() else 'nein'}\n"
+            f"IPv4 zuerst für alle Programme (/etc/gai.conf, auch Raspotify): "
+            f"{'ja' if netz_ipv4.gai_ipv4_zuerst() else 'nein – einmal dienst_einrichten.sh ausführen'}\n"
+            f"IPv4 zuerst in Player und Eltern-Seite: "
+            f"{'ja' if socket.getaddrinfo is netz_ipv4.ipv4_zuerst else 'nein'}")
 
 
 def _wlan_jetzt():

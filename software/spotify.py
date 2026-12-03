@@ -16,6 +16,10 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+import netz_ipv4
+
+netz_ipv4.einschalten()     # Befund 03.12.2026: IPv6 zu Spotify antwortet nicht, jede Anfrage wartete 8 s
+
 CONF_DIR = os.path.expanduser("~/.config/peppa-box")
 CONFIG = os.path.join(CONF_DIR, "config.json")
 TOKEN = os.path.join(CONF_DIR, "spotify_token.json")

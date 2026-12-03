@@ -69,6 +69,16 @@ if command -v iw > /dev/null && [ -d /sys/class/net/wlan0 ]; then
     sudo iw dev wlan0 set power_save off 2> /dev/null || true
 fi
 
+# --- IPv4 vor IPv6 (Befund 03.12.2026): Die Box hat IPv6, aber die IPv6-Adressen der Spotify-Server antworten nicht.
+#     Raspotify (librespot) probierte sie zuerst und wartete bis zum Zeitlimit des Systems (ca. 2 min), bis Spotify
+#     die Box kannte. Mit dieser Zeile in /etc/gai.conf nennt das System IPv4 zuerst; IPv6 bleibt als Rueckfall.
+#     Rueckgaengig: die beiden Zeilen ab "# peppa-box" in /etc/gai.conf loeschen.
+if ! grep -Eq '^[[:space:]]*precedence[[:space:]]+::ffff:0:0/96[[:space:]]+100' /etc/gai.conf 2> /dev/null; then
+    printf '%s\n' '# peppa-box: IPv4 vor IPv6 (Befund 03.12.2026)' 'precedence ::ffff:0:0/96  100' | sudo tee -a /etc/gai.conf > /dev/null
+    echo "IPv4 vor IPv6 eingestellt (/etc/gai.conf)."
+    sudo systemctl try-restart raspotify 2> /dev/null || true
+fi
+
 # --- Rechnername festschreiben, dann cloud-init abschalten.
 #     cloud-init braucht nur der allererste Start (Raspberry Pi Imager: WLAN, Benutzer, Name) und kostet
 #     danach bei jedem Start ca. 4-5 s. Es hat aber den Namen bei jedem Start gesetzt: ohne Festschreiben

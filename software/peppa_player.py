@@ -60,6 +60,11 @@ ABFRAGE = 1.0                 # Sekunden zwischen zwei Abfragen des Lesers
 # Musik setzte kurz aus, obwohl die Karte lag. Jetzt bis zu LESE_VERSUCHE Versuche je Abfrage und "weg"
 # erst nach drei verpassten Abfragen. Die Musik stoppt nach dem Herausnehmen dadurch ca. 1,5 s später.
 WEG_NACH = 3.0                # Sekunden ohne Karte, bis "entfernt" gilt (= drei verpasste Abfragen)
+# 03.12.2026 (Jan: Musik stoppt spät nach dem Herausnehmen und startet spät nach dem Einstecken): Am Lautsprecher
+# wird die Karte 4-mal je Sekunde abgefragt, „weg“ nach 1 s (= vier verpasste Abfragen mit je LESE_VERSUCHE).
+# Mit Kopfhörern bleibt es bei 1-mal je Sekunde und 3 s: dort rauschte das Funkfeld des Lesers hörbar (25.10.).
+KARTE_TAKT_S = 0.25           # Abstand der Kartenabfragen am Lautsprecher
+WEG_NACH_SCHNELL = 1.0        # Sekunden ohne Karte bis "entfernt" am Lautsprecher
 LESE_VERSUCHE = 3             # Versuche je Abfrage, wenn eine Karte liegen müsste
 LESE_PAUSE_S = 0.03
 # Befund 5: Beim Einschieben ist die Karte kurz am Rand des Funkfelds: Nummer lesbar, Link noch nicht. So lange
@@ -401,10 +406,12 @@ class Player:
             if uid != self.aktuell:
                 self.aktuell = uid
                 self._link_offen = None
+                self.log(f"Karte {uid} erkannt.")
                 self._karte_neu(uid, jetzt, erste=True)
             elif self._link_offen and self._link_offen[0] == uid:
                 self._karte_neu(uid, jetzt, erste=False)
-        elif self.aktuell and jetzt - self.letzte_sicht > WEG_NACH:
+        elif self.aktuell and jetzt - self.letzte_sicht > (WEG_NACH_SCHNELL if self._karte_schnell() else WEG_NACH):
+            self.log(f"Karte weg ({jetzt - self.letzte_sicht:.1f} s nicht gelesen).")
             self.st.karte_weg()
             self.aktuell = None
             self._link_offen = None
@@ -737,11 +744,26 @@ class Player:
             self.fortschritt.sichern(sofort=True)   # Pause/Karte weg: Stelle gleich auf die Karte schreiben
         self._spielte = karte
 
+    def _karte_schnell(self):
+        """Karte häufig abfragen? Nur am Lautsprecher (mit Kopfhörern rauschte das Funkfeld hörbar)."""
+        return getattr(getattr(self, "ausgang", None), "eingesteckt", None) is not True
+
+    def bis_zum_naechsten_durchlauf(self, beginn):
+        """Zeit bis zum nächsten Durchlauf (ABFRAGE): am Lautsprecher dazwischen die Karte alle KARTE_TAKT_S lesen."""
+        while True:
+            rest = ABFRAGE - (self.jetzt() - beginn)
+            if rest <= 0.05 or not self._karte_schnell():
+                self.schlaf(max(0.05, rest))
+                return
+            self.schlaf(min(KARTE_TAKT_S, rest))
+            if ABFRAGE - (self.jetzt() - beginn) > 0.05:      # sonst liest gleich der Durchlauf selbst
+                self._karte_lesen()
+
     def lauf(self):
         self.starten()
         while True:
             beginn = self.durchlauf()
-            self.schlaf(max(0.05, ABFRAGE - (self.jetzt() - beginn)))
+            self.bis_zum_naechsten_durchlauf(beginn)
 
 
 def main():

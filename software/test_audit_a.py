@@ -512,6 +512,9 @@ class Befund6Lesefehler(MitPlayer):
         self.pl.st.karte_auf.assert_called_once()
 
     def test_zwei_verpasste_abfragen_sind_noch_kein_karte_weg(self):
+        # mit Kopfhörern weiter 1 Abfrage je Sekunde und „weg“ nach 3 s; am Lautsprecher gilt seit 03.12.2026
+        # 4 Abfragen je Sekunde und „weg“ nach 1 s (test_player: kurzer Aussetzer von 0,6 s ist nicht „weg“)
+        self.pl.ausgang.eingesteckt = True
         self.leser.karte = ("AA:BB", self.LINK)
         self.runde(2)
         karte, self.leser.karte = self.leser.karte, None

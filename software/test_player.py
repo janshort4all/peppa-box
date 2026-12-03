@@ -390,6 +390,66 @@ class Probelauf(unittest.TestCase):
     PL = "spotify:playlist:37i9dQZF1DXcBWIGoYBM5M"
     AL = "spotify:album:4aawyAB9vmqN3uQ7FjRGTy"
 
+    # 03.12.2026: Musik stoppte spät nach dem Herausnehmen und startete spät nach dem Einstecken
+    def _schnell_lauf(self, sekunden, ereignisse=()):
+        """Hauptschleife wie lauf(), mit simulierter Uhr. ereignisse: [(Zeitpunkt ab jetzt, Karte oder None)]."""
+        self.pl.schlaf = lambda s: setattr(self.uhr, "t", self.uhr.t + s)
+        start, offen = self.uhr.t, sorted(ereignisse, key=lambda e: e[0])
+        lesen = self.leser.read_uid
+
+        def read_uid():
+            while offen and self.uhr.t - start >= offen[0][0]:
+                self.leser.karte = offen.pop(0)[1]
+            return lesen()
+        self.leser.read_uid = read_uid
+        while self.uhr.t - start < sekunden:
+            beginn = self.pl.durchlauf()
+            self.pl.bis_zum_naechsten_durchlauf(beginn)
+
+    def _weg_zeit(self):
+        aufrufe = [c for c in self.pl.st.karte_weg.mock_calls]
+        return len(aufrufe)
+
+    def test_lautsprecher_karte_weg_nach_gut_einer_sekunde(self):
+        karte = ("AA:BB", "https://open.spotify.com/playlist/37i9dQZF1DX?si=1")
+        self.leser.karte = karte
+        self._schnell_lauf(2)
+        self.pl.st.karte_weg.reset_mock()
+        self._schnell_lauf(1.6, [(0.1, None)])                             # nach 0,1 s herausgenommen
+        self.assertEqual(self._weg_zeit(), 1)                             # spätestens 1,5 s danach „weg“
+
+    def test_lautsprecher_kurzer_aussetzer_ist_nicht_weg(self):
+        karte = ("AA:BB", "https://open.spotify.com/playlist/37i9dQZF1DX?si=1")
+        self.leser.karte = karte
+        self._schnell_lauf(2)
+        self.pl.st.karte_weg.reset_mock()
+        self._schnell_lauf(4, [(0.1, None), (0.7, karte)])               # 0,6 s nicht lesbar (Befund 6)
+        self.assertEqual(self._weg_zeit(), 0)
+
+    def test_lautsprecher_einstecken_wird_sofort_erkannt(self):
+        erkannt = []
+        self.pl.st.karte_auf.side_effect = lambda uri: erkannt.append(self.uhr.t)
+        start = self.uhr.t
+        self._schnell_lauf(1.5, [(0.1, ("AA:BB", "https://open.spotify.com/playlist/37i9dQZF1DX?si=1"))])
+        self.pl.st.karte_auf.assert_called_once_with("spotify:playlist:37i9dQZF1DX")
+        self.assertLess(erkannt[0] - start, 0.1 + peppa_player.KARTE_TAKT_S + 0.05)
+
+    def test_kopfhoerer_bleibt_es_bei_einmal_je_sekunde_und_drei_sekunden(self):
+        self.pl.ausgang.eingesteckt = True
+        gelesen = []
+        karte = ("AA:BB", "https://open.spotify.com/playlist/37i9dQZF1DX?si=1")
+        self.leser.karte = karte
+        self._schnell_lauf(2)
+        orig = self.leser.read_uid
+        self.leser.read_uid = lambda: (gelesen.append(self.uhr.t), orig())[1]
+        self.pl.st.karte_weg.reset_mock()
+        self._schnell_lauf(2.5, [(0.1, None)])
+        self.assertEqual(self._weg_zeit(), 0)                             # nach 2,5 s noch nicht „weg“
+        self._schnell_lauf(2)
+        self.assertEqual(self._weg_zeit(), 1)
+        sekunden = {int(t) for t in gelesen}
+        self.assertLessEqual(len(gelesen), len(sekunden) * peppa_player.LESE_VERSUCHE)   # nur im Durchlauf
+
     def test_karte_ohne_link_spielt_laut_zuordnung_in_der_box(self):
         karten.eintragen("AA:BB:CC:DD", self.PL, auf_karte=False)
         self.leser.karte = ("AA:BB:CC:DD", None)

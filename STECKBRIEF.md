@@ -19,6 +19,7 @@ Diese Datei fasst alle Entscheidungen bis hierher zusammen. Sie gehört in das P
 - Bei der Fehlersuche zuerst den Aufbau der beteiligten Platinen prüfen, dann Kabel und Lötstellen.
 - Slicer ist ElegooSlicer (nicht SatelLite, das ist für Harz).
 - **Kein Umbau mehr an der Box, egal an welchem Teil** (Grundbedingung Jan, 09.11.). Änderungen nur noch an Teilen, die nicht zur Box gehören (Karten); deren Steckteil bleibt maßgleich.
+- **Fertige, geprüfte Software-Änderungen direkt nach `main` übernehmen und pushen, ohne nachzufragen** (Wunsch Jan 03.12.2026), damit er sofort über die Eltern-Seite/App updaten kann. Am Ende sagen, ob für das Update zusätzlich `dienst_einrichten.sh` nötig ist.
 
 ## Aktueller Stand
 

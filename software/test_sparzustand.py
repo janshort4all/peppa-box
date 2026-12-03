@@ -68,13 +68,28 @@ class Taste(Basis):
         self.assertEqual(self.ereignisse, ["aufwecken", "ton"])
         self.assertLess(self.uhr.t - self.t0, 2.5)                     # sofort nach dem Druck (150 ms Entprellung)
 
-    def test_taste_vom_eintritt_weckt_nicht(self):
-        # man hält die Taste noch, als der Sparzustand beginnt: erst loslassen, dann zählt ein neuer Druck
-        self.gedrueckt = [(0.0, 1.0), (4.0, 5.0)]
+    def test_druck_im_uebergang_weckt_beim_loslassen(self):
+        # Befund 03.12.2026: Der Sparzustand beginnt erst beim Loslassen der Eintrittstaste. Ist die Taste beim
+        # Beginn der Wache gedrückt, war das ein neuer Druck im Übergang: beim Loslassen aufwachen.
+        self.gedrueckt = [(0.0, 1.0)]
         w = self.wache()
         self.assertEqual(w.lauf(), "aufgewacht")
-        self.assertGreaterEqual(self.uhr.t - self.t0, 4.0)
-        self.assertLess(self.uhr.t - self.t0, 4.5)
+        self.assertGreaterEqual(self.uhr.t - self.t0, 1.0)
+        self.assertLess(self.uhr.t - self.t0, 1.2)
+        self.assertTrue(any("im Übergang" in m for m in self.meldungen))
+
+    def test_lang_gehaltene_starttaste_gilt_als_klemmend(self):
+        self.gedrueckt = [(0.0, sparzustand.START_DRUCK_MAX_S + 1), (8.0, 9.0)]
+        w = self.wache()
+        self.assertEqual(w.lauf(), "aufgewacht")
+        self.assertGreaterEqual(self.uhr.t - self.t0, 8.0)            # erst der neue Druck weckt
+        self.assertLess(self.uhr.t - self.t0, 8.5)
+
+    def test_stoerimpuls_beim_beginn_weckt_nicht(self):
+        self.gedrueckt = [(0.0, 0.08), (5.0, 5.5)]                    # unter 150 ms: Störung, kein Druck
+        w = self.wache()
+        self.assertEqual(w.lauf(), "aufgewacht")
+        self.assertGreaterEqual(self.uhr.t - self.t0, 5.0)
 
     def test_kurzer_stoerimpuls_weckt_nicht(self):
         self.gedrueckt = [(2.0, 2.08), (3.0, 3.07), (5.0, 5.5)]       # zwei Störungen unter 150 ms, dann ein Druck

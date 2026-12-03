@@ -254,6 +254,44 @@ class Probelauf(unittest.TestCase):
         self.pl.sparzustand("Ein-Taste", None)
         self.assertEqual(len(self.spar), 2)
 
+    # Befund 03.12.2026: Drücke auf die Ein-Taste beim Einschlafen (während „Tschüss“) gingen verloren
+    def test_druck_beim_einschlafen_box_bleibt_wach_und_spielt_weiter(self):
+        self.runde()
+        self.pl.st.karte_uri = "spotify:playlist:A"
+        self.pl.bed.lief_vor_aus = True                                  # Musik lief, als die 2 s erreicht waren
+        beginn = time.monotonic()
+        self.hw.taste_jetzt = lambda: time.monotonic() - beginn > 0.5   # nach dem Loslassen neu gedrückt
+        self.pl.sparzustand("Ein-Taste", "tschuess")
+        self.assertEqual(self.spar, [])                                  # nicht eingeschlafen
+        self.assertFalse(self.pl.faehrt_runter)
+        self.assertEqual(self.ansager.gesagt[-2:], ["tschuess", "start"])
+        self.assertTrue(self.pl.bed.taste_gesperrt)                     # derselbe Druck löst nichts weiter aus
+        self.assertEqual(self.pl.st.wunsch, ("spielen", "spotify:playlist:A"))
+        self.assertFalse(self.hw.schlaeft)                              # Touch/Leser nicht schlafen gelegt
+        self.pl.sparzustand("Ein-Taste", None)                          # später geht es normal
+        self.hw.taste_jetzt = lambda: False
+        self.pl.faehrt_runter = False
+        self.pl.sparzustand("Ein-Taste", None)
+        self.assertEqual(len(self.spar), 1)
+
+    def test_prellen_beim_loslassen_weckt_nicht(self):
+        beginn = time.monotonic()
+        self.hw.taste_jetzt = lambda: time.monotonic() - beginn < peppa_player.SPAREN_RUHE_S * 0.8
+        self.pl.sparzustand("Ein-Taste", "tschuess")
+        self.assertEqual(self.spar, [1])
+
+    def test_ohne_druck_schlaeft_sie_ein(self):
+        self.hw.taste_jetzt = lambda: False
+        self.pl.sparzustand("Ein-Taste", "tschuess")
+        self.assertEqual(self.spar, [1])
+        self.assertNotIn("start", self.ansager.gesagt)
+
+    def test_kurzer_stoerimpuls_beim_einschlafen_weckt_nicht(self):
+        beginn = time.monotonic()
+        self.hw.taste_jetzt = lambda: 0.5 < time.monotonic() - beginn < 0.56   # ca. eine Probe tief
+        self.pl.sparzustand("Ein-Taste", None)
+        self.assertEqual(self.spar, [1])
+
     def test_akku_leer_schaltet_ganz_aus_nicht_sparzustand(self):
         self.pl.herunterfahren("Akku leer", "akku_leer")
         self.assertEqual((self.aus, self.spar), ([1], []))
@@ -314,6 +352,19 @@ class Probelauf(unittest.TestCase):
         for self.warte in (9, 30, 60):
             self.runde()
         self.assertEqual(self.ansager.gesagt[-1], "moment")
+
+    def test_moment_wird_beim_langen_warten_wiederholt(self):
+        # Befund 03.12.2026: Raspotify brauchte gut 2 min; nach dem einen „Einen Moment …“ war es sonst still
+        st = self.pl.st
+        st.wartezeit = lambda: self.warte
+        st.wunsch_zeit, st.problem_art = 7.0, "geraet"
+        for self.warte in range(0, 400, 1):
+            self.runde()
+        self.assertEqual(self.ansager.gesagt.count("moment"), peppa_player.MOMENT_MAX)
+        st.wunsch_zeit = 8.0                                              # neuer Wunsch (z. B. Play): zählt neu
+        for self.warte in (1, 9):
+            self.runde()
+        self.assertEqual(self.ansager.gesagt.count("moment"), peppa_player.MOMENT_MAX + 1)
 
     def test_kein_moment_wenn_musik_schon_fliesst(self):
         # Befund 09.11.: „Einen Moment …“ kam, obwohl die Musik schon 2–3 s lief (Prüfung bestätigt später)

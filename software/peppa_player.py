@@ -68,6 +68,10 @@ LINK_GEDULD_S = 3.0
 LESER_NEU_NACH = 5            # so viele Lesefehler in Folge -> Leser neu einrichten
 LESER_NEU_VERSUCH_S = 10      # fehlt der Leser: so oft neu versuchen
 MOMENT_NACH_S = 8             # Karte wartet so lange auf Musik -> „Einen Moment …“
+MOMENT_WIEDER_S = 45          # wartet sie weiter, „Einen Moment …“ in diesem Abstand wiederholen (Befund 03.12.2026:
+MOMENT_MAX = 4                # nach dem Start dauerte es gut 2 min; danach sonst Stille) – höchstens so oft je Karte
+SPAREN_RUHE_S = 0.3           # Sparzustand: so lange nach dem Loslassen der Ein-Taste nicht auf sie achten (Prellen)
+SPAREN_PROBEN = 3             # … danach so viele Proben in Folge gedrückt (je ca. 50 ms) = neuer Druck: Box bleibt wach
 KEIN_NETZ_NACH_S = 25         # … und so lange bei Netz-/Anmeldefehler -> „kein Internet“ / „Anmeldung“
 FADEN_HAENGT_S = 30
 STATUS_DATEI = einstellungen.lauf_pfad("status")    # im Arbeitsspeicher, schont die SD-Karte
@@ -248,6 +252,7 @@ class Player:
         self._aus_sperre = threading.Lock()
         self.faehrt_runter = False
         self._warte_kennung, self._moment_gesagt, self._netz_gesagt = None, False, False
+        self._moment_anzahl, self._moment_zuletzt = 0, None
         self.st.bei_bereit = self._bereit
 
     # ------------------------------------------------------------ Hilfen für andere Teile
@@ -493,12 +498,20 @@ class Player:
         if w is None or kennung != self._warte_kennung:
             self._warte_kennung = kennung
             self._moment_gesagt = self._netz_gesagt = False
+            self._moment_anzahl, self._moment_zuletzt = 0, None
             if w is None:
                 return
         if self.rueck.fliesst():                   # Musik ist schon zu hören (Tonausgabe meldet Ton), nur die
             self._moment_gesagt = True              # Prüfung bestätigt noch: kein „Einen Moment …“ (Befund 09.11.)
+            self._moment_anzahl = MOMENT_MAX
         if w >= MOMENT_NACH_S and not self._moment_gesagt:
             self._moment_gesagt = True
+            self._moment_anzahl, self._moment_zuletzt = 1, w
+            self.ansager.sagen("moment")
+        elif (self._moment_zuletzt is not None and self._moment_anzahl < MOMENT_MAX
+              and w - self._moment_zuletzt >= MOMENT_WIEDER_S and not self._netz_gesagt):
+            self._moment_anzahl += 1                # wartet weiter (z. B. Raspotify meldet sich erst an): nicht still
+            self._moment_zuletzt = w
             self.ansager.sagen("moment")
         art = self.st.problem_art
         if w >= KEIN_NETZ_NACH_S and not self._netz_gesagt and art in ("netz", "anmeldung"):
@@ -527,7 +540,7 @@ class Player:
             self.faehrt_runter = True
         sparen = ziel == "sparen"
         self.log(f"{'Sparzustand' if sparen else 'Ausschalten'} ({grund}).")
-        self.st.pausieren()
+        lief = self.st.pausieren()
         dev = self.st.dev
 
         def pause():
@@ -538,11 +551,17 @@ class Player:
                 pass
         p = threading.Thread(target=pause, daemon=True)
         p.start()
-        if ansage:
+        geweckt = False
+        if sparen:
+            geweckt = self._warten_auf_taste(ansage, 6 if ansage else 5)
+        elif ansage:
             self.ansager.sagen_und_warten(ansage, 6)
         else:
             self.ansager.warten(5)              # z. B. „Tschüss“ der Ein-Taste zu Ende sprechen lassen
         p.join(3)
+        if geweckt:
+            self._wach_bleiben(lief)
+            return
         self.aufraeumen()
         if sparen:
             self._fuers_aufwachen_zuruecksetzen()
@@ -559,6 +578,51 @@ class Player:
                 pass
             with self._aus_sperre:
                 self.faehrt_runter = False
+
+    def _warten_auf_taste(self, ansage, zeit):
+        """Sparzustand: Ansage („Tschüss“) zu Ende sprechen lassen und dabei auf die Ein-Taste achten. True =
+        neuer Druck, die Box bleibt wach (Befund 03.12.2026: Drücke beim Einschlafen gingen verloren, weil bis zum
+        Start der Wache niemand auf die Taste achtete). Ohne lesbare Taste wie bisher nur warten."""
+        lesen = getattr(self.hw, "taste_jetzt", None)
+        if lesen is None:
+            if ansage:
+                self.ansager.sagen_und_warten(ansage, zeit)
+            else:
+                self.ansager.warten(zeit)
+            return False
+        if ansage:
+            self.ansager.sagen(ansage)
+        beginn, tief = time.monotonic(), 0
+        while True:
+            fertig = self.ansager.warten(0.05)
+            vergangen = time.monotonic() - beginn
+            if vergangen >= SPAREN_RUHE_S:
+                try:
+                    gedrueckt = bool(lesen())
+                except Exception:
+                    gedrueckt = False
+                tief = tief + 1 if gedrueckt else 0
+                if tief >= SPAREN_PROBEN:
+                    return True
+            if vergangen >= zeit or (fertig and vergangen >= SPAREN_RUHE_S + 0.2 and tief == 0):
+                return False
+            if fertig:
+                time.sleep(0.05)
+
+    def _wach_bleiben(self, lief):
+        """Ein-Taste beim Einschlafen gedrückt: Sparzustand abbrechen, Musik zur liegenden Karte geht weiter.
+        Raspotify wurde noch nicht beendet: die Musik ist ohne Wartezeit wieder da."""
+        self.log("Ein-Taste beim Einschlafen gedrückt: Box bleibt wach.")
+        try:
+            self.bed.taste_gesperrt = True      # dieser Druck ist verbraucht (sonst beim Loslassen Akku-Ansage)
+        except Exception:
+            pass
+        self.ansager.sagen("start")
+        lief = lief or bool(getattr(self.bed, "lief_vor_aus", False))
+        if lief and self.st.karte_uri:
+            self.st.karte_auf(self.st.karte_uri)
+        with self._aus_sperre:
+            self.faehrt_runter = False
 
     def aufraeumen(self):
         """Touch-Chip und Kartenleser schlafen legen (vor dem Ausschalten und beim Beenden)."""

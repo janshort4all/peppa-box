@@ -37,6 +37,7 @@ import etikett
 import karten
 import klang
 import lautstaerke
+import spotify_netz
 import toene
 
 ORDNER = os.path.dirname(os.path.abspath(__file__))
@@ -283,6 +284,14 @@ def _wlan_journal(*extra, n):
     return befehl(args, zeit=15)[1]
 
 
+def _ipv6_jetzt():
+    """Hat die Box eine IPv6-Adresse und einen IPv6-Weg ins Internet? (ohne die Adresse selbst zu zeigen)"""
+    adr = befehl(["ip", "-6", "-o", "addr", "show", "dev", "wlan0", "scope", "global"], zeit=5)[1]
+    weg = befehl(["ip", "-6", "route", "show", "default"], zeit=5)[1]
+    return (f"Globale IPv6-Adressen: {len([z for z in adr.splitlines() if 'inet6' in z])}\n"
+            f"IPv6-Standardweg: {'ja' if weg.strip() else 'nein'}")
+
+
 def _wlan_jetzt():
     """Zustand des WLANs, ohne Namen fremder WLANs: Gerät, Funk, Empfang des verbundenen WLANs, Adresse."""
     zeilen = [befehl(["nmcli", "-t", "-f", "DEVICE,TYPE,STATE,CONNECTION", "device"], zeit=10)[1],
@@ -380,6 +389,8 @@ def diagnose():
     abschnitt("Protokoll seit dem Einschalten", lambda: _journal("-b", n=300))
     abschnitt("Protokoll vom vorigen Lauf", vorheriger_lauf)
     abschnitt("WLAN jetzt", _wlan_jetzt)
+    abschnitt("IPv6 der Box", _ipv6_jetzt)
+    abschnitt("Spotify-Server erreichbar (IPv4/IPv6)", spotify_netz.bericht)
     abschnitt("WLAN-Protokoll seit dem Einschalten", lambda: _wlan_journal("-b", n=150))
     abschnitt("WLAN-Protokoll vom vorigen Lauf", lambda: _wlan_journal("-b", "-1", n=80))
     return {"ok": True, "text": "\n\n".join(teile)}

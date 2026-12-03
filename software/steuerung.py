@@ -50,7 +50,9 @@ Abgefangen wird
                            den Ausgang ohne Neustart (seit 09.11.2026). Nur wenn sie hängt, fordert
                            ausgang.py eine Reparatur an (reparatur_anfordern).
 
-Grenzen: Raspotify-Neustarts höchstens alle NEUSTART_ABSTAND Sekunden; hilft das nicht, wächst der
+Grenzen: Wegen „Gerät fehlt“ wird Raspotify erst neu gestartet, wenn es schon ANMELDE_GEDULD_S läuft (seine
+Anmeldung dauerte am 03.12.2026 gut 2 min, Neustarts davor fingen von vorn an).
+Raspotify-Neustarts höchstens alle NEUSTART_ABSTAND Sekunden; hilft das nicht, wächst der
 Abstand bis 15 min (NEUSTART_ABSTAENDE). Ist die Spotify-Anmeldung
 abgelaufen, hilft nur spotify_login.py; das steht dann im Zustand für die Eltern-Seite.
 
@@ -73,6 +75,9 @@ GERAET_FEHLT_NEUSTART = 45     # Karte wartet, Gerät fehlt so lange -> Raspotif
 LEERLAUF_FEHLT_NEUSTART = 180  # ohne Karte: Gerät fehlt so lange -> Raspotify neu starten
 LEERLAUF_PRUEFUNG = 60     # im Leerlauf so oft nach dem Gerät sehen
 NEUSTART_ABSTAND = 120     # höchstens ein Raspotify-Neustart je ... Sekunden
+ANMELDE_GEDULD_S = 300     # „Gerät fehlt“ startet Raspotify erst neu, wenn es schon so lange läuft (Befund 03.12.2026:
+                           # librespot brauchte nach jedem Start gut 2 min, bis Spotify die Box kannte; die Neustarts
+                           # nach 45 s fingen die Wartezeit jedes Mal von vorn an)
 # Bleibt Musik trotz Neustart aus, wächst der Abstand: Viele Neustarts kurz hintereinander machen es
 # schlimmer (09.11.2026: danach antwortete Spotify minutenlang mit 502, auch nach weiteren Neustarts).
 NEUSTART_ABSTAENDE = (NEUSTART_ABSTAND, 300, 600, 900)
@@ -186,6 +191,15 @@ class Dienste:
         wert = aus.partition("=")[2].strip()
         return wert if code == 0 and wert not in ("", "0") else None
 
+    def laeuft_seit_s(self, name):
+        """Sekunden seit dem letzten Start des Dienstes, None wenn unbekannt. systemd und time.monotonic()
+        zählen beide CLOCK_MONOTONIC (Mikro- bzw. Sekunden seit dem Hochfahren)."""
+        wert = self.startzeit(name)
+        try:
+            return max(0.0, time.monotonic() - int(wert) / 1e6) if wert else None
+        except ValueError:
+            return None
+
 
 # ---------------------------------------------------------------- Steuerung
 
@@ -262,6 +276,10 @@ class Steuerung:
         self._soll = None           # [Karte, Titel, Position, Versuch]: Start an gemerkter Stelle, wird geprüft
         # Vorbeugender Neustart: seit wann weder Musik lief noch Raspotify frisch gestartet ist
         self.frisch_seit = jetzt()
+        # Seit wann läuft das aktuelle Raspotify (Uhr der Steuerung)? None = unbekannt (gilt als alt).
+        # Für ANMELDE_GEDULD_S und die Protokollzeile „Spotify kennt die Box (… s nach dem Start)“.
+        self.raspotify_seit = None
+        self._dauer_gemeldet = False
 
     # ------------------------------------------------------------ vom Kartenleser / der Automatik
 
@@ -591,6 +609,7 @@ class Steuerung:
         if dev:
             if self.dev_fehlt_seit is not None or not self.bereit:
                 self.log("Spotify kennt die Box." if self.bereit else "Bereit. Karte auflegen.")
+            self._dauer_melden(jetzt)
             if self.dev_fehlt_seit is not None:
                 self._ok()
             elif self.bereit and self.problem_art == "netz":
@@ -611,8 +630,29 @@ class Steuerung:
             self.dev = None
             if self.dev_fehlt_seit is None:
                 self.dev_fehlt_seit = jetzt
-                self._melden(f"Spotify kennt die Box gerade nicht (Gerät '{self.geraet}' fehlt).", "geraet")
+                self._melden(f"Spotify kennt die Box gerade nicht (Gerät '{self.geraet}' fehlt). Nach dem Start "
+                             f"von Raspotify dauert das zurzeit bis zu 3 min – bitte warten, ein Neustart fängt "
+                             f"die Wartezeit von vorn an.", "geraet")
         return self.dev
+
+    def _raspotify_alter(self, jetzt):
+        """Sekunden seit dem Start des aktuellen Raspotify; sehr groß, wenn unbekannt."""
+        return 1e9 if self.raspotify_seit is None else jetzt - self.raspotify_seit
+
+    def _darf_wegen_geraet_neu(self, jetzt):
+        """„Gerät fehlt“: Raspotify erst neu starten, wenn es seine Anmeldung zu Ende bringen konnte."""
+        return self._raspotify_alter(jetzt) >= ANMELDE_GEDULD_S
+
+    def _raspotify_frisch(self, jetzt):
+        self.raspotify_seit = jetzt
+        self._dauer_gemeldet = False
+
+    def _dauer_melden(self, jetzt):
+        """Einmal je Raspotify-Start: wie lange es dauerte, bis Spotify die Box kannte (Befund 03.12.2026)."""
+        if self._dauer_gemeldet or self.raspotify_seit is None:
+            return
+        self._dauer_gemeldet = True
+        self.log(f"Spotify kennt die Box {int(jetzt - self.raspotify_seit)} s nach dem Start von Raspotify.")
 
     def _verloren_pruefen(self, jetzt):
         """librespot meldete eine verlorene Verbindung: im Leerlauf Raspotify neu starten (True = getan)."""
@@ -645,6 +685,7 @@ class Steuerung:
         ok, aus = self.dienste.neu_starten("raspotify")
         self.log(f"Vorbeugend: Raspotify neu gestartet (seit {minuten} min keine Musik): {'ok' if ok else aus}")
         self.frisch_seit = jetzt
+        self._raspotify_frisch(jetzt)
         self.raspotify_start = self.dienste.startzeit("raspotify")   # eigener Neustart, keine "Absturz"-Meldung
         self.verloren = None
         self.dev, self.dev_zeit, self.dev_fehlt_seit = None, -1e9, None
@@ -664,7 +705,8 @@ class Steuerung:
         except Exception as e:
             self._netzfehler(e, jetzt, zaehlen=False)
             return
-        if dev is None and jetzt - self.dev_fehlt_seit >= LEERLAUF_FEHLT_NEUSTART:
+        if (dev is None and jetzt - self.dev_fehlt_seit >= LEERLAUF_FEHLT_NEUSTART
+                and self._darf_wegen_geraet_neu(jetzt)):
             self._raspotify_neu(jetzt, "Gerät fehlt seit über "
                                 f"{int(jetzt - self.dev_fehlt_seit)} s")
 
@@ -679,6 +721,14 @@ class Steuerung:
             return
         if self.raspotify_start is not None and start != self.raspotify_start:
             self._nach_raspotify_neustart(jetzt, "Raspotify wurde neu gestartet")
+        elif self.raspotify_seit is None:           # erstmals gesehen (Player neu): wie lange läuft es schon?
+            seit = getattr(self.dienste, "laeuft_seit_s", None)
+            try:
+                alter = seit("raspotify") if seit else None
+            except Exception:
+                alter = None
+            if alter is not None:
+                self.raspotify_seit = jetzt - alter
         self.raspotify_start = start
 
     def _nach_raspotify_neustart(self, jetzt, grund):
@@ -686,6 +736,7 @@ class Steuerung:
         self.dev, self.dev_zeit = None, -1e9
         self.verloren = None                        # frisches librespot: die alte Meldung ist erledigt
         self.frisch_seit = jetzt
+        self._raspotify_frisch(jetzt)
         with self._sperre:
             lief = self.ist and self.ist[0] in ("spielt", "startet")
             if self.wunsch and self.wunsch[0] == "spielen" and lief:
@@ -723,7 +774,7 @@ class Steuerung:
             self._netzfehler(e, jetzt)
             return
         if dev is None:
-            if jetzt - self.dev_fehlt_seit >= GERAET_FEHLT_NEUSTART:
+            if jetzt - self.dev_fehlt_seit >= GERAET_FEHLT_NEUSTART and self._darf_wegen_geraet_neu(jetzt):
                 self._raspotify_neu(jetzt, "Karte wartet, Spotify kennt die Box nicht")
             self.naechster_versuch = jetzt + 2
             return
@@ -1168,6 +1219,7 @@ class Steuerung:
         self.raspotify_start = self.dienste.startzeit("raspotify")   # eigener Neustart, keine "Absturz"-Meldung
         self.verloren = None                            # frisches librespot
         self.frisch_seit = jetzt
+        self._raspotify_frisch(jetzt)
         self.dev, self.dev_zeit = None, -1e9
         self.dev_fehlt_seit = None
         with self._sperre:

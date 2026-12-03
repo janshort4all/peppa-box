@@ -77,6 +77,7 @@ class Bedienung:
                  jetzt=time.monotonic, uhr=time.time, log=print, timer=automatik, laut=None, klick=None,
                  sparzustand=None):
         self.sparzustand = sparzustand   # (Grund, Ansage) -> Sparzustand; ohne: die Ein-Taste schaltet ganz aus
+        self.lief_vor_aus = False        # lief Musik, als die Ein-Taste 2 s erreichte?
         self.st, self.auto, self.regler, self.einst = st, auto, regler, einst
         self.sagen_roh, self.akku_info, self.herunterfahren, self.karte = sagen, akku_info, herunterfahren, karte
         self.jetzt, self.uhr, self.log, self.timer, self.laut = jetzt, uhr, log, timer, laut
@@ -234,7 +235,9 @@ class Bedienung:
                 self.taste_aus = True
                 ziel = "in den Sparzustand" if self.sparzustand else "aus"
                 self.log(f"Ein-Taste 2 s gehalten: Box geht beim Loslassen {ziel}.")
-                self.st.pausieren()                   # Musik still = 2 s erreicht; „Tschüss“ erst beim Loslassen
+                # Musik still = 2 s erreicht; „Tschüss“ erst beim Loslassen. Gemerkt, ob Musik lief: drückt man
+                # beim Einschlafen noch einmal, bleibt die Box wach und spielt weiter (Befund 03.12.2026).
+                self.lief_vor_aus = self.st.pausieren()
             if (dauer >= GANZ_AUS_HALTEN_S and self.taste_aus and not self.taste_ganz_aus
                     and not self.taste_klemmt and self.sparzustand):
                 self.taste_ganz_aus = True
@@ -649,6 +652,10 @@ class Hardware:
             self._beruehrt_seit.clear()
             maske = 0
         self._felder_melden(maske, t, cfg)
+
+    def taste_jetzt(self):
+        """Für den Player beim Einschlafen (Befund 03.12.2026): ist die Ein-Taste gerade gedrückt?"""
+        return self._taste_jetzt()
 
     def _taste_jetzt(self):
         """Frisch gelesen: zieht die Ein-Taste gerade SCL nach Masse? (z. B. während einer Übertragung gedrückt)"""

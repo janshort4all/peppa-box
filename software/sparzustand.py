@@ -13,7 +13,10 @@ das WLAN ist aus (Hilfsprogramm sparen.sh, Dienst peppa-standby). Übrig bleibt 
   - Fehler: klappt das Aufwecken nicht (sudo, systemd), neuer Versuch, zuletzt Neustart der Box;
     ein unerwarteter Fehler im Programm weckt die Box ebenfalls, sie darf nie tot im Sparzustand hängen
 
-Die Taste, mit der man in den Sparzustand ging, wird erst beachtet, wenn sie losgelassen war (FREI_S).
+Ist die Taste schon gedrückt, wenn die Wache beginnt, war das ein neuer Druck: Der Sparzustand beginnt erst
+beim Loslassen der Taste, mit der man ihn auslöst (seit 10.11.2026). Wer im Übergang (ca. 1 s zwischen Player und
+Wache) drückt, weckt die Box beim Loslassen (Befund 03.12.2026: solche Drücke gingen verloren). Hält die Taste länger
+als START_DRUCK_MAX_S, gilt sie als klemmend; dann zählt erst ein neuer Druck nach FREI_S losgelassener Taste.
 Alle Geräte, Uhr und Befehle kommen von außen, damit sich alles ohne Hardware prüfen lässt
 (test_sparzustand.py).
 """
@@ -29,7 +32,8 @@ import gpio
 SYSTEMCTL = shutil.which("systemctl") or "/usr/bin/systemctl"
 TAKT_S = 0.05            # Taste 20 mal je Sekunde prüfen
 PROBEN = 3               # so viele gleiche Proben nacheinander = Taste gedrückt (150 ms)
-FREI_S = 0.5             # so lange muss die Taste nach dem Eintritt losgelassen sein
+FREI_S = 0.5             # so lange muss eine klemmende Taste losgelassen sein, bis ein neuer Druck zählt
+START_DRUCK_MAX_S = 3.0  # schon beim Beginn gedrückt und so kurz gehalten = Druck zum Aufwecken (Befund 03.12.2026)
 AUFWECKEN_VERSUCHE = 3
 AUFWECKEN_PAUSE_S = 1.0
 STANDARD_AUS_NACH_H = 6
@@ -78,6 +82,7 @@ class Wache:
         self._tief = 0
         self._aus_versucht = False
         self._bewaffnet = False          # erst nach FREI_S losgelassener Taste
+        self._start_druck = None         # True: Taste war schon beim Beginn gedrückt (wird beim Loslassen bewertet)
 
     # ------------------------------------------------------------ Schritte
 
@@ -135,6 +140,8 @@ class Wache:
         """Ein Durchlauf. Setzt self.ergebnis, wenn der Sparzustand endet."""
         t = self.jetzt()
         g = self._taste_gedrueckt()
+        if self._start_druck is None and g is not None:
+            self._start_druck = bool(g)
         if g is None:                                       # Taste nicht lesbar: nichts erkennen, Zeit läuft weiter
             self._tief = 0
         elif g:
@@ -144,6 +151,12 @@ class Wache:
                 self.aufwachen()
                 return
         else:
+            if self._start_druck:                           # Druck lief schon beim Beginn und ist jetzt zu Ende
+                self._start_druck = False
+                if self._tief >= PROBEN and t - self.beginn < START_DRUCK_MAX_S:
+                    self.log("Ein-Taste war beim Beginn des Sparzustands gedrückt (im Übergang): Box wacht auf.")
+                    self.aufwachen()
+                    return
             self._tief = 0
             if self._frei_seit is None:
                 self._frei_seit = t

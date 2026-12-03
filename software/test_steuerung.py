@@ -663,10 +663,6 @@ class Gegenprobe(unittest.TestCase):
         self.assertEqual(di.neustarts, [])              # Fehler bliebe unbemerkt
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class FakeFortschritt:
     def __init__(self):
         self.daten, self.vergessen_von = {}, []
@@ -767,3 +763,73 @@ class Weiterspielen(Basis):
         self.st.karte_auf("spotify:album:A")
         self.lauf(10)
         self.assertEqual(self.fs.daten["spotify:album:A"]["titel"], "spotify:track:t1")
+
+
+class AnmeldeGeduld(unittest.TestCase):
+    """Befund 03.12.2026: Nach jedem Start brauchte Raspotify gut 2 min, bis Spotify die Box kannte. Die
+    Selbstreparatur startete es bei liegender Karte schon nach 45 s neu und fing die Wartezeit von vorn an."""
+
+    def aufbauen(self, laeuft_seit):
+        self.uhr = Uhr()
+        self.sp = FakeSpotify(self.uhr)
+        self.di = FakeDienste(self.sp)
+        self.di.sp.heilt_bei_neustart = False
+        self.di.laeuft_seit_s = lambda name: laeuft_seit
+        self.meldungen = []
+        self.sp.modus = "weg"                           # Raspotify ist bei Spotify noch nicht angemeldet
+        self.st = Steuerung(self.sp, self.di, jetzt=self.uhr, log=self.meldungen.append)
+
+    def lauf(self, sekunden):
+        ende = self.uhr.t + sekunden
+        while self.uhr.t < ende:
+            self.st.tick()
+            self.uhr.t += 0.25
+
+    def test_frisches_raspotify_wird_nicht_vorzeitig_neu_gestartet(self):
+        self.aufbauen(laeuft_seit=6)                    # wie nach dem Aufwachen: Raspotify läuft seit 6 s
+        self.st.karte_auf("spotify:playlist:A")
+        self.lauf(steuerung.ANMELDE_GEDULD_S - 20)
+        self.assertEqual(self.di.neustarts, [])
+        self.sp.modus = "gut"                           # Anmeldung fertig: spielt ohne Neustart
+        self.lauf(20)
+        self.assertTrue(self.sp.spielend)
+        self.assertEqual(self.di.neustarts, [])
+        dauer = [m for m in self.meldungen if "s nach dem Start von Raspotify" in m]
+        self.assertEqual(len(dauer), 1)
+
+    def test_nach_der_geduld_doch_neustart(self):
+        self.aufbauen(laeuft_seit=6)
+        self.st.karte_auf("spotify:playlist:A")
+        self.lauf(steuerung.ANMELDE_GEDULD_S + 10)
+        self.assertEqual(self.di.neustarts, ["raspotify"])
+
+    def test_eigener_neustart_zaehlt_als_frischer_start(self):
+        self.aufbauen(laeuft_seit=3600)                 # altes Raspotify: nach 45 s neu wie bisher
+        self.st.karte_auf("spotify:playlist:A")
+        self.lauf(steuerung.GERAET_FEHLT_NEUSTART + 15)
+        self.assertEqual(self.di.neustarts, ["raspotify"])
+        self.lauf(steuerung.NEUSTART_ABSTAND + 30)      # Abstand allein reicht nicht mehr
+        self.assertEqual(self.di.neustarts, ["raspotify"])
+        self.lauf(steuerung.ANMELDE_GEDULD_S)
+        self.assertEqual(self.di.neustarts, ["raspotify", "raspotify"])
+
+    def test_leerlauf_ebenso(self):
+        self.aufbauen(laeuft_seit=6)
+        self.lauf(steuerung.ANMELDE_GEDULD_S - 30)      # länger als LEERLAUF_FEHLT_NEUSTART, kürzer als die Geduld
+        self.assertGreater(steuerung.ANMELDE_GEDULD_S - 30, steuerung.LEERLAUF_FEHLT_NEUSTART)
+        self.assertEqual(self.di.neustarts, [])
+        self.lauf(2 * steuerung.LEERLAUF_PRUEFUNG)
+        self.assertEqual(self.di.neustarts, ["raspotify"])
+
+    def test_dauer_wird_je_start_einmal_gemeldet(self):
+        self.aufbauen(laeuft_seit=10)
+        self.sp.modus = "gut"
+        self.lauf(5)
+        self.lauf(120)
+        dauer = [m for m in self.meldungen if "s nach dem Start von Raspotify" in m]
+        self.assertEqual(len(dauer), 1)
+        self.assertIn("10 s nach", dauer[0])
+
+
+if __name__ == "__main__":
+    unittest.main()

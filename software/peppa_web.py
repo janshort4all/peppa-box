@@ -33,6 +33,7 @@ import automatik
 import bedienung
 import cover
 import einstellungen
+import fernbedienung
 import etikett
 import karten
 import klang
@@ -852,6 +853,32 @@ def timer_starten(daten):
     return {"ok": True, "meldung": f"Die Musik endet in {minuten} Minuten (die letzten Sekunden werden leiser)."}
 
 
+FERN_OK = {"play": None, "vor": "Nächster Titel.", "zurueck": "Vorheriger Titel.", "vorspulen": "15 Sekunden vor.",
+           "zurueckspulen": "15 Sekunden zurück.", "von_vorn": "Die Karte beginnt von vorn.",
+           "akku": "Die Box sagt den Akkustand an.",
+           "sparzustand": "Die Box geht in den Sparzustand. Aufwecken mit der Ein-Taste."}
+
+
+def fern_senden(daten):
+    """Fernbedienung: Befehl an den Player (wirkt wie die Taste an der Box, fernbedienung.py)."""
+    befehl = daten.get("befehl")
+    if befehl not in fernbedienung.BEFEHLE:
+        return {"ok": False, "meldung": "Unbekannter Befehl."}
+    z = player_zustand()
+    if not z.get("laeuft"):
+        return {"ok": False, "meldung": "Die Box-Software läuft gerade nicht. Musik neu starten hilft."}
+    if z.get("faehrt_runter"):
+        return {"ok": False, "meldung": "Die Box geht gerade aus."}
+    if befehl in ("play", "vor", "zurueck", "vorspulen", "zurueckspulen", "von_vorn") and not z.get("karte"):
+        return {"ok": False, "meldung": "Es liegt keine Karte im Fach."}
+    try:
+        fernbedienung.senden(befehl)
+    except OSError as e:
+        return {"ok": False, "meldung": f"Befehl nicht abgelegt: {e}"}
+    text = FERN_OK[befehl] or ("Pause." if z.get("wiedergabe") == "spielt" else "Weiter.")
+    return {"ok": True, "meldung": text}
+
+
 def timer_abbrechen(daten=None):
     war = timer_abbrechen_intern()
     return {"ok": True, "meldung": "Schlummer-Timer abgebrochen." if war else "Es lief kein Timer."}
@@ -892,7 +919,7 @@ AKTIONEN = {"/api/update/pruefen": update_pruefen, "/api/update/starten": update
 SCHNELL = {"/api/klang": klang_setzen, "/api/lautstaerke": lautstaerke_setzen, "/api/einstellungen": einstellungen_speichern,
            "/api/timer/starten": timer_starten, "/api/timer/abbrechen": timer_abbrechen,
            "/api/ruhezeit/aussetzen": ruhe_aussetzen, "/api/ruhezeit/wieder": ruhe_wieder,
-           "/api/ansage": ansage_spielen,
+           "/api/ansage": ansage_spielen, "/api/fernbedienung": fern_senden,
            "/api/karten/pruefen": karten_pruefen, "/api/karten/bespielen": karten_bespielen,
            "/api/karten/abbrechen": karten_abbrechen, "/api/karten/umbenennen": karten_umbenennen,
            "/api/karten/entfernen": karten_entfernen, "/api/karten/gedruckt": karten_gedruckt, "/api/karten/vorrat": karten_vorrat,
@@ -981,7 +1008,7 @@ class Handler(BaseHTTPRequestHandler):
             einstellungen.lauf_beruehren("seite")        # Eltern-Seite ist offen: Auto-Aus wartet
         if pfad == "/api/karte":
             z = player_zustand()
-            erg = {k: z.get(k) for k in ("karte", "link", "laeuft", "spotify_bereit", "ausgang", "leser")}
+            erg = {k: z.get(k) for k in ("karte", "link", "laeuft", "spotify_bereit", "ausgang", "leser", "wiedergabe")}
             erg["bedienung"] = bedienung_live()
             erg["kartendaten"] = kartendaten(z)          # Titel und Cover der Karte im Fach
             erg["auftrag"] = auftrag_info()              # läuft gerade "Karte bespielen"?

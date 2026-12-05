@@ -204,6 +204,36 @@ class Bedienung:
             self.log("Mond-Feld: Schlummer-Timer aus.")
             self._sagen("timer_aus")
 
+    # ------------------------------------------------------------ Eltern-App (fernbedienung.py)
+
+    def fern(self, befehl):
+        """Befehl aus der Eltern-App: wirkt genau wie die Geste an der Box (ohne Klick, Wunsch Jan 05.12.2026)."""
+        if befehl == "play":
+            self.log("App: Play/Pause.")
+            self._play()
+        elif befehl in ("vor", "zurueck"):
+            self.log(f"App: {'nächster' if befehl == 'vor' else 'vorheriger'} Titel.")
+            self.st.taste_springen(+1 if befehl == "vor" else -1)
+        elif befehl in ("vorspulen", "zurueckspulen"):
+            self.log(f"App: {SPUL_MS // 1000} s {'vor' if befehl == 'vorspulen' else 'zurück'}spulen.")
+            self.st.taste_spulen(SPUL_MS if befehl == "vorspulen" else -SPUL_MS)
+        elif befehl == "von_vorn":
+            if self.st.von_vorn():
+                self.log("App: Karte von vorn.")
+            else:
+                self.log("App: von vorn – keine Karte im Fach.")
+        elif befehl == "akku":
+            self.log("App: Akkustand ansagen.")
+            self.akku_ansagen()
+        elif befehl == "sparzustand":
+            self.log("App: Sparzustand.")
+            if self.sparzustand:
+                self.sparzustand("Eltern-App", "tschuess")
+            else:
+                self.herunterfahren("Eltern-App", "tschuess")
+        else:
+            raise ValueError(f"Unbekannter Befehl: {befehl!r}")
+
     # ------------------------------------------------------------ Drehknopf
 
     def drehen(self, schritte):

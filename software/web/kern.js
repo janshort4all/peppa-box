@@ -1,5 +1,5 @@
 // Kern der Eltern-App: Zugriff auf die Box, gemeinsamer Zustand, kleine Helfer.
-// Alle Seiten (alltag.js, karten.js, entwickler.js) benutzen nur das, was hier steht.
+// Alle Seiten (start.js, karten.js, einstellungen.js, hilfe.js) benutzen nur das, was hier steht.
 
 export const $ = (sel, el = document) => el.querySelector(sel);
 export const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
@@ -234,6 +234,18 @@ const SYMBOLE = {
   musik: '<path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
   schloss: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   kopieren: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+  einstellungen: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+  links: '<path d="M15 6l-6 6 6 6"/>',
+  rechts: '<path d="M9 6l6 6-6 6"/>',
+  aus: '<path d="M12 3v8"/><path d="M6.4 6.6a8 8 0 1 0 11.2 0"/>',
+  timer: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2"/><path d="M9.5 2h5"/>',
+  play: '<path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>',
+  pause: '<path d="M8.5 5.5v13M15.5 5.5v13" stroke-width="3.2"/>',
+  naechster: '<path d="M5.5 6l9 6-9 6z" fill="currentColor"/><path d="M18.5 6v12" stroke-width="2.6"/>',
+  vorheriger: '<path d="M18.5 6l-9 6 9 6z" fill="currentColor"/><path d="M5.5 6v12" stroke-width="2.6"/>',
+  vorspulen: '<path d="M3.5 7l7.5 5-7.5 5zM12.5 7l7.5 5-7.5 5z" fill="currentColor"/>',
+  zurueckspulen: '<path d="M20.5 7L13 12l7.5 5zM11.5 7L4 12l7.5 5z" fill="currentColor"/>',
+  mond: '<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
 };
 export function symbol(name, klasse = '') {
   return `<svg class="sym ${klasse}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SYMBOLE[name] || ''}</svg>`;
@@ -297,7 +309,8 @@ const FRAGEN = {
   zurueck:  ['Zurück zur vorherigen Version?', 'Die Musik stoppt kurz und startet neu.', '/api/update/zurueck', 'Zurück'],
   musik:    ['Musik neu starten?', 'Spotify und Player starten neu, das dauert etwa 10 Sekunden. Die Box bleibt an.', '/api/musik-neustart', 'Neu starten'],
   neustart: ['Box neu starten?', 'Die Box ist etwa eine Minute nicht erreichbar. Diese Seite verbindet sich danach von selbst wieder.', '/api/neustart', 'Neu starten'],
-  aus:      ['Box ausschalten?', 'Wieder einschalten: Ein-Taste an der Box oder Schalter am Akku-Board.', '/api/ausschalten', 'Ausschalten', 'gefahr'],
+  aus:      ['Box ganz ausschalten?', 'Wie die Ein-Taste 10 Sekunden halten. Wieder einschalten: Ein-Taste an der Box oder Schalter am Akku-Board.', '/api/ausschalten', 'Ausschalten', 'gefahr'],
+  sparen:   ['Box in den Sparzustand?', 'Wie die Ein-Taste 2 Sekunden halten: Musik pausiert, „Tschüss“, WLAN aus. Diese Seite ist dann nicht erreichbar. Aufwecken mit der Ein-Taste an der Box.', '/api/fernbedienung', 'Sparzustand', 'haupt', {befehl: 'sparzustand'}],
 };
 function vollbild(titel, text) {
   let v = $('#voll');
@@ -317,13 +330,21 @@ async function warteBisZurueck(neuLaden) {
   }
   const p = $('#voll p'); if (p) p.textContent = 'Die Box meldet sich nicht. Ist sie an und im WLAN?';
 }
+/** Befehl wie eine Taste an der Box (Play, vor, zurück, spulen, von vorn, Akku ansagen). */
+export async function fern(befehl, still = false) {
+  const e = await sicher('/api/fernbedienung', {befehl});
+  if (!e.ok || !still) melden(e);
+  return e;
+}
+
 /** Rückfrage stellen, Aktion ausführen, Ergebnis zeigen. Ergibt die Antwort der Box oder null (abgebrochen). */
 export async function boxAktion(was) {
-  const [titel, text, pfad, knopf, art] = FRAGEN[was];
+  const [titel, text, pfad, knopf, art, daten] = FRAGEN[was];
   if (!await frage({titel, text, ok: knopf, art: art || 'haupt'})) return null;
-  const e = await sicher(pfad);
+  const e = await sicher(pfad, daten);
   if (!e.ok) { melden(e); return e; }
-  if (was === 'aus') vollbild('Die Box fährt herunter', 'Nach etwa 20 Sekunden ist sie aus. Erst dann Kabel umstecken oder den Schalter am Akku-Board betätigen.');
+  if (was === 'sparen') vollbild('Die Box geht in den Sparzustand', 'Aufwecken mit der Ein-Taste an der Box. Danach diese Seite neu laden.');
+  else if (was === 'aus') vollbild('Die Box fährt herunter', 'Nach etwa 20 Sekunden ist sie aus. Erst dann Kabel umstecken oder den Schalter am Akku-Board betätigen.');
   else if (was === 'neustart') { vollbild('Die Box startet neu', 'Diese Seite verbindet sich danach von selbst wieder.'); warteBisZurueck(false); }
   else if (e.neustart_seite) {
     const probe = await holen('/api/zustand').then(z => z.probelauf).catch(() => false);

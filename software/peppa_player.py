@@ -41,6 +41,7 @@ import automatik
 import bedienung
 import drehgeber
 import einstellungen
+import fernbedienung
 import fortschritt
 import i2c
 import karten
@@ -245,6 +246,7 @@ class Player:
                                        herunterfahren=self.herunterfahren, karte=self.karte_info,
                                        log=log, laut=lautstaerke, klick=self.klicker.klick,
                                        sparzustand=self.sparzustand)
+        self.fern = fernbedienung.Empfaenger(self._fern, log=log)     # Befehle aus der Eltern-App
         self.drehgeber = drehgeber.Drehgeber(self.bed.drehen, log=log)
         self.hw = hardware or bedienung.Hardware(self.bed, self.ausgang, self.akkuwache, einstellungen,
                                                  drehgeber=self.drehgeber, log=log)
@@ -265,6 +267,13 @@ class Player:
     def karte_info(self):
         """(liegt eine Karte?, Link oder None) – für die Ansage beim Play-Feld ohne Musik."""
         return self.aktuell is not None, self.zustand.get("link")
+
+    def _fern(self, befehl):
+        """Befehl aus der Eltern-App (fernbedienung.py), wirkt wie die Geste an der Box."""
+        if self.faehrt_runter:
+            self.log(f"App: Befehl „{befehl}“ ignoriert, die Box geht gerade aus.")
+            return
+        self.bed.fern(befehl)
 
     def _bereit(self):                          # Ansage, einmal je Einschalten (nicht in der Ruhezeit "keine Musik")
         if not self.auto.sperrt():
@@ -295,6 +304,8 @@ class Player:
         self.regler.starten()
         self.st.starten()
         self.hw.starten()
+        fernbedienung.aufraeumen()              # Befehle von vor dem Start gelten nicht
+        self.fern.starten()
         self._dreh_starten()
         self.ansager.vorbereiten()
         self._leser_pruefen(self.jetzt())
@@ -313,6 +324,8 @@ class Player:
                                      self.rueck.starten),
                                     ("Sitzungswache", lambda: getattr(self, "sitzung", None) is None or self.sitzung.lebt(),
                                      lambda: self.sitzung.starten()),
+                                    ("Fernbedienung", lambda: getattr(self, "fern", None) is None or self.fern.lebt(),
+                                     lambda: self.fern.starten()),
                                     ("Drehknopf", lambda: self._dreh_faden is not None and self._dreh_faden.is_alive(),
                                      self._dreh_starten)):
             if not lebt():

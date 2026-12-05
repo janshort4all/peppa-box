@@ -498,6 +498,16 @@ class Automatik(Basis):
 
 
 class Tasten(Basis):
+    def test_wiedergabe_fuer_die_eltern_app(self):
+        self.assertIsNone(self.st.status["wiedergabe"])                 # keine Karte
+        self.st.karte_auf("spotify:playlist:A")
+        self.lauf(10)
+        self.assertEqual(self.st.status["wiedergabe"], "spielt")
+        self.st.taste_play()
+        self.assertEqual(self.st.status["wiedergabe"], "pause")
+        self.st.karte_weg()
+        self.assertIsNone(self.st.status["wiedergabe"])
+
     def test_play_pause_und_weiter_karte_bleibt(self):
         self.st.karte_auf("spotify:playlist:A")
         self.lauf(10)

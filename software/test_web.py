@@ -389,7 +389,8 @@ class Seite(unittest.TestCase):
 
     def test_oberflaeche_dateien_werden_ausgeliefert(self):
         erwartet = {"index.html": "text/html", "app.css": "text/css", "app.js": "text/javascript", "kern.js": "text/javascript",
-                    "alltag.js": "text/javascript", "karten.js": "text/javascript", "entwickler.js": "text/javascript",
+                    "start.js": "text/javascript", "karten.js": "text/javascript", "einstellungen.js": "text/javascript",
+                    "hilfe.js": "text/javascript",
                     "klang.js": "text/javascript", "logo.png": "image/png", "favicon.png": "image/png",
                     "apple-touch-icon.png": "image/png", "icon-192.png": "image/png", "icon-512.png": "image/png",
                     "manifest.webmanifest": "application/manifest+json"}
@@ -568,31 +569,33 @@ class Seite(unittest.TestCase):
         self.assertIn("ganz aus", gesten["10 s halten"])
 
     def test_seite_enthaelt_alle_bisherigen_funktionen(self):
-        """Der Funktionsumfang der alten Seite ist in der neuen Oberfläche vollständig (Alltag + Entwickler)."""
+        """Der Funktionsumfang der alten Seite ist in der neuen Oberfläche vollständig (Umbau 05.12.2026 ohne Alltag/Entwickler)."""
         def modul(name):
             with urllib.request.urlopen(self.url + "/" + name, timeout=5) as r:
                 return r.read().decode()
-        alltag, entw, karten_js, kern, klang_js = (modul(n) for n in ("alltag.js", "entwickler.js", "karten.js", "kern.js", "klang.js"))
-        alles = alltag + entw + karten_js + kern + klang_js
+        alles = "".join(modul(n) for n in ("start.js", "einstellungen.js", "hilfe.js", "karten.js", "kern.js", "klang.js"))
         for pfad in ("/api/lautstaerke", "/api/timer/starten", "/api/timer/abbrechen", "/api/ruhezeit/", "aussetzen", "wieder",
                      "/api/einstellungen", "/api/klang", "/api/bedienung", "/api/belegung", "/api/ansagen", "/api/ansage",
                      "/api/diagnose", "/api/meldungen", "/api/update/pruefen", "/api/update/starten", "/api/update/zurueck",
                      "/api/musik-neustart", "/api/neustart", "/api/ausschalten", "/api/karte", "/api/zustand",
                      "/api/karten/pruefen", "/api/karten/bespielen", "/api/karten/abbrechen", "/api/karten/umbenennen",
-                     "/api/karten/entfernen", "/api/karten/gedruckt", "/api/cover/neu", "/api/cover/hochladen"):
+                     "/api/karten/entfernen", "/api/karten/gedruckt", "/api/cover/neu", "/api/cover/hochladen", "/api/fernbedienung"):
             self.assertTrue(pfad in alles, pfad)                  # (kein assertIn: bei Fehler nicht den ganzen Text ausgeben)
-        # Alltag: Start, Karten, Zeiten, Hilfe; Entwickler: Ton, Bedienung, Etiketten, System
         _, _, js = self.datei("/app.js")
-        for seite in (b"'start'", b"'karten'", b"'karten/neu'", b"'zeiten'", b"'hilfe'", b"'dev/ton'", b"'dev/bedienung'",
-                      b"'dev/etiketten'", b"'dev/system'"):
+        for seite in (b"'start'", b"'karten'", b"'karten/neu'", b"'einstellungen'", b"'einstellungen/zeiten'", b"'einstellungen/ton'",
+                      b"'einstellungen/tasten'", b"'einstellungen/etiketten'", b"'einstellungen/software'", b"'einstellungen/zustand'", b"'hilfe'"):
             self.assertIn(seite, js)
+        self.assertNotIn(b"Entwickler", js)
         # Teile, die es vorher gab
         for teil in ("Schlummer-Timer", "Ruhezeit", "Automatisch in den Sparzustand", "Im Sparzustand ganz aus nach", "Höchstlautstärke", "Equalizer", "Prüfen und einstellen",
                      "Was die Tasten können", "Ansagen anhören", "Letzte Meldungen der Box", "Diagnose", "Nach Updates suchen",
                      "Zurück zur vorherigen Version", "Musik neu starten", "Box neu starten", "Ausschalten"):
             self.assertTrue(teil in alles, teil)
+        # Fernbedienung: jede Funktion der Tasten an der Box hat einen Knopf (Wunsch Jan 05.12.2026)
+        import fernbedienung
+        for befehl in fernbedienung.BEFEHLE:
+            self.assertTrue(f"'{befehl}'" in alles or f'"{befehl}"' in alles, befehl)
         self.assertTrue("logo.png" in alles + modul("index.html") + modul("app.js"))
-
 
 if __name__ == "__main__":
     unittest.main()

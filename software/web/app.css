@@ -34,7 +34,10 @@ a { color: var(--knopf); }
 .kopf .logo { height: 36px; width: auto; display: block; }
 .kopf .rest { flex: 1; min-width: 0; }
 .seite { max-width: 860px; margin: 0 auto; padding: 14px 14px calc(var(--leiste) + 28px + env(safe-area-inset-bottom)); }
-.seite > h1 + .leise { margin-top: 0; margin-bottom: 14px; }
+.seite > h1 + .leise, #inhalt > h1 + .leise { margin-top: 0; margin-bottom: 14px; }
+.unsichtbar { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.zurueck { display: inline-flex; align-items: center; gap: 2px; margin: 0 0 6px -6px; padding: 6px 8px; border-radius: 10px; color: var(--knopf); font-weight: 700; text-decoration: none; }
+.zurueck:hover { background: var(--orange-hell); }
 .leiste { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; height: calc(var(--leiste) + env(safe-area-inset-bottom));
           padding-bottom: env(safe-area-inset-bottom); background: var(--flaeche); border-top: 1px solid var(--rand); }
 .leiste a { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 12.5px; font-weight: 600;
@@ -42,17 +45,12 @@ a { color: var(--knopf); }
 .leiste a .sym { width: 26px; height: 26px; }
 .leiste a[aria-current=page] { color: var(--knopf); }
 .leiste a[aria-current=page] .sym { stroke-width: 2.3; }
-.bereich { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--rand); gap: 2px; flex: none; }
-.bereich a { padding: 6px 14px; border-radius: 999px; font-size: 14px; font-weight: 700; color: var(--leise); text-decoration: none; white-space: nowrap; }
-.bereich a[aria-current=true] { background: var(--flaeche); color: var(--text); box-shadow: 0 1px 3px rgba(0, 0, 0, .15); }
-.bereich a.dev[aria-current=true] { color: var(--dev); }
 .seitenleiste { display: none; }
 .chip-karte { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 3px 10px 3px 3px; border-radius: 999px; background: var(--orange-hell);
               color: var(--text); text-decoration: none; font-size: 14px; font-weight: 600; max-width: 100%; }
 .chip-karte .cover { width: 30px; height: 30px; border-radius: 50%; flex: none; }
 .chip-karte span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .banner { position: sticky; top: 0; z-index: 30; padding: 10px 16px; background: var(--rot); color: #fff; text-align: center; font-weight: 700; font-size: 14px; }
-.dev-hinweis { display: flex; gap: 10px; align-items: center; background: var(--dev-hell); color: var(--dev); border-radius: 14px; padding: 10px 14px; margin-bottom: 14px; font-size: 14px; font-weight: 600; }
 #toasts { position: fixed; left: 0; right: 0; bottom: calc(var(--leiste) + 14px + env(safe-area-inset-bottom)); z-index: 60; display: flex; justify-content: center; padding: 0 14px; pointer-events: none; }
 .toast { max-width: 520px; padding: 12px 16px; border-radius: 14px; background: #2b2420; color: #fff; font-size: 15px; font-weight: 600; box-shadow: var(--schatten); animation: rein .2s; }
 .toast.fehler { background: var(--rot); }
@@ -66,8 +64,6 @@ a { color: var(--knopf); }
   .seitenleiste nav a { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 14px; color: var(--text); text-decoration: none; font-weight: 600; }
   .seitenleiste nav a:hover { background: var(--bg); }
   .seitenleiste nav a[aria-current=page] { background: var(--orange-hell); color: var(--knopf); }
-  .seitenleiste.dev nav a[aria-current=page] { background: var(--dev-hell); color: var(--dev); }
-  .seitenleiste .bereich { align-self: stretch; } .seitenleiste .bereich a { flex: 1; text-align: center; }
   .seitenleiste .unten { margin-top: auto; display: grid; gap: 10px; }
   .seite { padding: 28px 32px 60px; }
   #toasts { bottom: 24px; left: 270px; }
@@ -184,7 +180,7 @@ dialog.blatt { max-width: 560px; max-height: calc(100dvh - 28px); overflow-y: au
 .erfolg .cover { width: 150px; margin: 10px auto; }
 .nebeneinander { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: center; margin: 10px 0; }
 
-/* ---------- Entwickler ---------- */
+/* ---------- Tasten & Touch, Klang ---------- */
 .felder { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
 .feld { border: 2px solid var(--rand); border-radius: 50%; aspect-ratio: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: background .1s, border-color .1s; }
 .feld .s { font-size: 24px; line-height: 1; } .feld .nr { font-size: 12px; color: var(--leise); margin-top: 2px; }
@@ -236,3 +232,36 @@ ul.neu { margin: 8px 0 0; padding-left: 20px; }
 .filter.an { background: var(--orange-hell); border-color: var(--orange); }
 .kachel.vorrat { border-style: dashed; }
 .marke.vorrat { background: var(--orange-hell); }
+
+/* ---------- Startseite ---------- */
+.statuszeile { display: grid; gap: 10px; color: inherit; text-decoration: none; position: relative; padding-right: 40px; }
+.statuszeile #ampel { display: grid; gap: 8px; }
+.statuszeile .pfeil { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--leise); }
+.minis { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 14px; }
+.mini { display: flex; gap: 6px; align-items: center; min-width: 0; } .mini .sym { width: 18px; height: 18px; vertical-align: -4px; }
+.mini b { white-space: nowrap; }
+.steuerung { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.steuerung .btn { flex-direction: column; gap: 4px; min-height: 76px; font-size: 15px; }
+.steuerung .btn .sym { width: 26px; height: 26px; }
+.fern { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin: 4px auto 10px; max-width: 400px; }
+.fernknopf { position: relative; flex: none; width: 54px; height: 54px; border: 0; border-radius: 50%; background: var(--orange-hell); color: var(--text);
+             display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
+.fernknopf .sym { width: 24px; height: 24px; }
+.fernknopf small { font-size: 10px; font-weight: 700; line-height: 1; margin-top: 1px; color: var(--leise); }
+.fernknopf.playknopf { width: 72px; height: 72px; background: var(--knopf); color: #fff; }
+.fernknopf.playknopf .sym { width: 32px; height: 32px; }
+.fernknopf:active { transform: scale(.94); }
+.fernknopf[disabled] { opacity: .4; cursor: default; }
+.fernhinweis:empty { display: none; }
+.k > h2 .sym { width: 20px; height: 20px; vertical-align: -4px; color: var(--knopf); }
+
+/* ---------- Menü (Einstellungen) und Zeilen-Links ---------- */
+.menue { padding: 6px 0; }
+.menue a, .zeilenlink { display: flex; align-items: center; gap: 14px; padding: 14px 18px; color: inherit; text-decoration: none; }
+.menue a + a { border-top: 1px solid var(--rand); }
+.menue a:hover, .zeilenlink:hover { background: var(--bg); }
+.menue .sym, .zeilenlink .sym { color: var(--knopf); }
+.menue .mt, .zeilenlink .mt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.menue .mt .klein, .zeilenlink .mt .klein { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sym.pfeil { color: var(--leise) !important; width: 18px; height: 18px; }
+.zeilenlink { margin-top: 14px; }

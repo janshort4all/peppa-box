@@ -451,7 +451,10 @@ class Steuerung:
 
     @property
     def status(self):
-        return {"spotify_bereit": self.bereit, "problem": self.problem, "problem_art": self.problem_art}
+        w = self.wunsch                         # für die Eltern-App: Play- oder Pause-Knopf zeigen
+        wiedergabe = "spielt" if w and w[0] == "spielen" else "pause" if self.karte_uri else None
+        return {"spotify_bereit": self.bereit, "problem": self.problem, "problem_art": self.problem_art,
+                "wiedergabe": wiedergabe}
 
     # ------------------------------------------------------------ ein Schritt (auch für Tests)
 

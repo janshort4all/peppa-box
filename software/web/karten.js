@@ -127,7 +127,7 @@ function etikettbox(e, liste) {
       <ol class="schritte"><li><span><b>Bogen laden</b> und das Bild aufs Handy oder auf einen Stick legen.</span></li>
         <li><span>Am Foto-Automaten im dm als <b>Freiform-Sticker</b> drucken. Die Etiketten sind schon freigestellt (runde Ecken, durchsichtiger Hintergrund), der Automat schneidet an der Kontur.</span></li>
         <li><span>Etiketten aufkleben und hier <b>Bogen als gedruckt markieren</b> tippen. Bleiben Etiketten übrig, erscheint danach der nächste Bogen.</span></li></ol>
-      <p class="leise klein">Hinweis: Wie genau der Automat druckt und schneidet, hängt vom Gerät ab. Vor dem ersten großen Druck lohnt ein Testbogen (Entwickler → Etiketten).</p>
+      <p class="leise klein">Hinweis: Wie genau der Automat druckt und schneidet, hängt vom Gerät ab. Vor dem ersten großen Druck lohnt ein Testbogen (<a href="#/einstellungen/etiketten">Einstellungen → Etiketten</a>).</p>
       <img class="etikettvorschau" id="bogenbild" alt="" style="width:auto;max-height:260px;background:none" hidden></details>`;
 }
 
@@ -149,10 +149,11 @@ function bandStart(w, signal) {
 export function liste(w, signal) {
   w.innerHTML = `
     <h1>Karten</h1>
-    <p class="leise">Alle Karten, die die Box kennt, mit Cover. Tippe eine Karte an für Etikett, Name und mehr.</p>
+    <p class="leise">Alle Karten, die die Box kennt. Tippe eine Karte an für Etikett, Name und mehr.</p>
     <a class="btn haupt gross" href="#/karten/neu" style="margin-bottom:14px">${symbol('plus')} Neue Karte bespielen</a>
     <section class="k" id="etikettbox"></section>
-    <div id="raster"></div>`;
+    <div id="raster"></div>
+    <a class="k zeilenlink" href="#/einstellungen/etiketten">${symbol('etikett')}<span class="mt"><b>Etiketten einstellen</b><span class="leise klein">Größe, Ränder, Testbogen</span></span>${symbol('rechts', 'pfeil')}</a>`;
   kartenLaden();
   const takt = setInterval(() => { if (document.visibilityState === 'visible') kartenLaden(); }, 4000);
   signal.addEventListener('abort', () => clearInterval(takt));

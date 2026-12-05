@@ -1,5 +1,5 @@
-// Entwickler-Einstellungen: Ton, Bedienung, Etiketten, System. Alles, was nicht zum Alltag gehört.
-import {$, NB, S, abo, bedient, boxAktion, datum, kopieren, einstLaden, einstSpeichern, esc, fehlerText, holen, ZEITLIMIT, kartenLaden, melden, sicher, symbol, toast, zustandLaden, zustandTexte} from './kern.js';
+// Einstellungen: Menü und Unterseiten (Zeiten, Lautstärke & Klang, Tasten & Touch, Etiketten, Software-Update, Zustand).
+import {$, NB, S, abo, boxAktion, datum, einstLaden, einstSpeichern, esc, fehlerText, fern, holen, ZEITLIMIT, kartenLaden, melden, sicher, symbol, toast, zustandLaden, zustandTexte} from './kern.js';
 import {equalizer} from './klang.js';
 
 const QUELLE = {aufnahme: 'Aufnahme', sprache: 'Sprachausgabe', ton: 'nur Töne'};
@@ -8,11 +8,117 @@ const proz = v => v + NB + '%';
 /** Wert rechts neben einem Regler mitführen. */
 function regler(w, id, text = v => v) { const r = $('#' + id, w), a = $('#' + id + 'w', w); const f = () => { a.textContent = text(r.value); }; r.addEventListener('input', f); f(); return f; }
 
-// ------------------------------------------------------------ Ton: Grenzen, Klang, Ansagen
+// ------------------------------------------------------------ Menü
+
+const MENUE = [
+  ['zeiten', 'zeiten', 'Zeiten', 'Ruhezeit, Sparzustand und Auto-Aus'],
+  ['ton', 'ton', 'Lautstärke & Klang', 'Höchst- und Startlautstärke, Equalizer, Ansagen'],
+  ['tasten', 'bedienung', 'Tasten & Touch', 'Touch-Felder, Drehknopf, Ein-Taste, Kopfhörer'],
+  ['etiketten', 'etikett', 'Etiketten', 'Größe und Ränder, Testbogen'],
+  ['software', 'neu', 'Software-Update', 'Neue Fassung einspielen oder zurück'],
+  ['zustand', 'akku', 'Zustand der Box', 'Akku, WLAN, Temperatur, Speicher'],
+];
+
+export function menue(w, signal) {
+  w.innerHTML = `<h1>Einstellungen</h1>
+    <nav class="k menue" aria-label="Einstellungen">${MENUE.map(([pfad, sym, name, text]) =>
+      `<a href="#/einstellungen/${pfad}">${symbol(sym)}<span class="mt"><b>${esc(name)}</b><span class="leise klein" id="m-${pfad}">${esc(text)}</span></span>${symbol('rechts', 'pfeil')}</a>`).join('')}</nav>`;
+  einstLaden(); zustandLaden();
+  const setze = (pfad, text) => { const e = $('#m-' + pfad, w); if (e && text) e.textContent = text; };
+  abo(signal, 'zustand', () => {                                                // aktueller Stand gleich im Menü
+    const z = S.zustand; if (!z) return;
+    const r = z.zeiten.ruhezeit, a = z.zeiten.auto_aus;
+    setze('zeiten', `Ruhezeit ${r.an ? r.von + '–' + r.bis : 'aus'} · Auto-Sparen ${a.an ? 'nach ' + a.minuten + ' Min' : 'aus'}`);
+    const l = z.lautstaerke;
+    if (l && l.max != null) setze('ton', `${l.name}: höchstens ${l.max}${NB}%`);
+    if (z.version && z.version.datum) setze('software', 'Stand ' + datum(z.version.datum));
+    const t = zustandTexte(z);
+    setze('zustand', `Akku ${t.akku.wert} · WLAN ${t.wlan.wert} · Musik ${t.musik.wert}`);
+  });
+  abo(signal, 'einst', () => {
+    const e = S.einst && S.einst.etikett;
+    if (e) setze('etiketten', `${String(e.groesse_mm).replace('.', ',')} × ${String(e.groesse_mm).replace('.', ',')} mm, Ecken ${String(e.ecke_mm).replace('.', ',')} mm`);
+  });
+}
+
+// ------------------------------------------------------------ Zeiten: Ruhezeit, Sparzustand
+
+export function zeiten(w, signal) {
+  w.innerHTML = `
+    <h1>Zeiten</h1>
+    <p class="leise">Ruhezeit und Sparzustand. Änderungen gelten sofort. Den Schlummer-Timer gibt es auf der Startseite.</p>
+    <section class="k"><label class="zeile"><span><span class="wert">Ruhezeit</span><br><span class="leise klein" id="rtext">–</span></span>
+        <input type="checkbox" class="schalter" id="ran" aria-label="Ruhezeit"></label>
+      <p class="leise klein" style="margin-top:0">Zum Beispiel nachts: Dann spielt die Box leiser oder gar nicht.</p>
+      <div id="raktiv" class="versteckt"><div class="hinweis" id="rhinweis"></div><button class="btn" id="rknopf"></button></div>
+      <div id="rdetails" class="trenner"><b>Ruhezeit einstellen</b>
+        <label class="zeile"><span>Von</span><input type="time" id="rvon" style="width:auto"></label>
+        <label class="zeile"><span>Bis</span><input type="time" id="rbis" style="width:auto"></label>
+        <label class="zeile"><span>Dann</span><select id="rmodus"><option value="leiser">leiser spielen</option><option value="aus">keine Musik</option></select></label>
+        <div id="rleisewahl" class="grenze"><div class="kopfzeile"><span>Höchstens</span><b id="rleisew"></b></div>
+          <input type="range" id="rleise" min="5" max="100" step="5" aria-label="Höchstlautstärke in der Ruhezeit"></div>
+        <p class="leise klein" id="ruhr"></p>
+        <button class="btn haupt" id="rspeichern">Speichern</button></div></section>
+    <section class="k"><label class="zeile"><span><span class="wert">Automatisch in den Sparzustand</span><br><span class="leise klein" id="atext">–</span></span>
+        <input type="checkbox" class="schalter" id="aan" aria-label="Automatisch in den Sparzustand"></label>
+      <label class="zeile"><span>Sparzustand nach</span><select id="amin"><option value="10">10 Min</option><option value="20">20 Min</option>
+        <option value="30">30 Min</option><option value="60">60 Min</option><option value="120">2 Std</option></select></label>
+      <label class="zeile"><span>Im Sparzustand ganz aus nach</span><select id="smin"><option value="2">2 Std</option><option value="6">6 Std</option>
+        <option value="12">12 Std</option><option value="24">24 Std</option></select></label>
+      <p class="leise klein" style="margin-bottom:0">Wenn so lange keine Musik läuft, geht die Box in den Sparzustand: WLAN aus, diese Seite nicht erreichbar, nur die Ein-Taste wacht und weckt sofort (mit Startton). Dasselbe passiert, wenn man die Ein-Taste 2 Sekunden hält. Nach der unteren Zeit schaltet sie sich dort ganz aus; 10 Sekunden halten schaltet sofort ganz aus. Solange diese Seite geöffnet ist, bleibt sie an.</p></section>`;
+  einstLaden();
+
+  let geaendert = false;                                       // im Formular verstellt, noch nicht gespeichert: nicht überschreiben
+  $('#rdetails', w).addEventListener('input', () => { geaendert = true; }, {signal, capture: true});
+  const modus = () => $('#rleisewahl', w).classList.toggle('versteckt', $('#rmodus', w).value !== 'leiser');
+  $('#rmodus', w).addEventListener('change', modus, {signal});
+  $('#rleise', w).addEventListener('input', e => { $('#rleisew', w).textContent = e.target.value + NB + '%'; }, {signal});
+  const speichern = async (teil, ziel) => { const e = await einstSpeichern(teil); if (!e.ok) melden(e); else if (ziel) toast('Gespeichert.'); zustandLaden(); return e; };
+  $('#ran', w).addEventListener('change', e => speichern({ruhezeit: {an: e.target.checked}}), {signal});
+  $('#aan', w).addEventListener('change', e => speichern({auto_aus: {an: e.target.checked}}), {signal});
+  $('#amin', w).addEventListener('change', e => speichern({auto_aus: {minuten: +e.target.value}}), {signal});
+  $('#smin', w).addEventListener('change', e => speichern({sparzustand: {aus_nach_h: +e.target.value}}), {signal});
+  $('#rspeichern', w).addEventListener('click', async () => {
+    const e = await speichern({ruhezeit: {von: $('#rvon', w).value, bis: $('#rbis', w).value, modus: $('#rmodus', w).value, leise_max: +$('#rleise', w).value}}, true);
+    if (e.ok) geaendert = false;                              // bei Fehler: Eingaben stehen lassen
+  }, {signal});
+  $('#rknopf', w).addEventListener('click', async e => {
+    melden(await sicher('/api/ruhezeit/' + (e.currentTarget.dataset.aktion === 'aussetzen' ? 'aussetzen' : 'wieder'), {})); zustandLaden();
+  }, {signal});
+
+  abo(signal, 'einst', () => {
+    const r = S.einst && S.einst.ruhezeit; if (!r || geaendert) return;
+    $('#rvon', w).value = r.von; $('#rbis', w).value = r.bis; $('#rmodus', w).value = r.modus;
+    $('#rleise', w).value = r.leise_max; $('#rleisew', w).textContent = r.leise_max + NB + '%'; modus();
+  });
+  abo(signal, 'zustand', () => {
+    const t = S.zustand && S.zustand.zeiten; if (!t) return;
+    const r = t.ruhezeit, a = t.auto_aus, sp = t.sparzustand || {aus_nach_h: 6}, aktiv = document.activeElement;
+    if (aktiv !== $('#ran', w)) $('#ran', w).checked = r.an;
+    $('#rtext', w).textContent = !r.an ? 'aus' : `${r.von} bis ${r.bis} Uhr · ` + (r.modus === 'leiser' ? `leiser, höchstens ${r.leise_max}${NB}%` : 'keine Musik');
+    $('#raktiv', w).classList.toggle('versteckt', !(r.aktiv || r.ausgesetzt));
+    if (r.aktiv) { $('#rhinweis', w).textContent = `Jetzt ist Ruhezeit (bis ${r.bis} Uhr).`; $('#rknopf', w).textContent = 'Für heute aussetzen'; }
+    else if (r.ausgesetzt) { $('#rhinweis', w).textContent = `Die Ruhezeit ist bis ${r.bis} Uhr ausgesetzt.`; $('#rknopf', w).textContent = 'Ruhezeit wieder einschalten'; }
+    $('#rknopf', w).dataset.aktion = r.aktiv ? 'aussetzen' : 'wieder';
+    $('#ruhr', w).textContent = `Uhrzeit der Box: ${t.box.uhrzeit} (${t.box.zone})`;
+    if (aktiv !== $('#aan', w)) $('#aan', w).checked = a.an;
+    if (aktiv !== $('#amin', w)) {
+      if (![...$('#amin', w).options].some(o => +o.value === a.minuten)) $('#amin', w).add(new Option(a.minuten + ' Min', a.minuten));
+      $('#amin', w).value = a.minuten;
+    }
+    if (aktiv !== $('#smin', w)) {
+      if (![...$('#smin', w).options].some(o => +o.value === sp.aus_nach_h)) $('#smin', w).add(new Option(sp.aus_nach_h + ' Std', sp.aus_nach_h));
+      $('#smin', w).value = sp.aus_nach_h;
+    }
+    $('#atext', w).textContent = a.an ? `Sparzustand nach ${a.minuten} Min ohne Musik, ganz aus nach ${sp.aus_nach_h} Std` : 'aus (die Ein-Taste geht trotzdem)';
+  });
+}
+
+// ------------------------------------------------------------ Lautstärke & Klang: Grenzen, Equalizer, Ansagen
 
 export function ton(w, signal) {
   w.innerHTML = `
-    <h1>Ton</h1><p class="leise">Höchstlautstärke, Klang und die Ansagen der Box.</p>
+    <h1>Lautstärke &amp; Klang</h1><p class="leise">Höchst- und Startlautstärke, Klang und die Ansagen der Box.</p>
     <section class="k"><h2>Lautstärke-Grenzen</h2>
       <p class="leise klein" style="margin-top:0">Die Höchstlautstärke schützt die Ohren. Die Startlautstärke gilt beim Einschalten und ist nie höher als die Höchstlautstärke.</p>
       ${AUSGAENGE.map(([a, name]) => `<div class="trenner"><b>${name}</b>
@@ -56,13 +162,13 @@ export function ton(w, signal) {
   $('#aliste', w).addEventListener('click', async e => { const b = e.target.closest('[data-name]'); if (b) melden(await sicher('/api/ansage', {name: b.dataset.name})); }, {signal});
 }
 
-// ------------------------------------------------------------ Bedienung: live ansehen, prüfen, einstellen
+// ------------------------------------------------------------ Tasten & Touch: live ansehen, prüfen, einstellen
 
 const FELDER = [['zurueck', '⏮', 'zurück'], ['play', '⏯', 'Play'], ['vor', '⏭', 'vor'], ['schlaf', '☾', 'Mond']];
 
-export function bedienung(w, signal) {
+export function tasten(w, signal) {
   w.innerHTML = `
-    <h1>Bedienung</h1><p class="leise">Touch-Felder, Drehknopf, Ein-Taste und Kopfhörer-Erkennung: live ansehen und einstellen.</p>
+    <h1>Tasten &amp; Touch</h1><p class="leise">Touch-Felder, Drehknopf, Ein-Taste und Kopfhörer-Erkennung: live ansehen und einstellen. Alles, was die Tasten können, geht auch auf der Startseite unter „Musik“ und „Box“.</p>
     <section class="k"><h2>Live</h2>
       <div class="felder">${FELDER.map(([f, s, n]) => `<div class="feld" id="f-${f}"><div class="s">${s}</div><div class="nr" id="fn-${f}">${n}</div></div>`).join('')}</div>
       <div class="raster">
@@ -74,7 +180,7 @@ export function bedienung(w, signal) {
     <section class="k"><details id="belegdetails" style="margin-top:0"><summary>Was die Tasten können</summary>
       <p class="leise klein">Orange = nur durch Halten erreichbar (Doppelbelegung). Die Zeiten kommen direkt von der Box.</p>
       <div id="belegliste">wird geladen …</div><div id="beleghinweise" class="leise klein" style="margin-top:8px"></div></details></section>
-    <section class="k"><details id="bdetails" style="margin-top:0"><summary>Prüfen und einstellen</summary>
+    <section class="k" id="bdetails"><h2>Prüfen und einstellen</h2>
       <p class="leise klein">Abstand zur Grundlinie je Feld (Strich = Schwelle). Berühren muss deutlich über den Strich gehen, ohne Berührung deutlich darunter bleiben.</p>
       <div id="bdeltas">${FELDER.map(([f, s, n]) => `<div class="delta"><span>${s} ${n}</span><div class="spur"><div id="d-${f}"></div><i id="s-${f}"></i></div><b id="dw-${f}">–</b></div>`).join('')}</div>
       <div class="grenze"><div class="kopfzeile"><span>Touch-Schwelle <small class="leise">(kleiner = empfindlicher)</small></span><b id="bschwellew"></b></div><input type="range" id="bschwelle" min="2" max="30" step="1"></div>
@@ -88,7 +194,7 @@ export function bedienung(w, signal) {
         <label class="zeile"><span>Stecker steckt bei Pegel<br><span class="leise klein" id="bpegel">P26: –</span></span><select id="bkpolung"><option value="hoch">hoch</option><option value="tief">tief</option></select></label></div>
       <div class="trenner"><b>Felder</b> <span class="leise klein">(welche Elektrode des Touch-Chips)</span>
         <div id="bzuordnung">${FELDER.map(([f, s, n]) => `<label class="zeile"><span>${s} ${n}</span><select id="z-${f}">${[0, 1, 2, 3].map(i => `<option value="${i}">E${i}</option>`).join('')}</select></label>`).join('')}</div></div>
-      <button class="btn haupt" id="bspeichern" style="margin-top:14px;width:100%">Speichern</button></details></section>`;
+      <button class="btn haupt" id="bspeichern" style="margin-top:14px;width:100%">Speichern</button></section>`;
   einstLaden();
   const setze = (id, html, klasse) => { $('#' + id, w).innerHTML = (klasse ? `<span class="punkt ${klasse}"></span>` : '') + html; };
   const form = $('#bdetails', w);
@@ -134,16 +240,20 @@ export function bedienung(w, signal) {
       });
     }
   }
-  abo(signal, 'karte', () => { if (!form.open && S.karte) anzeigen(S.karte.bedienung); });
-
-  async function live() {                                                        // Prüfansicht offen: schneller, mit Rohwerten
-    while (form.open && !signal.aborted && document.visibilityState === 'visible') {
-      try { anzeigen(await holen('/api/bedienung', ZEITLIMIT.karte)); } catch (e) { /* weiter */ }
-      await new Promise(r => setTimeout(r, 300));
-    }
+  // Seite offen: Werte schnell und mit Rohwerten (der Player liest den Touch-Chip dann genauer)
+  let laeuftLive = false;
+  async function live() {
+    if (laeuftLive) return;
+    laeuftLive = true;
+    try {
+      while (!signal.aborted && document.visibilityState === 'visible') {
+        try { anzeigen(await holen('/api/bedienung', ZEITLIMIT.karte)); } catch (e) { /* weiter */ }
+        await new Promise(r => setTimeout(r, 300));
+      }
+    } finally { laeuftLive = false; }
   }
-  form.addEventListener('toggle', () => { if (form.open) { einstLaden(); live(); } }, {signal});
-  document.addEventListener('visibilitychange', () => { if (form.open && document.visibilityState === 'visible') live(); }, {signal});
+  live();
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') live(); }, {signal});
   form.addEventListener('input', () => { geaendert = true; }, {signal, capture: true});
   form.addEventListener('change', () => { geaendert = true; }, {signal, capture: true});
   abo(signal, 'einst', () => {
@@ -232,23 +342,54 @@ export function etiketten(w, signal) {
   }, {signal, capture: true});
 }
 
-// ------------------------------------------------------------ System: Zustand, Software, Meldungen, Diagnose
+// ------------------------------------------------------------ Software-Update
 
-export function system(w, signal) {
+export function software(w, signal) {
   w.innerHTML = `
-    <h1>System</h1><p class="leise">Zustand der Box, Software-Update und Fehlersuche.</p>
-    <section class="k"><h2>Zustand</h2>
+    <h1>Software-Update</h1><p class="leise">Neue Fassungen der Box-Software einspielen oder zur vorherigen zurück.</p>
+    <section class="k"><div class="leise klein">Installiert</div><div class="wert" id="vtext">–</div><div class="leise klein" id="vdatum"></div><div id="uergebnis"></div>
+      <div class="stapel" style="margin-top:12px"><button class="btn haupt" id="bpruefen">Nach Updates suchen</button>
+        <button class="btn haupt versteckt" id="bupdate">Jetzt aktualisieren</button><button class="btn versteckt" id="bzurueck">Zurück zur vorherigen Version</button></div>
+      <div class="leise klein" id="probelauf" style="margin-top:10px"></div></section>`;
+  zustandLaden();
+  abo(signal, 'zustand', () => {
+    const z = S.zustand; if (!z) return;
+    const v = z.version;
+    if (v.fehler) { $('#vtext', w).textContent = 'Version unbekannt'; $('#vdatum', w).textContent = v.fehler; }
+    else { $('#vtext', w).textContent = v.text; $('#vdatum', w).textContent = `Stand ${datum(v.datum)} · ${v.kurz}`; }
+    $('#bzurueck', w).classList.toggle('versteckt', !v.vorherige);
+    $('#probelauf', w).textContent = z.probelauf ? 'Probelauf: Befehle werden nicht ausgeführt.' : '';
+  });
+  $('#bpruefen', w).addEventListener('click', async e => {
+    const b = e.currentTarget, erg = $('#uergebnis', w);
+    b.disabled = true; b.textContent = 'Suche …';
+    const r = await sicher('/api/update/pruefen');
+    erg.innerHTML = '';
+    if (!r.ok) erg.innerHTML = `<div class="hinweis fehler">${esc(r.meldung)}</div>`;
+    else if (!r.neu.length) erg.innerHTML = '<div class="hinweis gut">Die Box ist auf dem neuesten Stand.</div>';
+    else erg.innerHTML = `<div class="hinweis">${r.neu.length === 1 ? '1 neue Änderung:' : r.neu.length + ' neue Änderungen:'}<ul class="neu">${r.neu.map(n => `<li>${esc(n.text)}</li>`).join('')}</ul></div>`;
+    const neu = r.ok && r.neu.length > 0;
+    $('#bupdate', w).classList.toggle('versteckt', !neu);
+    b.classList.toggle('versteckt', neu);                                         // nur ein Hauptknopf
+    b.disabled = false; b.textContent = 'Nach Updates suchen';
+  }, {signal});
+  $('#bupdate', w).addEventListener('click', async () => {
+    const e = await boxAktion('update');
+    if (e && e.ok) { $('#bupdate', w).classList.add('versteckt'); $('#bpruefen', w).classList.remove('versteckt'); }
+  }, {signal});
+  $('#bzurueck', w).addEventListener('click', () => boxAktion('zurueck'), {signal});
+}
+
+// ------------------------------------------------------------ Zustand der Box
+
+export function zustand(w, signal) {
+  w.innerHTML = `
+    <h1>Zustand der Box</h1><p class="leise">Akku, Musik, WLAN und Technik im Einzelnen.</p>
+    <section class="k"><h2>Akku</h2>
       <div class="kopfzeile" style="margin-bottom:12px"><div class="wert" id="aproz">–</div><div style="flex:1"><div class="balken"><div id="abalken" style="width:0"></div></div></div></div>
-      <div class="leise klein" id="atext" style="margin:-4px 0 12px"></div>
-      <div class="raster" id="werte"></div><div class="leise klein" id="probelauf" style="margin-top:10px"></div></section>
-    <section class="k"><h2>Software</h2><div class="wert" id="vtext">–</div><div class="leise klein" id="vdatum"></div><div id="uergebnis"></div>
-      <div class="stapel" style="margin-top:12px"><button class="btn" id="bpruefen">Nach Updates suchen</button>
-        <button class="btn haupt versteckt" id="bupdate">Jetzt aktualisieren</button><button class="btn versteckt" id="bzurueck">Zurück zur vorherigen Version</button></div></section>
-    <section class="k"><details id="mdetails" style="margin-top:0"><summary>Letzte Meldungen der Box</summary><pre id="mtext">wird geladen …</pre>
-        <button class="btn" id="mkopieren" data-quelle="mtext">${symbol('kopieren')} Meldungen kopieren</button></details>
-      <details id="ddetails"><summary>Diagnose (für die Fehlersuche)</summary>
-        <p class="leise klein">Zustand von Ton, Diensten und Spotify und das Protokoll, auch vom vorigen Lauf. Nach einem Fehler öffnen, kopieren und in den Chat einfügen.</p><pre id="dtext">wird geladen …</pre>
-        <button class="btn" id="dkopieren" data-quelle="dtext">${symbol('kopieren')} Diagnose kopieren</button></details></section>`;
+      <div class="leise klein" id="atext"></div>
+      <button class="btn klein hell" id="aansagen" style="margin-top:12px">${symbol('ton')} An der Box ansagen</button></section>
+    <section class="k"><h2>Alles im Überblick</h2><div class="raster" id="werte"></div></section>`;
   zustandLaden();
   abo(signal, 'zustand', () => {
     const z = S.zustand; if (!z) return;
@@ -258,42 +399,6 @@ export function system(w, signal) {
     $('#atext', w).textContent = a.klein;
     const z1 = (name, x) => `<div><div class="leise klein">${name}</div><div class="wert">${x.art ? `<span class="punkt ${x.art}"></span>` : ''}${esc(x.wert)}${x.klein ? ` <small>${esc(x.klein)}</small>` : ''}</div></div>`;
     $('#werte', w).innerHTML = z1('Musik', t.musik) + z1('WLAN', t.wlan) + z1('Temperatur', t.temp || {wert: '–'}) + z1('Speicher frei', t.platte) + z1('Stromversorgung', t.strom) + z1('Läuft seit', t.laufzeit);
-    $('#probelauf', w).textContent = z.probelauf ? 'Probelauf: Befehle werden nicht ausgeführt.' : '';
-    const v = z.version;
-    if (v.fehler) { $('#vtext', w).textContent = 'Version unbekannt'; $('#vdatum', w).textContent = v.fehler; }
-    else { $('#vtext', w).textContent = v.text; $('#vdatum', w).textContent = `Stand ${datum(v.datum)} · ${v.kurz}`; }
-    $('#bzurueck', w).classList.toggle('versteckt', !v.vorherige);
   });
-
-  $('#bpruefen', w).addEventListener('click', async e => {
-    const b = e.currentTarget, erg = $('#uergebnis', w);
-    b.disabled = true; b.textContent = 'Suche …';
-    const r = await sicher('/api/update/pruefen');
-    erg.innerHTML = '';
-    if (!r.ok) erg.innerHTML = `<div class="hinweis fehler">${esc(r.meldung)}</div>`;
-    else if (!r.neu.length) erg.innerHTML = '<div class="hinweis gut">Die Box ist auf dem neuesten Stand.</div>';
-    else erg.innerHTML = `<div class="hinweis">${r.neu.length === 1 ? '1 neue Änderung:' : r.neu.length + ' neue Änderungen:'}<ul class="neu">${r.neu.map(n => `<li>${esc(n.text)}</li>`).join('')}</ul></div>`;
-    $('#bupdate', w).classList.toggle('versteckt', !(r.ok && r.neu.length > 0));
-    b.disabled = false; b.textContent = 'Nach Updates suchen';
-  }, {signal});
-  $('#bupdate', w).addEventListener('click', async () => { const e = await boxAktion('update'); if (e && e.ok) $('#bupdate', w).classList.add('versteckt'); }, {signal});
-  $('#bzurueck', w).addEventListener('click', () => boxAktion('zurueck'), {signal});
-
-  $('#mdetails', w).addEventListener('toggle', async e => {
-    if (!e.target.open) return;
-    try { const m = await holen('/api/meldungen'); const p = $('#mtext', w); p.textContent = m.text || '(keine Meldungen)'; p.scrollTop = p.scrollHeight; }
-    catch (x) { $('#mtext', w).textContent = fehlerText(x); }
-  }, {signal});
-  ['#mkopieren', '#dkopieren'].forEach(id => $(id, w).addEventListener('click', async e => {
-    const text = $('#' + e.currentTarget.dataset.quelle, w).textContent;
-    if (!text || text === 'wird geladen …') { toast('Noch nicht geladen, bitte kurz warten.', 'fehler'); return; }
-    const ok = await kopieren(text);
-    toast(ok ? 'Kopiert – jetzt im Chat einfügen.' : 'Kopieren ging nicht. Text lange drücken und markieren.', ok ? 'ok' : 'fehler');
-  }, {signal}));
-  $('#ddetails', w).addEventListener('toggle', async e => {
-    if (!e.target.open) return;
-    $('#dtext', w).textContent = 'wird geladen …';
-    try { const d = await holen('/api/diagnose', ZEITLIMIT.diagnose); $('#dtext', w).textContent = d.text || '(keine Angaben)'; }
-    catch (x) { $('#dtext', w).textContent = fehlerText(x); }
-  }, {signal});
+  $('#aansagen', w).addEventListener('click', () => fern('akku'), {signal});
 }

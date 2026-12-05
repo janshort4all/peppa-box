@@ -601,6 +601,24 @@ class Faeden(unittest.TestCase):
         pl._dreh_starten.assert_called_once()
         pl.rueck.starten.assert_called_once()                  # Empfang der Rückmeldung auch
 
+    def test_fernbedienung_wird_neu_gestartet_und_beim_ausschalten_ignoriert(self):
+        pl = peppa_player.Player.__new__(peppa_player.Player)
+        pl.jetzt, pl.log = time.monotonic, lambda t: None
+        pl.st = pl.regler = pl.ansager = pl.klicker = pl.rueck = mock.Mock(lebt=lambda: True)
+        pl.sp = peppa_player.spotify
+        pl.hw = mock.Mock(lebt=lambda: True, lebenszeichen=time.monotonic())
+        pl.drehgeber = mock.Mock(lebenszeichen=time.monotonic())
+        pl._dreh_faden = mock.Mock(is_alive=lambda: True)
+        pl.fern = mock.Mock(lebt=lambda: False)
+        pl._faeden_pruefen()
+        pl.fern.starten.assert_called_once()
+        pl.bed, pl.faehrt_runter = mock.Mock(), True            # Box geht gerade aus: kein Befehl mehr
+        pl._fern("play")
+        pl.bed.fern.assert_not_called()
+        pl.faehrt_runter = False
+        pl._fern("play")
+        pl.bed.fern.assert_called_once_with("play")
+
     def test_lokaler_beleg_erst_tonfluss_dann_rechenzeit(self):
         rueck = mock.Mock()
         cpu = mock.Mock(return_value=True)

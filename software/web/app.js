@@ -1,43 +1,45 @@
 // Peppa Box – Eltern-App: Gerüst, Navigation, Seitenwechsel.
-// Zwei Bereiche: "Alltag" (Start, Karten, Zeiten, Hilfe) und "Entwickler" (Ton, Bedienung, Etiketten, System).
-import {$, $$, S, abo, bus, coverBild, esc, starten, symbol} from './kern.js';
+// Vier Hauptpunkte unten (Handy) bzw. links (PC): Start, Karten, Einstellungen, Hilfe.
+// Jede Funktion ist mit höchstens zwei Klicks erreichbar: Hauptpunkt → (Unterseite).
+import {$, S, abo, bus, coverBild, esc, starten, symbol} from './kern.js';
 
-const SEITEN = [
-  {pfad: 'start', name: 'Start', bereich: 'alltag', symbol: 'start', laden: () => import('./alltag.js').then(m => m.start)},
-  {pfad: 'karten', name: 'Karten', bereich: 'alltag', symbol: 'karten', laden: () => import('./karten.js').then(m => m.liste)},
-  {pfad: 'karten/neu', name: 'Karte bespielen', bereich: 'alltag', symbol: 'karten', versteckt: true, laden: () => import('./karten.js').then(m => m.assistent)},
-  {pfad: 'zeiten', name: 'Zeiten', bereich: 'alltag', symbol: 'zeiten', laden: () => import('./alltag.js').then(m => m.zeiten)},
-  {pfad: 'hilfe', name: 'Hilfe', bereich: 'alltag', symbol: 'hilfe', laden: () => import('./alltag.js').then(m => m.hilfe)},
-  {pfad: 'dev/ton', name: 'Ton', bereich: 'dev', symbol: 'ton', laden: () => import('./entwickler.js').then(m => m.ton)},
-  {pfad: 'dev/bedienung', name: 'Bedienung', bereich: 'dev', symbol: 'bedienung', laden: () => import('./entwickler.js').then(m => m.bedienung)},
-  {pfad: 'dev/etiketten', name: 'Etiketten', bereich: 'dev', symbol: 'etikett', laden: () => import('./entwickler.js').then(m => m.etiketten)},
-  {pfad: 'dev/system', name: 'System', bereich: 'dev', symbol: 'system', laden: () => import('./entwickler.js').then(m => m.system)},
+const START = () => import('./start.js'), KARTEN = () => import('./karten.js'), EINST = () => import('./einstellungen.js'), HILFE = () => import('./hilfe.js');
+
+const NAV = [
+  {pfad: 'start', name: 'Start', symbol: 'start'},
+  {pfad: 'karten', name: 'Karten', symbol: 'karten'},
+  {pfad: 'einstellungen', name: 'Einstellungen', symbol: 'einstellungen'},
+  {pfad: 'hilfe', name: 'Hilfe', symbol: 'hilfe'},
 ];
-const BEREICHE = {alltag: {name: 'Alltag', start: 'start'}, dev: {name: 'Entwickler', start: 'dev/ton'}};
-
-function merken(bereich, pfad) {                                       // letzte Seite je Bereich (nur eine Annehmlichkeit)
-  try { localStorage.setItem('peppa-' + bereich, pfad); } catch (e) { /* ohne Speicher geht es auch */ }
-}
-function gemerkt(bereich) {
-  try { return localStorage.getItem('peppa-' + bereich) || BEREICHE[bereich].start; } catch (e) { return BEREICHE[bereich].start; }
-}
-function bereichsschalter() {
-  return `<div class="bereich" role="group" aria-label="Bereich">` + Object.entries(BEREICHE).map(([b, v]) =>
-    `<a href="#/${gemerkt(b)}" class="${b === 'dev' ? 'dev' : ''}" data-bereich="${b}" aria-current="false">${v.name}</a>`).join('') + '</div>';
-}
+// nav: welcher Hauptpunkt leuchtet; zurueck: Unterseite mit Zurück-Link
+const SEITEN = [
+  {pfad: 'start', name: 'Start', nav: 'start', laden: () => START().then(m => m.start)},
+  {pfad: 'karten', name: 'Karten', nav: 'karten', laden: () => KARTEN().then(m => m.liste)},
+  {pfad: 'karten/neu', name: 'Karte bespielen', nav: 'karten', zurueck: 'karten', laden: () => KARTEN().then(m => m.assistent)},
+  {pfad: 'einstellungen', name: 'Einstellungen', nav: 'einstellungen', laden: () => EINST().then(m => m.menue)},
+  {pfad: 'einstellungen/zeiten', name: 'Zeiten', nav: 'einstellungen', zurueck: 'einstellungen', laden: () => EINST().then(m => m.zeiten)},
+  {pfad: 'einstellungen/ton', name: 'Lautstärke & Klang', nav: 'einstellungen', zurueck: 'einstellungen', laden: () => EINST().then(m => m.ton)},
+  {pfad: 'einstellungen/tasten', name: 'Tasten & Touch', nav: 'einstellungen', zurueck: 'einstellungen', laden: () => EINST().then(m => m.tasten)},
+  {pfad: 'einstellungen/etiketten', name: 'Etiketten', nav: 'einstellungen', zurueck: 'einstellungen', laden: () => EINST().then(m => m.etiketten)},
+  {pfad: 'einstellungen/software', name: 'Software-Update', nav: 'einstellungen', zurueck: 'einstellungen', laden: () => EINST().then(m => m.software)},
+  {pfad: 'einstellungen/zustand', name: 'Zustand der Box', nav: 'einstellungen', zurueck: 'einstellungen', laden: () => EINST().then(m => m.zustand)},
+  {pfad: 'hilfe', name: 'Hilfe', nav: 'hilfe', laden: () => HILFE().then(m => m.hilfe)},
+];
+// Adressen der früheren Fassung (Lesezeichen, Verknüpfung auf dem Handy) führen auf die neue Seite
+const FRUEHER = {'zeiten': 'einstellungen/zeiten', 'dev/ton': 'einstellungen/ton', 'dev/bedienung': 'einstellungen/tasten',
+                 'dev/etiketten': 'einstellungen/etiketten', 'dev/system': 'einstellungen/software'};
 
 const MELDUNG = {
   offline: 'Keine Verbindung zur Box. Ist sie an und im WLAN?',
-  boxfehler: 'Die Box ist erreichbar, meldet aber einen Fehler. Näheres unter Entwickler → System → Diagnose.',
+  boxfehler: 'Die Box ist erreichbar, meldet aber einen Fehler. Näheres unter Hilfe → Fehlersuche.',
 };
 
 function geruest() {
   $('#app').innerHTML = `
     <div id="banner" class="banner versteckt" role="alert"></div>
-    <header class="kopf"><img class="logo" src="/logo.png" alt="Peppa Box"><div class="rest" id="chip-kopf"></div>${bereichsschalter()}</header>
+    <header class="kopf"><a href="#/start" aria-label="Start"><img class="logo" src="/logo.png" alt="Peppa Box"></a><div class="rest" id="chip-kopf"></div></header>
     <aside class="seitenleiste" id="seitenleiste">
-      <img class="logo" src="/logo.png" alt="Peppa Box">
-      ${bereichsschalter()}
+      <a href="#/start" aria-label="Start"><img class="logo" src="/logo.png" alt="Peppa Box"></a>
       <nav id="nav-seite" aria-label="Seiten"></nav>
       <div class="unten"><div id="chip-seite"></div><div class="leise klein" id="rechner"></div></div>
     </aside>
@@ -47,13 +49,8 @@ function geruest() {
 }
 
 function navigation(aktuell) {
-  const alle = SEITEN.filter(s => s.bereich === aktuell.bereich && !s.versteckt);
-  const sichtbar = aktuell.pfad === 'karten/neu' ? 'karten' : aktuell.pfad;
-  const html = alle.map(s => `<a href="#/${s.pfad}" ${s.pfad === sichtbar ? 'aria-current="page"' : ''}>${symbol(s.symbol)}<span>${s.name}</span></a>`).join('');
+  const html = NAV.map(n => `<a href="#/${n.pfad}" ${n.pfad === aktuell.nav ? 'aria-current="page"' : ''}>${symbol(n.symbol)}<span>${n.name}</span></a>`).join('');
   $('#nav-seite').innerHTML = html; $('#leiste').innerHTML = html;
-  $('#seitenleiste').classList.toggle('dev', aktuell.bereich === 'dev');
-  $$('.bereich a').forEach(a => a.setAttribute('aria-current', String(a.dataset.bereich === aktuell.bereich)));
-  $$('.bereich a').forEach(a => { a.href = '#/' + (a.dataset.bereich === aktuell.bereich ? aktuell.pfad : gemerkt(a.dataset.bereich)); });
 }
 
 // ------------------------------------------------------------ Seitenwechsel
@@ -62,17 +59,16 @@ let ende = null;                                                       // beende
 let nummer = 0;
 async function zeigen() {
   const pfad = (location.hash.replace(/^#\/?/, '').split('?')[0]) || 'start';
+  if (FRUEHER[pfad]) { location.replace('#/' + FRUEHER[pfad]); return; }
   const seite = SEITEN.find(s => s.pfad === pfad) || SEITEN[0];
   if (ende) ende.abort();
   ende = new AbortController();
   const meine = ++nummer;
-  merken(seite.bereich, seite.versteckt ? 'karten' : seite.pfad);
   navigation(seite);
   document.title = seite.name + ' · Peppa Box';
   const wurzel = $('#seite');
-  wurzel.innerHTML = (seite.bereich === 'dev'
-    ? `<div class="dev-hinweis">${symbol('schloss')}<span>Entwickler-Einstellungen: Hier bitte nur etwas ändern, wenn du weißt, was es bewirkt.</span></div>` : '')
-    + '<div id="inhalt"></div>';
+  const oben = seite.zurueck ? SEITEN.find(s => s.pfad === seite.zurueck) : null;
+  wurzel.innerHTML = (oben ? `<a class="zurueck" href="#/${oben.pfad}">${symbol('links')}<span>${esc(oben.name)}</span></a>` : '') + '<div id="inhalt"></div>';
   try {
     const rendern = await seite.laden();
     if (meine !== nummer) return;                                      // inzwischen woanders

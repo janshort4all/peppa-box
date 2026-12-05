@@ -23,6 +23,7 @@ except ImportError:                                        # ohne Playwright kei
 
 import cover
 import einstellungen
+import fernbedienung
 import karten
 import peppa_web
 
@@ -56,6 +57,7 @@ class Browser(unittest.TestCase):
             p.start()
         einstellungen._cache["mtime"] = None
         cls.karte = {"uid": None, "link": None}
+        cls.wiedergabe, cls.befehle = "spielt", []
         cls.laeuft = True
         cls.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), peppa_web.Handler)
         threading.Thread(target=cls.server.serve_forever, daemon=True).start()
@@ -87,8 +89,13 @@ class Browser(unittest.TestCase):
         """Ersatz für peppa_player: schreibt den Status und führt Bespielen-Aufträge wie der echte Player aus."""
         while cls.laeuft:
             try:
+                for befehl, gueltig in fernbedienung.abholen():          # Fernbedienung wie der echte Player
+                    cls.befehle.append(befehl)
+                    if befehl == "play":
+                        cls.wiedergabe = "pause" if cls.wiedergabe == "spielt" else "spielt"
                 with open(peppa_web.STATUS_DATEI, "w") as f:
                     json.dump({"zeit": time.time(), "karte": cls.karte["uid"], "link": cls.karte["link"], "spotify_bereit": True,
+                               "wiedergabe": cls.wiedergabe if cls.karte["uid"] else None,
                                "akku": {"prozent": 64, "spannung": 3.9, "richtung": "akku", "prozent_ohne_netzteil": 64}}, f)
                 a, uid = karten.auftrag_offen(), cls.karte["uid"]
                 if a and uid:
@@ -106,6 +113,8 @@ class Browser(unittest.TestCase):
 
     def setUp(self):
         self.karte.update(uid=None, link=None)
+        type(self).wiedergabe = "spielt"
+        self.befehle.clear()
         for uid in list(karten.laden()):
             karten.entfernen(uid)
         karten.auftrag_abbrechen()
@@ -118,24 +127,104 @@ class Browser(unittest.TestCase):
         self.pg.on("pageerror", lambda e: self.fehler.append(str(e)))
         self.pg.set_default_timeout(8000)
 
+    SEITEN = ("start", "karten", "karten/neu", "einstellungen", "einstellungen/zeiten", "einstellungen/ton", "einstellungen/tasten",
+              "einstellungen/etiketten", "einstellungen/software", "einstellungen/zustand", "hilfe")
+
     def test_alle_seiten_laden_ohne_fehler(self):
-        for seite in ("start", "karten", "karten/neu", "zeiten", "hilfe", "dev/ton", "dev/bedienung", "dev/etiketten", "dev/system"):
+        for seite in self.SEITEN:
             self.pg.goto(f"{self.url}/#/{seite}")
-            expect(self.pg.locator("#inhalt h1")).to_be_visible()
+            expect(self.pg.locator("#inhalt h1")).to_have_count(1)
             time.sleep(0.4)
         self.assertEqual(self.fehler, [])
 
-    def test_zwei_bereiche_und_navigation(self):
+    def test_navigation_ohne_bereiche(self):
+        """Umbau 05.12.2026: kein Umschalter Alltag/Entwickler mehr, vier Hauptpunkte."""
         pg = self.pg
         pg.goto(self.url + "/#/start")
-        expect(pg.locator(".leiste a")).to_have_count(4)
-        self.assertEqual(pg.locator(".leiste a").all_inner_texts(), ["Start", "Karten", "Zeiten", "Hilfe"])
-        pg.click(".kopf .bereich a >> text=Entwickler")
-        expect(pg.locator("#inhalt h1")).to_have_text("Ton")
-        self.assertEqual(pg.locator(".leiste a").all_inner_texts(), ["Ton", "Bedienung", "Etiketten", "System"])
-        expect(pg.locator(".dev-hinweis")).to_be_visible()
-        pg.click(".kopf .bereich a >> text=Alltag")
-        expect(pg.locator("#inhalt h1")).to_have_text("Peppa Box")
+        self.assertEqual(pg.locator(".leiste a").all_inner_texts(), ["Start", "Karten", "Einstellungen", "Hilfe"])
+        expect(pg.locator(".bereich")).to_have_count(0)
+        expect(pg.locator(".dev-hinweis")).to_have_count(0)
+        pg.click(".leiste a >> text=Einstellungen")
+        expect(pg.locator("#inhalt h1")).to_have_text("Einstellungen")
+        pg.click(".menue a >> text=Zeiten")
+        expect(pg.locator("#inhalt h1")).to_have_text("Zeiten")
+        expect(pg.locator(".leiste a[aria-current=page]")).to_have_text("Einstellungen")
+        pg.click(".zurueck")
+        expect(pg.locator("#inhalt h1")).to_have_text("Einstellungen")
+
+    def test_fruehere_adressen_leiten_weiter(self):
+        for alt, h1 in (("dev/system", "Software-Update"), ("dev/ton", "Lautstärke & Klang"), ("dev/bedienung", "Tasten & Touch"),
+                        ("dev/etiketten", "Etiketten"), ("zeiten", "Zeiten")):
+            self.pg.goto(f"{self.url}/#/{alt}")
+            expect(self.pg.locator("#inhalt h1")).to_have_text(h1)
+
+    def test_jede_funktion_mit_hoechstens_zwei_klicks(self):
+        """Wunsch Jan 05.12.2026: jede Funktion von der Startseite aus mit höchstens zwei Klicks."""
+        pg = self.pg
+        self.karte.update(uid="04:11:22:33", link=PL)
+        erreichbar = {}                                                         # Text -> Klicks
+        def sammeln(klicks):
+            for t in pg.locator("#inhalt button:visible, #inhalt a:visible, #inhalt summary:visible, #inhalt h2:visible, #inhalt label:visible, #inhalt b:visible").all_inner_texts():
+                for zeile in t.split("\n"):
+                    zeile = zeile.strip()
+                    if zeile and zeile not in erreichbar:
+                        erreichbar[zeile] = klicks
+        pg.goto(self.url + "/#/start")
+        expect(pg.locator("#hero .titel")).to_contain_text("Peppa Lieder")
+        sammeln(0)
+        ziele = ["#/" + s for s in self.SEITEN if s != "start"]
+        for ziel in ziele:
+            klicks = 1 if ziel.count("/") == 1 or ziel == "#/karten/neu" else 2   # Hauptpunkt bzw. Hauptpunkt → Menüzeile
+            pg.goto(self.url + "/" + ziel)
+            expect(pg.locator("#inhalt h1")).to_have_count(1)
+            time.sleep(0.3)
+            sammeln(klicks)
+        # Unterseiten sind von ihrem Hauptpunkt aus verlinkt
+        pg.goto(self.url + "/#/einstellungen")
+        for s in self.SEITEN:
+            if s.startswith("einstellungen/"):
+                expect(pg.locator(f'.menue a[href="#/{s}"]')).to_have_count(1)
+        pg.goto(self.url + "/#/start")
+        expect(pg.locator('a[href="#/karten/neu"]').first).to_be_visible()
+        for funktion in ("Neue Karte bespielen", "Musik neu starten", "Box neu starten", "Ausschalten", "Sparzustand", "Karte von vorn",
+                         "Schlummer-Timer", "Lautstärke-Grenzen", "Klang (Equalizer)", "Ansagen anhören", "Ruhezeit einstellen",
+                         "Automatisch in den Sparzustand", "Prüfen und einstellen", "Was die Tasten können", "Nach Updates suchen",
+                         "Letzte Meldungen der Box", "Diagnose (für die Fehlersuche)", "Testbogen laden", "An der Box ansagen"):
+            self.assertIn(funktion, erreichbar, funktion)
+            self.assertLessEqual(erreichbar[funktion], 2, funktion)
+        for funktion in ("Musik neu starten", "Ausschalten", "Sparzustand", "Neue Karte bespielen", "Schlummer-Timer", "Karte von vorn"):
+            self.assertEqual(erreichbar[funktion], 0, funktion)                 # Kernfunktionen direkt auf Start
+        self.assertEqual(self.fehler, [])
+
+    def test_fernbedienung_wie_an_der_box(self):
+        pg = self.pg
+        pg.goto(self.url + "/#/start")
+        expect(pg.locator("[data-fern=play]")).to_be_disabled()                 # keine Karte: nichts zu steuern
+        self.karte.update(uid="04:11:22:33", link=PL)
+        expect(pg.locator("[data-fern=play]")).to_be_enabled()
+        expect(pg.locator("[data-fern=play]")).to_have_attribute("aria-label", "Pause")
+        pg.click("[data-fern=play]")
+        expect(pg.locator("[data-fern=play]")).to_have_attribute("aria-label", "Play")
+        for b in ("vor", "zurueck", "vorspulen", "zurueckspulen", "von_vorn"):
+            pg.click(f"[data-fern={b}]")
+        expect(pg.locator(".toast")).to_be_visible()
+        deadline = time.time() + 5
+        while len(self.befehle) < 6 and time.time() < deadline:
+            time.sleep(0.1)
+        self.assertEqual(self.befehle, ["play", "vor", "zurueck", "vorspulen", "zurueckspulen", "von_vorn"])
+        time.sleep(1.5)
+        expect(pg.locator("[data-fern=play]")).to_have_attribute("aria-label", "Play")   # Box meldet jetzt Pause
+        pg.click("[data-was=sparen]")                                          # Sparzustand nur nach Rückfrage
+        expect(pg.locator("dialog.frage")).to_contain_text("Sparzustand")
+        pg.click("dialog.frage button[value=nein]")
+        pg.goto(self.url + "/#/einstellungen/zustand")
+        pg.click("#aansagen")
+        deadline = time.time() + 5
+        while "akku" not in self.befehle and time.time() < deadline:
+            time.sleep(0.1)
+        self.assertEqual(self.befehle[-1], "akku")
+        self.assertNotIn("sparzustand", self.befehle)
+        self.assertEqual(self.fehler, [])
 
     def test_karte_bespielen_vom_link_bis_zum_etikett(self):
         pg = self.pg
@@ -280,7 +369,7 @@ class Browser(unittest.TestCase):
                     ctx.add_init_script("Object.defineProperty(window, 'isSecureContext', {get: () => false})")
                 pg = ctx.new_page()
                 pg.set_default_timeout(8000)
-                pg.goto(self.url + "/#/dev/system")
+                pg.goto(self.url + "/#/hilfe")
                 pg.click("#mdetails summary")
                 expect(pg.locator("#mtext")).to_contain_text("Auto-Aus: 502")
                 pg.click("#mkopieren")
@@ -346,11 +435,12 @@ class Browser(unittest.TestCase):
                 "ausgaben": {"lautsprecher": {"name": "Lautsprecher", "eingerichtet": True}}}
         with mock.patch.object(peppa_web, "lautstaerke_info", return_value=info):
             self.start_verbunden()
-            pg.click(".leiste a >> text=Zeiten")
-            expect(pg.locator("#inhalt h1")).to_have_text("Zeiten")
+            pg.click(".leiste a >> text=Karten")
+            expect(pg.locator("#inhalt h1")).to_have_text("Karten")
             pg.click(".leiste a >> text=Start")
             expect(pg.locator("#lzahl")).to_contain_text("35", timeout=500)
             self.assertEqual(pg.locator("#lregler").input_value(), "35")
+
 
 if __name__ == "__main__":
     unittest.main()

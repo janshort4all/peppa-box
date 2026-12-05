@@ -46,11 +46,26 @@ export async function holen(pfad, zeitlimit = ZEITLIMIT.sonst) {
 export function fehlerText(e) {
   return e instanceof BoxFehler ? 'Die Box meldet einen Fehler.' : 'Keine Verbindung zur Box.';
 }
-export async function senden(pfad, daten) {
-  const kopf = {'X-Peppa-Box': '1'};
-  if (daten !== undefined) kopf['Content-Type'] = 'application/json';
-  const r = await fetch(pfad, {method: 'POST', headers: kopf, body: daten !== undefined ? JSON.stringify(daten) : undefined});
-  return r.json();
+// Geht ein Tippen im WLAN verloren (kurzer Aussetzer, Wechsel des Zugangspunkts), wird es wiederholt – mit derselben
+// Kennung, damit die Box es nicht doppelt ausführt (Play/Pause!). Wartezeiten vor dem 2. und 3. Versuch:
+export const WIEDERHOLEN_MS = [1000, 2500];
+const neueKennung = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 10);   // randomUUID gibt es unter http nicht
+async function posten(pfad, body, typ) {
+  const kopf = {'X-Peppa-Box': '1', 'X-Peppa-Anfrage': neueKennung()};
+  if (typ) kopf['Content-Type'] = typ;
+  for (let versuch = 0; ; versuch++) {
+    try {
+      const r = await fetch(pfad, {method: 'POST', headers: kopf, body});
+      return await r.json();
+    } catch (e) {
+      if (versuch >= WIEDERHOLEN_MS.length) throw e;
+      console.warn(`${pfad}: keine Antwort, Versuch ${versuch + 2}`, e);
+      await new Promise(r => setTimeout(r, WIEDERHOLEN_MS[versuch]));
+    }
+  }
+}
+export function senden(pfad, daten) {
+  return posten(pfad, daten !== undefined ? JSON.stringify(daten) : undefined, daten !== undefined ? 'application/json' : null);
 }
 export const KEINE_VERBINDUNG = {ok: false, meldung: 'Keine Verbindung zur Box. Ist sie an und im WLAN?'};
 /** Wie senden, aber ohne Ausnahme bei Verbindungsfehlern. */
@@ -59,10 +74,7 @@ export async function sicher(pfad, daten) {
 }
 /** Eine Datei als Anfragetext hochladen (eigenes Cover). */
 export async function hochladen(pfad, datei) {
-  try {
-    const r = await fetch(pfad, {method: 'POST', headers: {'X-Peppa-Box': '1', 'Content-Type': datei.type || 'application/octet-stream'}, body: datei});
-    return await r.json();
-  } catch (x) { return KEINE_VERBINDUNG; }
+  try { return await posten(pfad, datei, datei.type || 'application/octet-stream'); } catch (x) { return KEINE_VERBINDUNG; }
 }
 
 let laeuft = {};

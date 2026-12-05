@@ -1075,20 +1075,55 @@ class Handler(BaseHTTPRequestHandler):
                     daten = json.loads(koerper)
                 except ValueError:
                     return self._antwort(400, {"ok": False, "meldung": "Ungültige Anfrage."})
-        if not schnell and not SPERRE.acquire(blocking=False):
-            return self._antwort(409, {"ok": False, "meldung": "Es läuft schon eine Aktion, bitte kurz warten."})
+        eintrag, erst = anfrage_merken(self.headers.get("X-Peppa-Anfrage"))
+        if not erst:                                # Wiederholung (Antwort ging im WLAN verloren): nicht doppelt ausführen
+            eintrag["fertig"].wait(ANFRAGE_WARTEN_S)
+            log(f"Wiederholung {pfad} – nicht doppelt ausgeführt")
+            return self._antwort(200, eintrag["erg"] or {"ok": False, "meldung": "Die Box arbeitet noch daran, bitte kurz warten."})
+        erg = {"ok": False, "meldung": "Interner Fehler."}
         try:
-            if pfad not in ("/api/lautstaerke", "/api/klang"):  # Regler-Ziehen nicht im Protokoll
-                log(f"Aktion {pfad}")
-            erg = aktion(daten, abfrage) if roh else aktion(daten) if schnell else aktion()
-        except Exception as e:                      # nie die Seite abstuerzen lassen
-            erg = {"ok": False, "meldung": f"Interner Fehler: {e!r}"}
+            if not schnell and not SPERRE.acquire(blocking=False):
+                erg = {"ok": False, "meldung": "Es läuft schon eine Aktion, bitte kurz warten."}
+                return self._antwort(409, erg)
+            try:
+                if pfad not in ("/api/lautstaerke", "/api/klang"):  # Regler-Ziehen nicht im Protokoll
+                    log(f"Aktion {pfad}")
+                erg = aktion(daten, abfrage) if roh else aktion(daten) if schnell else aktion()
+            except Exception as e:                      # nie die Seite abstuerzen lassen
+                erg = {"ok": False, "meldung": f"Interner Fehler: {e!r}"}
+            finally:
+                if not schnell:
+                    SPERRE.release()
+            if pfad not in ("/api/lautstaerke", "/api/klang"):
+                log(f"  -> {erg.get('meldung', erg.get('ok'))}")
+            self._antwort(200, erg)
         finally:
-            if not schnell:
-                SPERRE.release()
-        if pfad not in ("/api/lautstaerke", "/api/klang"):
-            log(f"  -> {erg.get('meldung', erg.get('ok'))}")
-        self._antwort(200, erg)
+            if eintrag is not None:
+                eintrag["erg"] = erg
+                eintrag["fertig"].set()
+
+
+# Wiederholte Anfragen (05.12.2026): Geht im WLAN die Antwort verloren, schickt die Seite dieselbe Anfrage mit derselben
+# Kennung (Kopfeintrag X-Peppa-Anfrage) noch einmal. Die Box führt sie nur einmal aus und liefert die gemerkte Antwort.
+ANFRAGE_MERKEN_S = 300
+ANFRAGE_WARTEN_S = 120
+_ANFRAGEN = {}
+_ANFRAGEN_SPERRE = threading.Lock()
+
+
+def anfrage_merken(kennung, jetzt=None):
+    """(Eintrag, True) beim ersten Mal, (Eintrag, False) bei einer Wiederholung; ohne Kennung (None, True)."""
+    if not kennung or len(kennung) > 64:
+        return None, True
+    jetzt = time.time() if jetzt is None else jetzt
+    with _ANFRAGEN_SPERRE:
+        for k in [k for k, e in _ANFRAGEN.items() if jetzt - e["zeit"] > ANFRAGE_MERKEN_S]:
+            del _ANFRAGEN[k]
+        e = _ANFRAGEN.get(kennung)
+        if e is not None:
+            return e, False
+        e = _ANFRAGEN[kennung] = {"zeit": jetzt, "erg": None, "fertig": threading.Event()}
+        return e, True
 
 
 class DoppelServer(ThreadingHTTPServer):

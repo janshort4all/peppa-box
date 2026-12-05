@@ -137,6 +137,30 @@ class Endpunkt(unittest.TestCase):
         self.assertFalse(erg["ok"])
         self.assertEqual(fernbedienung.abholen(), [("akku", True)])
 
+    def senden_mit_kennung(self, kennung, daten):
+        import urllib.request
+        req = urllib.request.Request(self.url + "/api/fernbedienung", data=json.dumps(daten).encode(), method="POST",
+                                     headers={"X-Peppa-Box": "1", "Content-Type": "application/json", "X-Peppa-Anfrage": kennung})
+        with urllib.request.urlopen(req, timeout=5) as r:
+            return json.load(r)
+
+    def test_wiederholte_anfrage_wird_nur_einmal_ausgefuehrt(self):
+        """05.12.2026: Antwort im WLAN verloren, die Seite schickt dieselbe Anfrage noch einmal."""
+        self.player_status(karte="04:11", wiedergabe="spielt")
+        a = self.senden_mit_kennung("abc123", {"befehl": "play"})
+        b = self.senden_mit_kennung("abc123", {"befehl": "play"})
+        self.assertEqual(a, b)
+        self.senden_mit_kennung("andere", {"befehl": "play"})
+        self.assertEqual(fernbedienung.abholen(), [("play", True), ("play", True)])   # zweimal, nicht dreimal
+
+    def test_kennung_wird_nach_ablauf_vergessen(self):
+        e, erst = peppa_web.anfrage_merken("x1", jetzt=1000)
+        self.assertTrue(erst)
+        self.assertFalse(peppa_web.anfrage_merken("x1", jetzt=1100)[1])
+        self.assertTrue(peppa_web.anfrage_merken("x1", jetzt=1000 + peppa_web.ANFRAGE_MERKEN_S + 200)[1])
+        self.assertEqual(peppa_web.anfrage_merken(None), (None, True))
+        self.assertEqual(peppa_web.anfrage_merken("z" * 65), (None, True))
+
 
 if __name__ == "__main__":
     unittest.main()

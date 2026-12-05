@@ -429,6 +429,38 @@ class Browser(unittest.TestCase):
             expect(pg.locator("#banner")).to_contain_text("meldet aber einen Fehler")
         expect(pg.locator("#banner")).to_be_hidden(timeout=8000)
 
+    def test_verlorene_antwort_wird_wiederholt_ohne_doppelt(self):
+        """05.12.2026: WLAN-Aussetzer beim Tippen. 1) Anfrage kommt nicht an, 2) Box führt aus, Antwort geht verloren.
+        In beiden Fällen keine Fehlermeldung und Play/Pause genau einmal."""
+        pg = self.pg
+        self.karte.update(uid="04:11:22:33", link=PL)
+        pg.goto(self.url + "/#/start")
+        expect(pg.locator("[data-fern=play]")).to_be_enabled()
+        for art in ("unterwegs", "antwort"):
+            with self.subTest(art=art):
+                self.befehle.clear()
+                zaehler = {"n": 0}
+
+                def weg(route, art=art):
+                    zaehler["n"] += 1
+                    if zaehler["n"] > 1:
+                        return route.continue_()
+                    if art == "antwort":
+                        route.fetch()                                   # Box bekommt die Anfrage und führt sie aus …
+                    route.abort("connectionreset")                      # … aber die Antwort kommt nicht an
+                pg.route("**/api/fernbedienung", weg)
+                pg.evaluate("document.getElementById('toasts').innerHTML = ''")   # Meldung der vorigen Runde weg
+                pg.click("[data-fern=vor]")
+                expect(pg.locator(".toast")).to_contain_text("Nächster Titel", timeout=8000)
+                pg.unroute("**/api/fernbedienung")
+                deadline = time.time() + 3
+                while not self.befehle and time.time() < deadline:
+                    time.sleep(0.1)
+                time.sleep(1)                                           # käme noch ein zweiter, wäre er jetzt da
+                self.assertEqual(self.befehle, ["vor"])
+                self.assertEqual(zaehler["n"], 2)
+        self.assertEqual([f for f in self.fehler if "Failed to load resource" not in f], [])
+
     def test_lautstaerke_steht_sofort_nach_seitenwechsel(self):
         pg = self.pg
         info = {"aktiv": "lautsprecher", "name": "Lautsprecher", "prozent": 35, "max": 100, "max_ausgang": 100,

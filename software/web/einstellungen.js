@@ -189,6 +189,8 @@ export function tasten(w, signal) {
         <label class="zeile"><span>Drehrichtung umkehren<br><span class="leise klein">falls rechts herum leiser wird</span></span><input type="checkbox" class="schalter" id="bumkehren"></label></div>
       <div class="trenner"><b>Klick</b> <span class="leise klein">(zurück, Play, vor – nicht Mond, nicht Ein-Taste)</span>
         <div class="grenze"><div class="kopfzeile"><span>Lautstärke <small class="leise">(0 = aus)</small></span><b id="bklickw"></b></div><input type="range" id="bklick" min="0" max="60" step="1"></div></div>
+      <div class="trenner"><b>Ein-Taste</b>
+        <label class="zeile"><span>Töne beim Halten<br><span class="leise klein">drei Spieluhr-Töne, bei 2 s ein Gong (loslassen = Sparzustand), danach Ticken bis „ganz aus“ bei 10 s</span></span><input type="checkbox" class="schalter" id="bhaltetoene"></label></div>
       <div class="trenner"><b>Kopfhörer</b>
         <label class="zeile"><span>Kopfhörer erkennen<br><span class="leise klein">aus: immer Lautsprecher</span></span><input type="checkbox" class="schalter" id="bkerkennung"></label>
         <label class="zeile"><span>Stecker steckt bei Pegel<br><span class="leise klein" id="bpegel">P26: –</span></span><select id="bkpolung"><option value="hoch">hoch</option><option value="tief">tief</option></select></label></div>
@@ -262,6 +264,7 @@ export function tasten(w, signal) {
     $('#bschwelle', w).value = b.touch_schwelle; $('#bschritt', w).value = b.drehknopf_schritt;
     $('#bumkehren', w).checked = b.drehknopf_umkehren; $('#bkerkennung', w).checked = b.kopfhoerer_erkennung; $('#bkpolung', w).value = b.klinke_eingesteckt_bei;
     $('#bklick', w).value = b.klick === undefined ? 30 : b.klick;
+    $('#bhaltetoene', w).checked = b.haltetoene !== false;
     FELDER.forEach(([f]) => { $('#z-' + f, w).value = b.felder[f]; });
     ['bschwelle', 'bschritt', 'bklick'].forEach(id => $('#' + id, w).dispatchEvent(new Event('input')));
     geaendert = false;                                                           // das Füllen selbst zählt nicht als Änderung
@@ -270,7 +273,8 @@ export function tasten(w, signal) {
     const felder = {}; FELDER.forEach(([f]) => { felder[f] = +$('#z-' + f, w).value; });
     const s = +$('#bschwelle', w).value;
     const erg = await einstSpeichern({bedienung: {touch_schwelle: s, touch_loslassen: Math.max(1, Math.floor(s / 2)), drehknopf_schritt: +$('#bschritt', w).value,
-      drehknopf_umkehren: $('#bumkehren', w).checked, kopfhoerer_erkennung: $('#bkerkennung', w).checked, klinke_eingesteckt_bei: $('#bkpolung', w).value, felder, klick: +$('#bklick', w).value}});
+      drehknopf_umkehren: $('#bumkehren', w).checked, kopfhoerer_erkennung: $('#bkerkennung', w).checked, klinke_eingesteckt_bei: $('#bkpolung', w).value, felder, klick: +$('#bklick', w).value,
+      haltetoene: $('#bhaltetoene', w).checked}});
     if (erg.ok) geaendert = false;
     melden(erg, 'Gespeichert.');
   }, {signal});

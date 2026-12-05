@@ -18,6 +18,9 @@ neueste, z. B. beim Weiterschalten des Schlummer-Timers). Der Aufrufer wartet ni
 Klicker: leiser Klick beim Antippen von zurück, Play und vor (klaenge/klick.wav, Lautstärke in
 den Einstellungen, bedienung.klick in Prozent der Aufnahme, 0 = aus).
 
+Haltetöne (05.12.2026): Beim Halten der Ein-Taste zählen weiche Spieluhr-Töne bis zum Sparzustand (2 s, Gong)
+und leise Ticks bis „ganz aus“ (10 s) mit; gespielt wie der Klick (Klicker.signal), erzeugt in signal_wav().
+
 Startton: Dienst peppa-startton (dienst_einrichten.sh) spielt „start“ sofort nach dem Hochfahren des
 Tons, ohne auf WLAN oder Spotify zu warten. Aufnahme software/ansagen/start.wav, sonst zwei kurze Töne.
 
@@ -426,6 +429,57 @@ def _klick_wav(pegel, ordner=None):
     return ziel
 
 
+# ---------------------------------------------------------------- Haltetöne der Ein-Taste
+
+# Name -> Liste von (Beginn s, Frequenz Hz, Dauer s, Stärke 0..1); „Spieluhr“: weicher Anschlag, ausklingend
+HALTE_PEGEL = 0.30
+SIGNALE = {
+    "halten_1": [(0, 784, .35, 1.0)],                          # G5
+    "halten_2": [(0, 659, .35, 1.0)],                          # E5
+    "halten_3": [(0, 523, .35, 1.0)],                          # C5: absteigend = „es geht ins Bett“
+    "halten_schlafen": [(0, 523, 1.1, .8), (.12, 392, 1.2, .8), (.24, 262, 1.4, .6)],   # Gong C5-G4-C4: jetzt loslassen
+    "halten_abbruch": [(0, 523, .12, .7), (.09, 784, .25, .8)],                          # aufsteigend: doch nicht
+}
+for _i, _sek in enumerate(range(3, 10)):                     # Ticks 3 … 9 s, jeder etwas höher: Fortschritt hörbar
+    SIGNALE[f"halten_tick_{_sek}"] = [(0, 330 * 2 ** (_i / 12 * 2), .09, .55)]
+
+
+def signal_wav(name, ordner=None):
+    """Signal als WAV (44,1 kHz Stereo wie der Klick) im Arbeitsspeicher-Ordner, einmal je Name erzeugt."""
+    teile = SIGNALE[name]
+    ordner = ordner or os.path.dirname(einstellungen.lauf_pfad("x"))
+    ziel = os.path.join(ordner, f"peppa-box-signal-{name}.wav")
+    if os.path.isfile(ziel):
+        return ziel
+    rate = 44100
+    laenge = int(rate * max(b + d for b, _, d, _ in teile))
+    summe = [0.0] * laenge
+    for beginn, freq, dauer, staerke in teile:
+        a, n = int(rate * beginn), int(rate * dauer)
+        for i in range(min(n, laenge - a)):
+            zeit = i / rate
+            huelle = min(1.0, i / 220) * math.exp(-4.5 * zeit / dauer) * min(1.0, (n - i) / 400)   # Anschlag, Ausklang
+            w = 2 * math.pi * freq * zeit
+            summe[a + i] += staerke * huelle * (math.sin(w) + 0.25 * math.sin(2 * w))                 # etwas Oberton
+    spitze = max(1e-9, max(abs(v) for v in summe))
+    werte = array.array("h")
+    for v in summe:
+        x = int(HALTE_PEGEL * 32767 * v / spitze)
+        werte.extend((x, x))
+    if sys.byteorder == "big":
+        werte.byteswap()
+    os.makedirs(ordner, exist_ok=True)
+    tmp = ziel + f".{os.getpid()}.tmp"
+    with wave.open(tmp, "wb") as w:
+        w.setnchannels(2)
+        w.setsampwidth(2)
+        w.setframerate(rate)
+        w.writeframes(werte.tobytes())
+    os.chmod(tmp, 0o644)
+    os.replace(tmp, ziel)
+    return ziel
+
+
 def _ausgabe_kann_klick():
     st = _status()
     return isinstance(st, dict) and bool(st.get("klick"))
@@ -455,6 +509,7 @@ class Klicker:
         self.log, self.popen, self.pegel = log, popen, pegel
         self.ausgang = ausgang or lautstaerke.aktive_ausgabe
         self._wunsch = threading.Event()
+        self._signal = None              # nächstes Signal (Haltetöne); das neueste zählt
         self._faden = None
         self._fehler_gemeldet = False
         self.anzahl = 0
@@ -470,23 +525,34 @@ class Klicker:
     def klick(self):
         self._wunsch.set()
 
+    def signal(self, name):
+        """Haltetöne der Ein-Taste (SIGNALE), gleicher Weg wie der Klick; kehrt sofort zurück."""
+        self._signal = name
+        self._wunsch.set()
+
     def _lauf(self):
         while True:
             self._wunsch.wait()
             self._wunsch.clear()
             try:
-                self.spielen()
+                name, self._signal = self._signal, None
+                if name:
+                    self.spielen(signal_wav(name))
+                else:
+                    self.spielen()
             except Exception as e:                     # der Faden darf nie sterben
                 if not self._fehler_gemeldet:
                     self.log(f"Klick: Fehler {e!r}")
                     self._fehler_gemeldet = True
 
-    def spielen(self):
+    def spielen(self, pfad=None):
+        """Klick (ohne pfad, in der eingestellten Lautstärke) oder ein fertiges WAV (Haltetöne)."""
         global _klick_proc
-        pegel = self.pegel()
-        if pegel <= 0:
-            return None
-        pfad = _klick_wav(pegel)
+        if pfad is None:
+            pegel = self.pegel()
+            if pegel <= 0:
+                return None
+            pfad = _klick_wav(pegel)
         if self.ausgang() == "lautsprecher":
             p = self.popen([shutil.which("aplay") or "aplay", "-q", "-D", "lautsprecher", pfad],
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

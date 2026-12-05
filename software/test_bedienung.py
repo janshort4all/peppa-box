@@ -654,3 +654,110 @@ class HardwareAbfrage(Basis):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Haltetoene(Basis):
+    """Wunsch Jan 05.12.2026: Abschalten kindgerecht mit Rückmeldung – Spieluhr bis zum Gong (2 s), Ticken bis 10 s."""
+
+    def setUp(self):
+        super().setUp()
+        self.toene = []
+        self.b = Bedienung(self.st, self.auto, self.regler, einstellungen, self.gesagt.append,
+                           akku_info=lambda: self.akku, herunterfahren=lambda g, a: self.aus.append((g, a)),
+                           karte=lambda: self.karte_liegt, jetzt=self.uhr, uhr=self.wand,
+                           log=lambda t: None, timer=FakeTimer(einstellungen), laut=self.laut,
+                           sparzustand=lambda g, a: self.spar.append((g, a)), signal=self.toene.append)
+
+    def halten(self, dauer):
+        self.b.ein_taste(False, self.uhr.t)
+        self.lauf(dauer, taste=True)
+
+    def test_spieluhr_bis_zum_gong_dann_sparzustand(self):
+        self.halten(2.1)
+        self.assertEqual(self.toene, ["halten_1", "halten_2", "halten_3", "halten_schlafen"])
+        self.lauf(0.1, taste=False)
+        self.assertEqual(self.spar, [("Ein-Taste", "tschuess")])
+
+    def test_ticken_bis_ganz_aus_und_danach_still(self):
+        self.halten(12)
+        self.assertEqual(self.toene[4:], [f"halten_tick_{k}" for k in range(3, 10)])
+        self.assertIn("ganz_aus", self.gesagt)
+        self.lauf(0.1, taste=False)
+        self.assertEqual(self.aus, [("Ein-Taste", None)])
+        self.assertEqual(len(self.toene), 11)                                # nach 10 s kein Ton mehr
+
+    def test_vor_dem_gong_losgelassen_doch_nicht(self):
+        self.halten(1.2)
+        self.lauf(0.1, taste=False)
+        self.assertEqual(self.toene, ["halten_1", "halten_2", "halten_abbruch"])
+        self.assertEqual(self.spar, [])
+        self.assertEqual(self.gesagt, [])                                    # kein Akkustand
+        self.assertNotIn(("pausieren",), self.st.aufrufe)                   # Musik lief weiter
+
+    def test_kurz_druecken_sagt_akkustand_ohne_toene(self):
+        self.halten(0.3)
+        self.lauf(0.1, taste=False)
+        self.assertEqual(self.toene, [])
+        self.assertEqual(len(self.gesagt), 1)
+
+    def test_jeder_ton_nur_einmal_auch_bei_ausgefallenen_durchlaeufen(self):
+        self.b.ein_taste(False, self.uhr.t)
+        self.b.ein_taste(True, self.uhr.t)
+        self.b.ein_taste(True, self.uhr.t + 1.6)                             # 1,6 s nichts gehört (Faden hing kurz)
+        self.b.ein_taste(True, self.uhr.t + 1.7)
+        self.assertEqual(self.toene, ["halten_3"])                           # nur der neueste, keine Tonsalve
+        self.uhr.t += 1.8
+        self.lauf(0.1, taste=False)
+        self.halten(0.6)                                                     # nächster Druck beginnt von vorn
+        self.assertEqual(self.toene[-1], "halten_1")
+
+    def test_abschaltbar(self):
+        self.assertTrue(einstellungen.laden()["bedienung"]["haltetoene"])
+        einstellungen.speichern({"bedienung": {"haltetoene": False}})
+        self.halten(2.1)
+        self.lauf(0.1, taste=False)
+        self.assertEqual(self.toene, [])
+        self.assertEqual(self.spar, [("Ein-Taste", "tschuess")])             # Verhalten sonst gleich
+
+    def test_klemmende_taste_bleibt_still(self):
+        self.b.ein_taste(True, self.uhr.t)                                   # schon beim Start gedrückt
+        self.lauf(3, taste=True)
+        self.assertEqual(self.toene, [])
+
+
+class Signaltoene(unittest.TestCase):
+    def test_alle_signale_sind_kurz_leise_und_stereo(self):
+        import tempfile
+        import toene
+        import wave
+        with tempfile.TemporaryDirectory() as d:
+            for name in toene.SIGNALE:
+                with wave.open(toene.signal_wav(name, d)) as w:
+                    self.assertEqual((w.getnchannels(), w.getsampwidth(), w.getframerate()), (2, 2, 44100), name)
+                    self.assertLess(w.getnframes() / 44100, 2.0, name)
+                    import array
+                    a = array.array("h", w.readframes(w.getnframes()))
+                    self.assertLessEqual(max(abs(x) for x in a), int(toene.HALTE_PEGEL * 32767) + 1, name)
+                    self.assertLess(abs(a[0]) + abs(a[1]), 200, name)               # weicher Anschlag, kein Knacken
+
+
+class SignalAbspielen(unittest.TestCase):
+    def test_signal_geht_den_weg_des_klicks_auch_wenn_klick_aus(self):
+        import tempfile
+        import threading
+        import toene
+        aufrufe = []
+        fertig = threading.Event()
+
+        def popen(befehl, **kw):
+            aufrufe.append(befehl)
+            fertig.set()
+            return mock.Mock(poll=lambda: 0)
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(einstellungen, "LAUF", d):
+            k = toene.Klicker(log=lambda t: None, popen=popen, pegel=lambda: 0, ausgang=lambda: "lautsprecher")
+            k.starten()
+            k.signal("halten_schlafen")
+            self.assertTrue(fertig.wait(5))
+            self.assertEqual(aufrufe[0][-1], os.path.join(d, "peppa-box-signal-halten_schlafen.wav"))
+            self.assertIn("lautsprecher", aufrufe[0])
+            self.assertIsNone(k.spielen())                                   # der Klick selbst bleibt aus

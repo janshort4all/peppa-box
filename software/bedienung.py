@@ -11,7 +11,9 @@ Belegung (Verdrahtungsplan 08.11.2026; welche Elektrode welches Feld ist, steht 
               einmal je Berührung, auch beim Halten); Mond und Ein-Taste klicken nie (Wunsch Jan 09.11.)
   Drehknopf   Lautstärke (2 % je Raste, Einstellung), nie über die Höchstlautstärke, nie unter 5 %
   Ein-Taste   ausgeschaltet: einschalten (das macht der Pi selbst: GPIO 3 nach Masse weckt ihn)
-              kurz drücken: Akkustand ansagen
+              kurz drücken (unter 0,5 s): Akkustand ansagen
+              halten: Haltetöne (05.12.2026) – 0,5 / 1 / 1,5 s je ein Spieluhr-Ton, absteigend; 2 s Gong;
+              3 … 9 s leises Ticken, jeder Tick etwas höher; vor dem Gong losgelassen: „doch nicht“-Ton, sonst nichts
               2 s halten: Musik pausiert; beim Loslassen „Tschüss“ und Sparzustand
               (WLAN aus, nur die Ein-Taste wacht; sparzustand.py; weckt sofort mit Startton)
               10 s halten: „Ich schalte mich jetzt ganz aus“, beim Loslassen ganz aus
@@ -49,6 +51,8 @@ TIPP_MIN_S = 0.07         # kürzer = kein Finger, sondern Rauschen (Phantom-Ber
 KURZ_MELDEN_S = 60.0      # ignorierte Phantom-Berührungen höchstens so oft zusammengefasst melden
 AKKU_HALTEN_S = 5.0
 AUS_HALTEN_S = 2.0           # Ein-Taste: Sparzustand
+HALTE_STUFEN_S = (0.5, 1.0, 1.5)   # Ein-Taste: Spieluhr-Töne bis zum Gong (Wunsch Jan 05.12.2026: mehr Rückmeldung)
+KURZ_DRUECKEN_S = HALTE_STUFEN_S[0]  # kürzer = Akkustand; länger und vor dem Gong losgelassen = nichts
 GANZ_AUS_HALTEN_S = 10.0     # Ein-Taste: ganz ausschalten (Eltern)
 TASTE_MIN_S = 0.05
 TASTE_KLEMMT_S = 30.0        # 10 s trifft niemand genau: bis hierhin gilt Loslassen noch als „ganz aus“
@@ -75,7 +79,9 @@ LIVE_MIN_S, LIVE_MAX_S = 0.2, 2.0
 class Bedienung:
     def __init__(self, st, auto, regler, einst, sagen, akku_info, herunterfahren, karte,
                  jetzt=time.monotonic, uhr=time.time, log=print, timer=automatik, laut=None, klick=None,
-                 sparzustand=None):
+                 sparzustand=None, signal=None):
+        self.signal_roh = signal         # Name -> Haltetöne spielen (toene.Klicker.signal)
+        self._halte_gespielt = set()     # Haltetöne dieses Drucks, die schon kamen
         self.sparzustand = sparzustand   # (Grund, Ansage) -> Sparzustand; ohne: die Ein-Taste schaltet ganz aus
         self.lief_vor_aus = False        # lief Musik, als die Ein-Taste 2 s erreichte?
         self.st, self.auto, self.regler, self.einst = st, auto, regler, einst
@@ -114,6 +120,26 @@ class Bedienung:
             self.klick_roh()
         except Exception as e:
             self.log(f"Klick: {e!r}")
+
+    def _signal(self, name):
+        if self.signal_roh is None:
+            return
+        try:
+            if not self.einst.laden()["bedienung"].get("haltetoene", True):
+                return
+            self.signal_roh(name)
+        except Exception as e:
+            self.log(f"Halteton: {e!r}")
+
+    def _halten_toene(self, dauer):
+        """Haltetöne der Ein-Taste: der neueste fällige Ton, keiner doppelt (fällt ein Durchlauf aus, wird übersprungen)."""
+        faellig = [(s, f"halten_{i + 1}") for i, s in enumerate(HALTE_STUFEN_S)] + [(AUS_HALTEN_S, "halten_schlafen")]
+        if self.sparzustand:                                      # ohne Sparzustand ist bei 2 s schon alles entschieden
+            faellig += [(float(k), f"halten_tick_{k}") for k in range(int(AUS_HALTEN_S) + 1, int(GANZ_AUS_HALTEN_S))]
+        neu = [n for s, n in faellig if dauer >= s and n not in self._halte_gespielt]
+        if neu:
+            self._halte_gespielt.update(neu)
+            self._signal(neu[-1])
 
     def akku_ansagen(self):
         try:
@@ -255,12 +281,15 @@ class Bedienung:
                 return
             if self.taste_start is None:
                 self.taste_start = t
+                self._halte_gespielt = set()
             dauer = t - self.taste_start
             if dauer >= TASTE_KLEMMT_S:
                 if not self.taste_klemmt:
                     self.taste_klemmt, self.taste_aus, self.taste_ganz_aus = True, False, False
                     self.log(f"Ein-Taste über {TASTE_KLEMMT_S:.0f} s gedrückt – klemmt sie? Es wird nicht ausgeschaltet.")
                 return
+            if not self.taste_klemmt and dauer < GANZ_AUS_HALTEN_S:
+                self._halten_toene(dauer)
             if dauer >= AUS_HALTEN_S and not self.taste_aus and not self.taste_klemmt:
                 self.taste_aus = True
                 ziel = "in den Sparzustand" if self.sparzustand else "aus"
@@ -293,7 +322,10 @@ class Bedienung:
             else:
                 self.sparzustand("Ein-Taste", "tschuess")
             return
-        if dauer >= TASTE_MIN_S:
+        if dauer >= KURZ_DRUECKEN_S:                             # gehalten, aber vor dem Gong losgelassen
+            self.log("Ein-Taste vor 2 s losgelassen – nichts.")
+            self._signal("halten_abbruch")
+        elif dauer >= TASTE_MIN_S:
             self.akku_ansagen()
 
     # ------------------------------------------------------------ Zeitabhängiges (jeder Durchlauf)
@@ -393,6 +425,7 @@ def belegung(cfg=None):
     felder = b.get("felder", {"zurueck": 0, "play": 1, "vor": 2, "schlaf": 3})
     schritt = b.get("drehknopf_schritt", 2)
     klick = b.get("klick", 30)
+    haltetoene = b.get("haltetoene", True)
     stufen = " → ".join(f"{m}" for m in TIMER_STUFEN) + " Min → aus"
     spulen = f"{SPUL_MS // 1000} s je {_s(SPUL_TAKT_S)}"
 
@@ -421,10 +454,12 @@ def belegung(cfg=None):
                                 f"(Grenzen, Ruhezeit), nie unter {KNOPF_MIN} %")]},
         {"id": "taste", "symbol": "⏻", "name": "Ein-Taste", "ort": "Deckel hinten rechts", "klick": False,
          "gesten": [g("drücken, wenn aus", "einschalten"),
-                    g("kurz drücken", "Akkustand ansagen"),
-                    g(f"{_s(AUS_HALTEN_S)} halten", "Musik pausiert; beim Loslassen „Tschüss“ und Sparzustand "
-                                                     "(WLAN aus, die Ein-Taste weckt sofort)", True),
-                    g(f"{_s(GANZ_AUS_HALTEN_S)} halten", "„Ich schalte mich jetzt ganz aus“, beim Loslassen ganz aus", True)]},
+                    g(f"kurz drücken (unter {_s(KURZ_DRUECKEN_S)})", "Akkustand ansagen"),
+                    g(f"{_s(AUS_HALTEN_S)} halten", (f"{len(HALTE_STUFEN_S)} Spieluhr-Töne, bei {_s(AUS_HALTEN_S)} ein Gong. " if haltetoene else "")
+                      + "Musik pausiert; beim Loslassen „Tschüss“ und Sparzustand (WLAN aus, die Ein-Taste weckt sofort). "
+                      + "Vor dem Gong losgelassen: " + ("kurzer „doch nicht“-Ton, sonst " if haltetoene else "") + "nichts", True),
+                    g(f"{_s(GANZ_AUS_HALTEN_S)} halten", ("nach dem Gong jede Sekunde ein leises Ticken, dann " if haltetoene else "")
+                      + "„Ich schalte mich jetzt ganz aus“, beim Loslassen ganz aus", True)]},
         {"id": "karte", "symbol": "▭", "name": "Karte", "ort": "Kartenschlitz", "klick": False,
          "gesten": [g("einstecken", "Playlist der Karte startet an der gemerkten Stelle (zu Ende gehört: von vorn)"),
                     g("herausnehmen", "Pause; Stelle wird gemerkt")]},

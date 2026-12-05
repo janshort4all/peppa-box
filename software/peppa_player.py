@@ -245,7 +245,7 @@ class Player:
                                        akku_info=lambda: self.akkuwache.status,
                                        herunterfahren=self.herunterfahren, karte=self.karte_info,
                                        log=log, laut=lautstaerke, klick=self.klicker.klick,
-                                       sparzustand=self.sparzustand)
+                                       sparzustand=self.sparzustand, signal=self.klicker.signal)
         self.fern = fernbedienung.Empfaenger(self._fern, log=log)     # Befehle aus der Eltern-App
         self.drehgeber = drehgeber.Drehgeber(self.bed.drehen, log=log)
         self.hw = hardware or bedienung.Hardware(self.bed, self.ausgang, self.akkuwache, einstellungen,

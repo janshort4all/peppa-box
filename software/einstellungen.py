@@ -48,6 +48,8 @@ STANDARD = {
         "klinke_eingesteckt_bei": "hoch",     # Pegel an P26 bei eingestecktem Stecker
         # Klick beim Antippen von zurück, Play und vor: Prozent der Aufnahme (klaenge/klick.wav), 0 = aus
         "klick": 30,
+        # Töne beim Halten der Ein-Taste (Spieluhr bis zum Sparzustand, Ticken bis „ganz aus“)
+        "haltetoene": True,
     },
     # Klang des Lautsprechers: Equalizer mit 10 Bändern (31 Hz … 16 kHz), je -24 … +6 dB (klang.py)
     "klang": {"baender": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},
@@ -178,7 +180,7 @@ def bereinigen(neu, basis):
                 ziel[k] = _ganzzahl(v, "Klick-Lautstärke", 0, 100)
             elif k == "drehknopf_schritt":
                 ziel[k] = _ganzzahl(v, "Drehknopf-Schritt", 1, 10)
-            elif k in ("drehknopf_umkehren", "kopfhoerer_erkennung"):
+            elif k in ("drehknopf_umkehren", "kopfhoerer_erkennung", "haltetoene"):
                 ziel[k] = _wahrheit(v, k)
             elif k == "klinke_eingesteckt_bei":
                 if v not in ("hoch", "tief"):

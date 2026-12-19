@@ -23,6 +23,7 @@ Anschlusskante mit USB-C und Schalter nach hinten. Das Bild `boden_plan.png` zei
 | coupon_C16_gummiecke_wulst_0-4 / _0-5 / _0-6 | **Probe vor den Gummiecken (09.11.):** je eine vollständige Ecke (Form C, verschraubt) aus **TPU**, Rastwulst 0,4 / 0,5 / 0,6 mm (1 / 2 / 3 Löcher im Fuß), je ca. 4 g. Dazu eine Hülse `13_eckhuelse_PETG.stl` | Einstellungen wie die Ecken (Abschnitt „Gummiecken“). Box an die Tischkante stellen, Eckschraube vorne links heraus, Hülse von unten in den Fuß, Ecke aufdrücken: Klickt der Wulst unter die Fuge? Liegt der Schuh an der Rundung ringsum an, auch oben (kein Spalt)? Schraube 3,0 × 16 von Hand eindrehen, bis der Kopf in der Hülse anliegt: sitzt die Ecke fest, ohne dass das TPU gequetscht wird? Dasselbe an einer hinteren Ecke (V-Fuge statt Stufe). Passenden Wulst melden (`ECK_WULST`, Standard 0,5) – die passende Probe ist schon eine der vier Ecken |
 | coupon_C14_gitter_ecke_beige + coupon_C14_buchstaben_P_e_p_orange | **Probe vor dem Gitter:** Ecke oben links einfarbig (Löcher, Rand, schräge Oberkante, ein Stift) mit den Sacklöchern für „P“, „e“, „p“, dazu diese drei Buchstaben, ca. 12 g | Mit den Gitter- bzw. Buchstaben-Einstellungen (Abschnitt „Gitter“). Fäden in den Löchern weg? Buchstaben-Stifte: leicht hinein, ohne zu wackeln? Buchstaben liegen plan auf? In die obere linke Ecke des Korpus drücken: Stift fest? |
 | coupon_C15_karte_rastung_20grad / _30grad / _40grad | **Rastung der Karte (07.11.):** untere 60 mm der Karte mit Rille, Auszugsflanke 20° / 30° / 40° (1 / 2 / 3 Kerben oben), je ca. 8 g. Braucht das **neue** Kartenfach `04` (Nase 0,7 mm über der Karte) | Wie die Karte drucken (Rückseite unten). Einstecken: deutlicher Klick? Box kopfüber halten und schütteln: bleibt das Stück drin? Kann dein Sohn es ohne Mühe herausziehen? Den passenden Winkel Claude melden (`RAST_ALPHA`, Standard 30°), danach die Karten drucken |
+| coupon_C17_rahmen + coupon_C17_platte_spiel_0-15 / _0-25 / _0-35 | **Karte mit Schiebeplatte (19.12.):** oberes und unteres Ende der neuen Karte `14` (Mitte 40 mm herausgenommen, ohne Steckteil) und drei Schiebeplatten mit 0,15 / 0,25 / 0,35 mm Spiel (1 / 2 / 3 Kerben oben links), zusammen ca. 19 g | Einstellungen wie die Karte (Abschnitt „Karte mit Schiebeplatte“), alle vier Teile auf einer Platte. Je Platte: Streifen 60 × 20 mm aus dem echten Cover-Papier in die Mulde legen, Rahmen mit der Vorderseite nach oben auf den Tisch, Platte (Mulde oben) von oben einschieben bis zum Klick. Gleitet sie ohne Haken? Liegt der Streifen danach glatt und unverschoben im Fenster? Kopfüber schütteln, fallen lassen, an der Oberkante ziehen: Platte bleibt drin? Öffnen mit Büroklammer (Abschnitt unten) geht? Passendes Spiel und die gemessene Papierdicke Claude melden (`KS_SPIEL`, `KS_MULDE_T`) |
 | coupon_C12_deckel_oberseite_* (5 Dateien) | **Probe vor dem Deckel:** obere 2,4 mm vorne rechts (Play, Vor, Mond, Kante mit Fase), kopfüber, Symbole vertieft, ca. 15 g | Wie den Deckel einrichten: Variante A mit `_opfer_PLA`, Variante B mit `_MODIFIER_bruecke_richtung`, beide mit `_MODIFIER_haut_1wand`. Beige in den Kreisen so ruhig wie außen? Symbolböden eben bzw. Fäden parallel? |
 | coupon_C7_lochbild_stapel | **Lochbild 58 × 49 mm des Akku-Stapels**, ca. 20 min | Stapel mit den vorhandenen Schrauben daraufsetzen: Fallen alle 4 Köpfe in die Mulden? Liegt die Acrylplatte innerhalb der Ecken-Marken? |
 | coupon_C8_bodenecke_* (2 Teile) | Schattenfuge Boden/Korpus, Zentrierkragen, Senkschraube 3,0 × 12 in den Dom | Rutscht der Kragen leicht hinein, ohne zu wackeln? Sitzt die Schraube bündig? |
@@ -55,7 +56,9 @@ Anschlusskante mit USB-C und Schalter nach hinten. Das Bild `boden_plan.png` zei
 | 12_gummiecke_TPU_orange.stl | Orange, TPU 95A | eine Ecke, **4 × drucken** (alle gleich); Fußfläche auf der Platte, wie im Einbau. Einstellungen: Abschnitt „Gummiecken“ |
 | 13_eckhuelse_PETG.stl | PETG (beliebig) | eine Hülse, **5 × drucken** (eine Reserve); Bund unten. Sitzt im Fuß der Gummiecke an der Eckschraube |
 | 02_deckel_einfarbig.stl | eine Farbe | Prototyp, gleiche Form wie 02a + 02b; Symbole 0,8 mm vertieft |
-| 10_karte_orange.stl | Orange | Rückseite unten (NFC-Tasche an der Platte), Einschubtasche oben; Cover auf Papier von oben einschieben. Rille vorne unten + Einführfase für die Rastung (seit 07.11.; ältere Karten ohne Rille neu drucken) |
+| 10_karte_orange.stl | Orange | **ersetzt durch 14 + 15 (19.12.)** – Rückseite unten (NFC-Tasche an der Platte), Einschubtasche oben; Cover auf Papier von oben einschieben. Rille vorne unten + Einführfase für die Rastung (seit 07.11.; ältere Karten ohne Rille neu drucken) |
+| 14_karte_rahmen_orange.stl | Orange | **seit 19.12. statt `10`:** Karte mit Fenster für die Schiebeplatte. **Vorderseite unten** (Lippen und oberer Steg liegen auf der texturierten PEI, keine Brücken); Steckteil wie bisher (Rille, Einführfase, NFC-Tasche) |
+| 15_karte_schiebeplatte_orange.stl | Orange | Rückseite unten, Mulde oben; trägt das Cover, rastet in `14` ein. Mit `14` auf einer Platte |
 
 Die Dateien liegen bereits in Druckausrichtung, auch der Deckel: `02a` und `02b` liegen seit 05.11. **kopfüber**
 (Oberseite auf der Platte, hinten bleibt hinten). Das Tastenloch ist offen (keine Mulde, keine Opferschicht mehr).
@@ -443,6 +446,52 @@ Rolle vorher trocknen (Elegoo: 60 °C, 8 h), feuchtes PETG macht Fäden in den S
 Nach dem Druck: Steg unter der Zungenspitze durchtrennen; die Zunge muss frei federn (Schlitze rundum offen, Fäden mit dem Cutter heraus),
 die beiden Bohrungen sind von unten durchgängig. Danach C15 testen (Tabelle oben). Für die endgültigen Karten Bügeln nur „Oberste Oberfläche“, damit die Rille wie im Test bleibt.
 
+### Karte mit Schiebeplatte (`14` + `15`, Stand 19.12.2026)
+
+**Aufbau:** Das Cover (Papier, ohne Kleber) liegt lose in einer 0,6 mm tiefen Mulde der Schiebeplatte. Die Platte wird von oben in die
+Karte geschoben; ihre Kanten laufen links und rechts unter einem 45°-Dach in der Schiene, vorne liegt der Rahmen mit dem Fenster
+(57 × 57 mm). Das Papier liegt **tiefer als der Muldenrand**: Beim Einschieben gleiten Lippen und Stege nur über den Rand der Platte,
+keine Papierkante stößt irgendwo an (kein Klemmen, keine Falten). In Endlage ist das Cover rundum 1,5 mm eingefasst, aber nicht
+gepresst. Oben rastet eine Nase am Federbalken der Platte in ein kleines Fenster im oberen Steg. Die Haltefläche steht senkrecht zur
+Zugrichtung: Ziehen, Schütteln oder Fallenlassen lösen sie nicht. Der Rahmen ist oben geschlossen, die Schienen können nicht
+auseinanderfedern. Schnitte: `karte_schiebe_schnitte.png`; Prüfung: `PRUEFBERICHT_KARTE_SCHIEBEPLATTE.md`
+(Modell `karte_schiebe.py`, Prüfung `karte_schiebe_check.py`, Bild `karte_schiebe_bild.py`). Umriss, Dicke und Steckteil wie die alte
+Karte, passt also ins Kartenfach und in die Kartenbox.
+
+**Cover:** 60 × 60 mm ausschneiden (passt von 58,8 bis 60,6 mm, das Fenster bleibt dabei ganz bedeckt), Papier bis 0,6 mm dick.
+Zwei Cover passen auf einen 10 × 15-Abzug.
+
+**Einlegen:** Karte mit der Vorderseite nach oben auf den Tisch. Cover mit dem Bild nach oben in die Mulde der Platte legen. Platte
+(Mulde oben) flach von oben in die Karte schieben, bis es klickt.
+**Öffnen:** Büroklammer oder SIM-Nadel vorne oben ins Rastfenster stecken und die Nase eindrücken (ca. 8 N, gerechnet). Gleichzeitig die Platte
+mit dem Daumen an den Rillen hinten 2–3 mm nach oben schieben, dann die Büroklammer heraus und die Platte herausziehen.
+
+**Druck:** Karte und Platte auf einer Platte aus derselben Rolle. Zuerst Probedruck C17 (gleiche Einstellungen) und das Spiel
+festlegen. Ausgangspunkt: Drucker „Elegoo Centauri Carbon 2 0.4 nozzle“, Prozess „0.20mm Standard @Elegoo CC2 0.4 nozzle“,
+Druckbetttyp „Texturierte PEI-Platte“, Filament: das **System**profil der Rolle (bei Jan „Elegoo Rapid PETG …“). In Klammern:
+Profilwert vorher. Alles andere bleibt auf dem Profilwert.
+
+| Reiter → Gruppe | Einstellung | Wert |
+| --- | --- | --- |
+| Qualität → Schichthöhe | Schichthöhe / erste Schicht | 0,2 / 0,2 (bleibt) – alle Höhen liegen im 0,2-mm-Raster (Lippen 5 Schichten, Spiel vorne 1 Schicht, Mulde 3 Schichten) |
+| Qualität → Präzision | Elefantenfußkompensation | 0,15 (0,1) – die Vorderseite liegt unten; Fenster und Umriss haben zusätzlich eine kleine Fase |
+| Struktur → Wände | Wandschleifen | 4 (2) – Schienen, Federbalken und Nase bestehen dann ganz aus Wandbahnen |
+| Struktur → Füllung | Fülldichte / Füllmuster | 15 % / Gyroid (Geradlinig) |
+| Geschwindigkeit → erste Schicht | Erste Schicht | 30 mm/s (50) – die erste Schicht ist die sichtbare Vorderseite |
+| Stützen | Stützen aktivieren | aus (bleibt) – keine Stelle braucht Stützen |
+| Sonstiges → Fuzzy Skin | Fuzzy Skin | Keine (bleibt) |
+| Sonstiges → Bügeln | Bügeln | aus (bleibt) |
+| Sonstiges → Umrandung (Prozess) | Randtyp | Keine Umrandung – ein Rand würde Kartenkante und Plattenkante verfälschen, beide Teile liegen flach |
+| Filament → Druckbett (Texturierte PEI) | Erste Schicht / Andere Schichten | 80 / 75 °C (70 / 70) – gegen Abheben der Ecken |
+| Filament → Kühlung | alle Werte | Profilwerte, **nicht** die Korpus-Kühlung (Schichtdauer 100 s / 70 s) |
+
+Rolle vorher trocknen (Elegoo: 60 °C, 8 h), feuchtes PETG zieht Fäden in den Schlitz der Platte.
+Nach dem Druck: Schlitz über der Mulde und Rastfenster frei von Fäden (Cutter); der Federbalken muss frei federn.
+**Einzige freie Stellen laut Schichtprüfung:** Rille und Einführfase vorne unten liegen jetzt auf der Platte (je 3–4 Schichten mit
+30°-Überhang, Rillenboden als 2-mm-Brücke), auf der Platte drei Griffrillen (1-mm-Brücken). Darum beim ersten Kartendruck im Kartenfach
+prüfen: Klick, kopfüber schütteln, kann dein Sohn sie herausziehen? Dazu den NFC-Lesetest. Hält die Karte zu fest oder zu locker,
+wird nur `RAST_ALPHA` der Karte geändert (die Box bleibt, wie sie ist).
+
 ### Niederhalter für die Steckkabel (`11_niederhalter_stiftleiste.stl`, Stand 07.11.2026)
 
 Steg über der gelben 40er-Stiftleiste des Klemmen-Aufsatzes: Dach 65 × 20 × 4 mm, zwei Säulen Ø 6 auf den beiden freien Löchern
@@ -503,3 +552,4 @@ Alle Dome, Kernlöcher und Senkungen sind auf die vorhandenen Kunststoffschraube
 - `boden_plan.png` – Boden von oben und Höhen von der Seite
 - `gitter_ansicht.png` – Frontgitter: Ansichten, Schnitt durch Buchstabe, Stift und Luftraum, Lage auf den Druckplatten
 - `gummiecken_ansicht.png`, `gummiecken_schnitt.png`, `gummiecken_varianten.png` – Gummiecken mit Füßen, verschraubt (`ecken_bild.py`)
+- `karte_schiebe_schnitte.png` – Karte mit Schiebeplatte: Schnitt durch Schiene und Rastung (`karte_schiebe_bild.py`)

@@ -1,6 +1,6 @@
 # Prüfbericht Karte mit Schiebeplatte (karte_schiebe_check.py)
 
-Fenster 57.0 × 57.0 mm, Mulde 60.6 × 60.6 × 0.6 mm, Cover 60 × 60 mm.
+Fenster 55.0 × 55.0 mm, Mulde 61.0 × 61.0 × 0.6 mm, Cover 60 × 60 mm.
 
 ## 1. Endlage und Spiel
 
@@ -13,9 +13,19 @@ Werte = Weg in mm bis zur Berührung. Erwartet: vor = 0.2 (eine Schicht), zurüc
 ## 2. Einschieben
 
 - Platte ohne Nase über den ganzen Weg (0–72 mm, Schritt 0,25): größte Überschneidung 0.0000 mm³ (muss 0 sein).
-- Papier (0,25 / 0,45 / 0,6 mm dick; 58.8 / 60.0 / 60.6 mm; in die Ecken verschoben) berührt beim Einschieben den Rahmen: größte Überschneidung 0.0000 mm³ (muss 0 sein).
+- Papier (0,25 / 0,45 / 0,6 mm dick; 59.0 / 60.0 / 61.0 mm; in die Ecken verschoben) berührt beim Einschieben den Rahmen: größte Überschneidung 0.0000 mm³ (muss 0 sein).
 - Abstand Papieroberseite ↔ Lippe in Endlage: 0.55 mm (0,25 mm Papier), 0.35 mm (0,45 mm). Das Papier liegt bis 0.6 mm Dicke unter dem Muldenrand: Lippen und Stege gleiten über den Rand, an keine Papierkante.
-- Fenster bleibt ganz bedeckt, wenn das Cover 58.8 bis 60.6 mm groß ist (Sollmaß 60), auch ganz verschoben.
+- Halt des Covers (Fenster 55 × 55, Mulde 61.0 × 61.0): Überdeckung der Lippe über dem Papierrand, mittig und im ungünstigsten Fall (Cover ganz an eine Seite gerutscht). Damit der Rand unter der Lippe herauskommt, müsste sich das Cover im Fenster nach vorn wölben (Kreisbogen gerechnet):
+
+| Cover | Überdeckung mittig | ungünstigste Seite | nötige Wölbung zum Herausrutschen |
+| --- | --- | --- | --- |
+| 59.0 mm | 2.00 mm | 1.00 mm | 4.7 mm |
+| 59.5 mm | 2.25 mm | 1.50 mm | 5.7 mm |
+| 60.0 mm | 2.50 mm | 2.00 mm | 6.6 mm |
+| 60.5 mm | 2.75 mm | 2.50 mm | 7.4 mm |
+| 61.0 mm | 3.00 mm | 3.00 mm | 8.1 mm |
+
+- Das Cover liegt 1.6 mm hinter der Vorderseite (0,25-mm-Papier): Finger und andere Karten reiben nicht darüber.
 
 - Federweg der Nase beim Einschieben (Rahmen-Steg): 0.80 mm nach hinten.
 

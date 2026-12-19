@@ -69,7 +69,7 @@ def main():
     log(f"- Platte ohne Nase über den ganzen Weg (0–72 mm, Schritt 0,25): größte Überschneidung {schlimm:.4f} mm³ (muss 0 sein).")
     papiere = []
     for t in (0.25, 0.45, 0.6):
-        for a in (K.PAPIER - 1.2, K.PAPIER, K.POCKET):
+        for a in (K.PAPIER - 1.0, K.PAPIER, K.POCKET):
             s = (K.POCKET - a) / 2
             for dx, dy in ((-s, -s), (s, s), (0, 0)):
                 papiere.append((t, a, dx, dy, K.papier(t, dx, dy, a)))
@@ -78,14 +78,26 @@ def main():
         assert (pa ^ K.schiebeplatte()).volume() < EPS, "Papier liegt nicht in der Mulde"
         for y in np.arange(0, 72, 0.5):
             worst = max(worst, (R ^ pa.translate([0, y, 0])).volume())
-    log(f"- Papier (0,25 / 0,45 / 0,6 mm dick; {K.PAPIER - 1.2:.1f} / {K.PAPIER:.1f} / {K.POCKET:.1f} mm; in die Ecken verschoben) berührt "
+    log(f"- Papier (0,25 / 0,45 / 0,6 mm dick; {K.PAPIER - 1.0:.1f} / {K.PAPIER:.1f} / {K.POCKET:.1f} mm; in die Ecken verschoben) berührt "
         f"beim Einschieben den Rahmen: größte Überschneidung {worst:.4f} mm³ (muss 0 sein).")
     z_rand = K.Z_LIP - K.SPIEL_Z
     log(f"- Abstand Papieroberseite ↔ Lippe in Endlage: {K.Z_LIP - (z_rand - K.MULDE_T + 0.25):.2f} mm (0,25 mm Papier), "
         f"{K.Z_LIP - (z_rand - K.MULDE_T + 0.45):.2f} mm (0,45 mm). Das Papier liegt bis {K.MULDE_T} mm Dicke unter dem Muldenrand: "
         "Lippen und Stege gleiten über den Rand, an keine Papierkante.")
-    amin = K.POCKET / 2 + K.PAPIER / 2 - K.UEBER
-    log(f"- Fenster bleibt ganz bedeckt, wenn das Cover {amin:.1f} bis {K.POCKET:.1f} mm groß ist (Sollmaß {K.PAPIER:.0f}), auch ganz verschoben.\n")
+    p, w = K.POCKET / 2, (K.FX1 - K.FX0) / 2
+    log(f"- Halt des Covers (Fenster {2 * w:.0f} × {2 * w:.0f}, Mulde {2 * p:.1f} × {2 * p:.1f}): Überdeckung der Lippe über dem Papierrand, "
+        "mittig und im ungünstigsten Fall (Cover ganz an eine Seite gerutscht). Damit der Rand unter der Lippe herauskommt, müsste sich das "
+        "Cover im Fenster nach vorn wölben (Kreisbogen gerechnet):\n")
+    log("| Cover | Überdeckung mittig | ungünstigste Seite | nötige Wölbung zum Herausrutschen |")
+    log("| --- | --- | --- | --- |")
+    for a in (59.0, 59.5, 60.0, 60.5, 61.0):
+        if a > 2 * p + 1e-9:
+            log(f"| {a:.1f} mm | passt nicht flach in die Mulde | | |")
+            continue
+        m = a - p - w
+        h = math.sqrt(3 * (a - m) * m / 8) if m > 0 else 0.0
+        log(f"| {a:.1f} mm | {a / 2 - w:.2f} mm | {m:.2f} mm | {h:.1f} mm |")
+    log(f"\n- Das Cover liegt {K.T - (K.Z_LIP - K.SPIEL_Z - K.MULDE_T + 0.25):.1f} mm hinter der Vorderseite (0,25-mm-Papier): Finger und andere Karten reiben nicht darüber.\n")
     N = nase()
     tief = 0.0
     for dy in np.arange(0, 4.5, 0.05):

@@ -532,15 +532,16 @@ die beiden Bohrungen sind von unten durchgängig. Danach C15 testen (Tabelle obe
 
 **Aufbau:** Das Cover (Papier, ohne Kleber) liegt lose in einer 0,6 mm tiefen Mulde der Schiebeplatte. Die Platte wird von oben in die
 Karte geschoben; ihre Kanten laufen links und rechts unter einem 45°-Dach in der Schiene, vorne liegt der Rahmen mit dem Fenster
-(57 × 57 mm). Das Papier liegt **tiefer als der Muldenrand**: Beim Einschieben gleiten Lippen und Stege nur über den Rand der Platte,
-keine Papierkante stößt irgendwo an (kein Klemmen, keine Falten). In Endlage ist das Cover rundum 1,5 mm eingefasst, aber nicht
+(55 × 55 mm). Das Papier liegt **tiefer als der Muldenrand**: Beim Einschieben gleiten Lippen und Stege nur über den Rand der Platte,
+keine Papierkante stößt irgendwo an (kein Klemmen, keine Falten). In Endlage ist das Cover rundum 2,5 mm eingefasst (ganz zur Seite gerutscht noch 2,0 mm), aber nicht
 gepresst. Oben rastet eine Nase am Federbalken der Platte in ein kleines Fenster im oberen Steg. Die Haltefläche steht senkrecht zur
 Zugrichtung: Ziehen, Schütteln oder Fallenlassen lösen sie nicht. Der Rahmen ist oben geschlossen, die Schienen können nicht
 auseinanderfedern. Schnitte: `karte_schiebe_schnitte.png`; Prüfung: `PRUEFBERICHT_KARTE_SCHIEBEPLATTE.md`
 (Modell `karte_schiebe.py`, Prüfung `karte_schiebe_check.py`, Bild `karte_schiebe_bild.py`). Umriss, Dicke und Steckteil wie die alte
 Karte, passt also ins Kartenfach und in die Kartenbox.
 
-**Cover:** 60 × 60 mm ausschneiden (passt von 58,8 bis 60,6 mm, das Fenster bleibt dabei ganz bedeckt), Papier bis 0,6 mm dick.
+**Cover:** 60 × 60 mm ausschneiden; von Hand geschnitten darf es 59 bis 61 mm groß werden (dann noch mindestens 1 mm unter der
+Lippe, das Fenster bleibt ganz bedeckt). Papier bis 0,6 mm dick. Laminiert liegt es am flachsten.
 Zwei Cover passen auf einen 10 × 15-Abzug.
 
 **Einlegen:** Karte mit der Vorderseite nach oben auf den Tisch. Cover mit dem Bild nach oben in die Mulde der Platte legen. Platte

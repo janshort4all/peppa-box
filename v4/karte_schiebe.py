@@ -30,12 +30,12 @@ SPIEL_Z = par("KS_SPIEL_Z", 0.2, "festgelegt", "Spiel Plattenvorderseite ↔ Lip
 WAND = par("KS_WAND", 1.8, "festgelegt", "Außenwand der Schiene neben der Nut")
 NUT = par("KS_NUT", 1.2, "festgelegt", "Plattenkante greift so weit in die Schiene (unter das 45°-Dach)")
 DACH_Z = par("KS_DACH_Z", 1.7, "festgelegt", "Dach der Nut (hält die Platte nach hinten): Höhe über der Rückseite am tiefen Nutende, steigt 45° zur Mündung")
-PAPIER = par("KS_PAPIER", 60.0, "festgelegt", "Cover quadratisch, Sollmaß zum Ausschneiden (passt von ca. 59,4 bis 60,6)")
-T_SPIEL = par("KS_TASCHE_SPIEL", 0.3, "festgelegt", "Mulde größer als das Papier, je Seite")
-UEBER = par("KS_UEBERDECKUNG", 1.5, "festgelegt", "Lippe überdeckt den Papierrand (Sollmaß) je Seite")
+PAPIER = par("KS_PAPIER", 60.0, "festgelegt", "Cover quadratisch, Sollmaß zum Ausschneiden (passt von 59 bis 61, von Hand geschnitten ±1 mm)")
+T_SPIEL = par("KS_TASCHE_SPIEL", 0.5, "festgelegt", "Mulde größer als das Soll-Cover, je Seite (ein bis 1 mm zu groß geschnittenes Cover liegt noch flach)")
+UEBER = par("KS_UEBERDECKUNG", 2.5, "festgelegt", "Lippe überdeckt den Rand des Soll-Covers je Seite; ganz zur Seite verschoben mindestens 2,0 (bei 59 mm Cover noch 1,0)")
 MULDE_T = par("KS_MULDE_T", 0.6, "vorläufig", "Muldentiefe (3 Schichten); Papier bis 0,6 mm Dicke liegt unter dem Rand (Fotopapier ca. 0,25, laminiert ca. 0,4 – nicht gemessen)")
 STOP_Y = par("KS_STOP_Y", 43.0, "festgelegt", "Plattenunterkante = Anschlag (0,5 mm über dem Deckel; Steckteil bleibt ganz)")
-RAND = par("KS_RAND", 1.0, "festgelegt", "Rand der Mulde unten und oben")
+RAND = par("KS_RAND", 0.8, "festgelegt", "Rand der Mulde unten und oben (2 Linienbreiten)")
 SCHLITZ = par("KS_SCHLITZ", 0.8, "festgelegt", "Schlitz zwischen Mulde und Federbalken (2 Linienbreiten)")
 BALKEN_X = par("KS_BALKEN_X", (7.0, 63.0), "festgelegt", "Federbalken frei von x0 bis x1 (beidseitig fest)")
 BALKEN_T = par("KS_BALKEN_T", 2.2, "berechnet", "Federbalken dick (von hinten); 0,9 mm Federweg ≈ 9 N, Dehnung ≈ 0,8 % (E 1800 MPa angenommen); Nase dadurch kurz und kräftig")
@@ -143,7 +143,7 @@ def schiebeplatte(sp=None):
     sp = SPIEL if sp is None else sp
     zf = Z_LIP - SPIEL_Z
     p = ext_xz(platte_profil(sp), STOP_Y, H)
-    e = 0.4
+    e = 0.3
     weg = [box(PX0, PY0, zf - MULDE_T, PX1, PY1, T),                                   # Mulde fürs Papier
            box(BALKEN_X[0], SY0, -1, BALKEN_X[1], BY0, T),                              # Schlitz
            box(BALKEN_X[0], BY0, BALKEN_T, BALKEN_X[1], H + 1, T),                       # Federbalken vorne dünner

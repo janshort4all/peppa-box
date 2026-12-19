@@ -235,11 +235,11 @@ Jeder Wert steht in `model.py` ganz oben. Ändert sich ein Wert, rechnet das Mod
 | `KS_WAND` | 1,8 | Außenwand der Schiene neben der Nut |
 | `KS_NUT` | 1,2 | Plattenkante greift so weit in die Schiene (unter das 45°-Dach) |
 | `KS_DACH_Z` | 1,7 | Dach der Nut (hält die Platte nach hinten): Höhe über der Rückseite am tiefen Nutende, steigt 45° zur Mündung |
-| `KS_PAPIER` | 60 | Cover quadratisch, Sollmaß zum Ausschneiden (passt von ca. 59,4 bis 60,6) |
-| `KS_TASCHE_SPIEL` | 0,3 | Mulde größer als das Papier, je Seite |
-| `KS_UEBERDECKUNG` | 1,5 | Lippe überdeckt den Papierrand (Sollmaß) je Seite |
+| `KS_PAPIER` | 60 | Cover quadratisch, Sollmaß zum Ausschneiden (passt von 59 bis 61, von Hand geschnitten ±1 mm) |
+| `KS_TASCHE_SPIEL` | 0,5 | Mulde größer als das Soll-Cover, je Seite (ein bis 1 mm zu groß geschnittenes Cover liegt noch flach) |
+| `KS_UEBERDECKUNG` | 2,5 | Lippe überdeckt den Rand des Soll-Covers je Seite; ganz zur Seite verschoben mindestens 2,0 (bei 59 mm Cover noch 1,0) |
 | `KS_STOP_Y` | 43 | Plattenunterkante = Anschlag (0,5 mm über dem Deckel; Steckteil bleibt ganz) |
-| `KS_RAND` | 1 | Rand der Mulde unten und oben |
+| `KS_RAND` | 0,8 | Rand der Mulde unten und oben (2 Linienbreiten) |
 | `KS_SCHLITZ` | 0,8 | Schlitz zwischen Mulde und Federbalken (2 Linienbreiten) |
 | `KS_BALKEN_X` | 7 / 63 | Federbalken frei von x0 bis x1 (beidseitig fest) |
 | `KS_NASE_B` | 7 | Rastnase breit |

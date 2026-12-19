@@ -29,12 +29,12 @@ def main():
     ax = axs[0]
     for m, f, l in ((R, OR, "Karte (Rahmen)"), (P, BE, "Schiebeplatte"), (Pa, PA, "Cover 0,25 mm")):
         zeichne(ax, schnitt_y(m, 75), f, l)
-    ax.set_xlim(-0.5, 9.5); ax.set_ylim(-0.6, 4.6); ax.set_aspect("equal")
+    ax.set_xlim(-0.5, 10.5); ax.set_ylim(-0.6, 4.6); ax.set_aspect("equal")
     ax.set_title("Schnitt quer durch die linke Schiene (y 75), Vorderseite oben")
     for txt, x, y in (("Lippe 1,0", 4.6, 3.55), ("Außenwand 1,8", 0.1, 2.3), ("45°-Dach hält\ndie Platte hinten", 1.0, 0.35),
-                      ("Papier liegt tiefer\nals der Muldenrand", 5.6, 1.6), ("Fenster", 7.6, 3.55)):
+                      ("Papier liegt tiefer\nals der Muldenrand", 5.6, 1.6), ("Fenster", 8.0, 3.55)):
         ax.text(x, y, txt, fontsize=8)
-    ax.annotate("", (6.5, 4.45), (9.5, 4.45), arrowprops=dict(arrowstyle="<-", lw=0.6))
+    ax.annotate("", (K.FX0, 4.45), (9.5, 4.45), arrowprops=dict(arrowstyle="<-", lw=0.6))
     ax.legend(loc="lower right", fontsize=8)
     ax.set_xlabel("x in mm"); ax.set_ylabel("z in mm (0 = Rückseite)")
     ax = axs[1]

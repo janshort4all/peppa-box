@@ -52,15 +52,15 @@ def main():
     log("# Prüfbericht Karte mit Schiebeplatte (karte_schiebe_check.py)\n")
     log(f"Fenster {K.FX1 - K.FX0:.1f} × {K.FY1 - K.FY0:.1f} mm, Mulde {K.POCKET:.1f} × {K.POCKET:.1f} × {K.MULDE_T} mm, Cover {K.PAPIER:.0f} × {K.PAPIER:.0f} mm.\n")
 
-    log("## 1. Endlage und Spiel (je Probedruck-Spiel)\n")
+    log("## 1. Endlage und Spiel\n")
     log("| Spiel | Überschneidung | vor (Lippe) | zurück (Dach) | links | rechts | nach oben (Rastung) | nach unten (Anschlag) |")
     log("| --- | --- | --- | --- | --- | --- | --- | --- |")
-    for sp in K.C17_SPIELE:
+    for sp in (K.SPIEL,):
         P = K.schiebeplatte(sp)
         w = [kontakt(R, P, d) for d in ((0, 0, 1), (0, 0, -1), (-1, 0, 0), (1, 0, 0), (0, 1, 0), (0, -1, 0))]
         f = lambda v: "frei" if v is None else f"{v:.2f}"
         log(f"| {sp:.2f} | {(R ^ P).volume():.3f} mm³ | " + " | ".join(f(v) for v in w) + " |")
-    log(f"\nWerte = Weg in mm bis zur Berührung. Erwartet: vor = {K.SPIEL_Z} (eine Schicht), zurück = Spiel·√2 (45°-Dach), seitlich = Spiel, "
+    log(f"\nWerte = Weg in mm bis zur Berührung. Erwartet: vor = {K.SPIEL_Z} (eine Schicht), zurück = {K.SPIEL_DACH}·√2 (45°-Dach), seitlich = Spiel, "
         f"nach oben = {K.NASE_LUFT} (Nase an der Haltekante), nach unten = 0 (Platte steht auf dem Anschlag).\n")
 
     log("## 2. Einschieben\n")
@@ -95,8 +95,8 @@ def main():
     log("\n## 3. Rastung\n")
     P = K.schiebeplatte()
     log(f"- Nase greift {K.NZ_TOP - K.Z_LIP:.2f} mm in den oberen Steg; ist die Platte ganz nach hinten gedrückt "
-        f"({K.SPIEL * math.sqrt(2):.2f} mm), noch {K.NZ_TOP - K.Z_LIP - K.SPIEL * math.sqrt(2):.2f} mm.")
-    hinten = P.translate([0, 0, -K.SPIEL * math.sqrt(2) + 0.01])
+        f"({K.SPIEL_DACH * math.sqrt(2):.2f} mm), noch {K.NZ_TOP - K.Z_LIP - K.SPIEL_DACH * math.sqrt(2):.2f} mm.")
+    hinten = P.translate([0, 0, -K.SPIEL_DACH * math.sqrt(2) + 0.01])
     log(f"- Nach hinten gedrückt und nach oben gezogen: blockiert = {hits(R, hinten.translate([0, 1.0, 0]))} (muss True sein).")
     ohne = (R ^ P.translate([0, 0.5, 0])).volume() > EPS
     log(f"- Haltefläche 90° (senkrecht zur Zugrichtung): Ziehen drückt die Nase nicht weg. Blockiert bei 0,5 mm Zug: {ohne}.")
@@ -142,7 +142,7 @@ def main():
     log("| Datei | Höhe | frei (Summe) | wo | schmal (Summe) |")
     log("| --- | --- | --- | --- | --- |")
     import trimesh
-    for f in sorted(glob.glob("out/1[45]_karte_*.stl")) + sorted(glob.glob("out/coupon_C17_*.stl")):
+    for f in sorted(glob.glob("out/1[45]_karte_*.stl")):
         t = trimesh.load(f)
         m = Manifold(Mesh(vert_properties=np.asarray(t.vertices, dtype=np.float32), tri_verts=np.asarray(t.faces, dtype=np.uint32)))
         top = m.bounding_box()[5]

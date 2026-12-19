@@ -23,7 +23,7 @@ Jeder Wert steht in `model.py` ganz oben. Ändert sich ein Wert, rechnet das Mod
 | `NH_PCB_Z` | 54 | Acrylplatte bis Oberseite blaue Platine des Aufsatzes, nur für die Prüfung. Aus Stiftspitzen (60) und Steckerhöhe (12) eingegrenzt auf ca. 49–54; oberer Wert = ungünstigster Fall nach oben |
 | `KS_MULDE_T` | 0,6 | Muldentiefe (3 Schichten); Papier bis 0,6 mm Dicke liegt unter dem Rand (Fotopapier ca. 0,25, laminiert ca. 0,4 – nicht gemessen) |
 
-## Mit Probedruck einstellen (18)
+## Mit Probedruck einstellen (17)
 
 | Name | Wert (mm) | Bedeutung |
 | --- | --- | --- |
@@ -44,7 +44,6 @@ Jeder Wert steht in `model.py` ganz oben. Ändert sich ein Wert, rechnet das Mod
 | `GR_FORM_SPIEL` | 0,1 | Spiel je Seite für die geformten Stifte der drei Strahlen über dem a (Stift = Strahl 0,7 kleiner, unverändert). Mit 0,2 wie bei den runden Stiften saßen die Strahlen spürbar locker (Druck Jan 07.11.), runde Stifte passten gut |
 | `GR_PIN_D` | 3,9 | Stift Ø (Loch im Korpus PIN_HOLE 4,1; mit C14 am Korpus prüfen) |
 | `ECK_WULST` | 0,5 | Rastwulst (Sägezahn) unter der Fuge Boden/Korpus: untere Flanke 45° parallel zur Fase der Boden-Oberkante (0,14 Luft), Oberseite waagerecht 0,1 unter der Korpus-Unterkante (z 3,9), so tief. Passt in beide Fugenformen am gedruckten Korpus: V-Fuge an Seiten, Rückseite und den hinteren Teilen der Rundungen; vorne (x 9–131) hat der Korpus keine Fase, dort ist es eine Stufe (Fase nur am Boden, Korpus-Unterkante waagerecht). Coupon C16: 0,4 / 0,5 / 0,6 |
-| `KS_SPIEL` | 0,25 | Spiel Platte ↔ Rahmen seitlich und am 45°-Dach (C17: 0,15 / 0,25 / 0,35) |
 
 ## Von dir gemessen (23)
 
@@ -94,7 +93,7 @@ Jeder Wert steht in `model.py` ganz oben. Ändert sich ein Wert, rechnet das Mod
 | `WAGO5` | 30 / 18,6 / 8,4 | WAGO 221-425 B, T, H |
 | `WAGO3` | 18,6 / 18,6 / 8,4 | WAGO 221-423 B, T, H |
 
-## Gestaltung festgelegt (151)
+## Gestaltung festgelegt (154)
 
 | Name | Wert (mm) | Bedeutung |
 | --- | --- | --- |
@@ -230,6 +229,8 @@ Jeder Wert steht in `model.py` ganz oben. Ändert sich ein Wert, rechnet das Mod
 | `ECK_HUELSE` | d_bund 9,8; bund_bis -1,5; d_hals 8,2; hals_ab -0,7; luft_unten 0,5; spiel 0,25 | PETG-Hülse an der Eckschraube (z wie im Einbau, Oberseite z 0 liegt am Boden an): Bund Ø 9,8 bis z −1,5, Kegel 45° bis Ø 8,2 bei z −0,7, Hals Ø 8,2 bis z 0. Unterseite 0,5 über der Standfläche (Kopf und Hülse berühren den Tisch nicht). Senkung für den Kopf wie im Boden (CSK). Ø-Grenze: Eckschraube liegt 5,53 hinter der Außenrundung, unten bleiben 1,6 mm TPU. Aussparung im TPU radial 0,25 größer |
 | `ECK_SCHRAUBE` | 16 | Senkschraube 3,0 × 16 (Länge inkl. Kopf) statt 3,0 × 12: Hülse 2,5 + Boden 4 + 9,5 im Dom (bisher 8; Kernloch 12 tief) |
 | `KS_LIPPE` | 1 | Vorderwand (Lippen, oberer und unterer Steg) dick, z 3..4; liegt beim Druck auf der Platte |
+| `KS_SPIEL` | 0,3 | Spiel Platte ↔ Rahmen seitlich (ohne Probedruck großzügig: Druckteile weichen erfahrungsgemäß um ca. ±0,1 mm ab) |
+| `KS_SPIEL_DACH` | 0,25 | Spiel Plattenkante ↔ 45°-Dach, senkrecht zur Schräge (nach hinten 0,35 mm) |
 | `KS_SPIEL_Z` | 0,2 | Spiel Plattenvorderseite ↔ Lippen = 1 Schicht. Alle Höhen der Platte liegen im 0,2-mm-Raster, sonst rundet der Slicer |
 | `KS_WAND` | 1,8 | Außenwand der Schiene neben der Nut |
 | `KS_NUT` | 1,2 | Plattenkante greift so weit in die Schiene (unter das 45°-Dach) |
@@ -245,7 +246,8 @@ Jeder Wert steht in `model.py` ganz oben. Ändert sich ein Wert, rechnet das Mod
 | `KS_NASE_UEB` | 0,8 | Nase greift so tief in den oberen Steg (Steg 1,0; Nase 0,2 unter der Vorderseite, Oberkante 3,8 im Schichtraster) |
 | `KS_NASE_AB` | 0,05 | Rampe der Nase beginnt so weit über der Unterkante des Federbalkens (saubere Kanten im STL) |
 | `KS_NASE_LUFT` | 0,2 | Luft Nase ↔ Haltekante in Endlage (Platte hat 0,2 mm Längsspiel) |
-| `KS_FENSTER_LUFT` | 0,25 | Rastfenster größer als die Nase (seitlich und unten) |
+| `KS_FENSTER_LUFT` | 0,25 | Rastfenster unten größer als die Nase |
+| `KS_FENSTER_LUFT_X` | 0,4 | Rastfenster seitlich größer als die Nase (mehr als das seitliche Spiel, damit die Nase immer einrastet) |
 | `KS_FASE_FENSTER` | 0,5 | Fase vorne am Coverfenster (gegen Elefantenfuß, wirkt wie Passepartout) |
 | `KS_FASE_AUSSEN` | 0,4 | Fase vorne am Kartenumriss (Vorderseite liegt beim Druck unten) |
 | `KS_FASE_EINLAUF` | 0,5 | Einlauffasen oben an Steg und Nut, unten an der Platte |

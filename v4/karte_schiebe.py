@@ -24,7 +24,8 @@ from model import par, rr, box, slab, ext_xz, U
 W, H, T = M.CARD_W, M.CARD_H, M.CARD_T
 
 LIPPE = par("KS_LIPPE", 1.0, "festgelegt", "Vorderwand (Lippen, oberer und unterer Steg) dick, z 3..4; liegt beim Druck auf der Platte")
-SPIEL = par("KS_SPIEL", 0.25, "Probedruck", "Spiel Platte ↔ Rahmen seitlich und am 45°-Dach (C17: 0,15 / 0,25 / 0,35)")
+SPIEL = par("KS_SPIEL", 0.3, "festgelegt", "Spiel Platte ↔ Rahmen seitlich (ohne Probedruck großzügig: Druckteile weichen erfahrungsgemäß um ca. ±0,1 mm ab)")
+SPIEL_DACH = par("KS_SPIEL_DACH", 0.25, "festgelegt", "Spiel Plattenkante ↔ 45°-Dach, senkrecht zur Schräge (nach hinten 0,35 mm)")
 SPIEL_Z = par("KS_SPIEL_Z", 0.2, "festgelegt", "Spiel Plattenvorderseite ↔ Lippen = 1 Schicht. Alle Höhen der Platte liegen im 0,2-mm-Raster, sonst rundet der Slicer")
 WAND = par("KS_WAND", 1.8, "festgelegt", "Außenwand der Schiene neben der Nut")
 NUT = par("KS_NUT", 1.2, "festgelegt", "Plattenkante greift so weit in die Schiene (unter das 45°-Dach)")
@@ -43,7 +44,8 @@ NASE_UEB = par("KS_NASE_UEB", 0.8, "festgelegt", "Nase greift so tief in den obe
 STEG_OBEN = par("KS_STEG_OBEN", 3.3, "berechnet", "Steg über dem Rastfenster (trägt die Haltekraft)")
 NASE_AB = par("KS_NASE_AB", 0.05, "festgelegt", "Rampe der Nase beginnt so weit über der Unterkante des Federbalkens (saubere Kanten im STL)")
 NASE_LUFT = par("KS_NASE_LUFT", 0.2, "festgelegt", "Luft Nase ↔ Haltekante in Endlage (Platte hat 0,2 mm Längsspiel)")
-FENSTER_LUFT = par("KS_FENSTER_LUFT", 0.25, "festgelegt", "Rastfenster größer als die Nase (seitlich und unten)")
+FENSTER_LUFT = par("KS_FENSTER_LUFT", 0.25, "festgelegt", "Rastfenster unten größer als die Nase")
+FENSTER_LUFT_X = par("KS_FENSTER_LUFT_X", 0.4, "festgelegt", "Rastfenster seitlich größer als die Nase (mehr als das seitliche Spiel, damit die Nase immer einrastet)")
 FASE_F = par("KS_FASE_FENSTER", 0.5, "festgelegt", "Fase vorne am Coverfenster (gegen Elefantenfuß, wirkt wie Passepartout)")
 FASE_A = par("KS_FASE_AUSSEN", 0.4, "festgelegt", "Fase vorne am Kartenumriss (Vorderseite liegt beim Druck unten)")
 FASE_E = par("KS_FASE_EINLAUF", 0.5, "festgelegt", "Einlauffasen oben an Steg und Nut, unten an der Platte")
@@ -65,7 +67,7 @@ NY_H = H - STEG_OBEN - NASE_LUFT      # Haltefläche der Nase (Endlage)
 LOCH_Y1 = H - STEG_OBEN
 NY0 = BY0 + NASE_AB                   # Fuß der Rampe auf dem Federbalken
 LOCH_Y0 = NY0 + (Z_LIP - BALKEN_T) - FENSTER_LUFT     # Nase erreicht z 3,0 bei NY0 + (3,0 - BALKEN_T) (45°-Rampe)
-LOCH_X = (W / 2 - NASE_B / 2 - FENSTER_LUFT, W / 2 + NASE_B / 2 + FENSTER_LUFT)
+LOCH_X = (W / 2 - NASE_B / 2 - FENSTER_LUFT_X, W / 2 + NASE_B / 2 + FENSTER_LUFT_X)
 
 
 def umriss():
@@ -130,14 +132,14 @@ RILLEN_Y = (47.5, 50.5, 53.5)          # Griffrillen hinten (Daumen schiebt die 
 def platte_profil(sp):
     """(x, z) Querschnitt der Platte: Rückseite bündig, Kanten mit 45°-Schräge unter dem Dach der Nut."""
     xs, xt = XR + sp, WAND + sp
-    zb = lambda x: DACH_Z - (x - WAND) + sp * math.sqrt(2)
+    zb = lambda x: DACH_Z - (x - WAND) + SPIEL_DACH * math.sqrt(2)
     zf, cb = Z_LIP - SPIEL_Z, 0.3
     pts = [(xs + cb, 0), (W - xs - cb, 0), (W - xs, cb), (W - xs, zb(xs)), (W - xt, zb(xt)), (W - xt, zf),
            (xt, zf), (xt, zb(xt)), (xs, zb(xs)), (xs, cb)]
     return poly(pts)
 
 
-def schiebeplatte(sp=None, kerben=0):
+def schiebeplatte(sp=None):
     sp = SPIEL if sp is None else sp
     zf = Z_LIP - SPIEL_Z
     p = ext_xz(platte_profil(sp), STOP_Y, H)
@@ -149,7 +151,6 @@ def schiebeplatte(sp=None, kerben=0):
            keil_x(-1, W + 1, [(STOP_Y - 0.01, -0.01), (STOP_Y - 0.01, 0.3), (STOP_Y + 0.3, -0.01)]),            # Einlauf hinten
            keil_x(-1, W + 1, [(H + 0.01, -0.01), (H + 0.01, 0.3), (H - 0.3, -0.01)])]                          # Oberkante hinten
     weg += [box(20, y - 0.5, -1, 50, y + 0.5, 0.4) for y in RILLEN_Y]
-    weg += [box(5 + 2 * i - 0.4, H - 1.0, -1, 5 + 2 * i + 0.4, H + 1, T) for i in range(kerben)]
     p = p - U(weg)
     return p + nase()
 
@@ -169,17 +170,6 @@ def papier(t, dx=0.0, dy=0.0, a=None, sp=None):
     return box(cx - a / 2, cy - a / 2, z0, cx + a / 2, cy + a / 2, z0 + t)
 
 
-# --- Probedruck C17: oberes und unteres Ende der Karte, Mitte (40 mm) herausgenommen ----------------------------
-C17_SCHNITT = (55.0, 95.0)
-
-
-def kurz(m, y_unten):
-    a, b = C17_SCHNITT
-    unten = m ^ box(-5, y_unten, -5, W + 5, a, T + 5)
-    oben = (m ^ box(-5, b, -5, W + 5, H + 5, T + 5)).translate([0, -(b - a), 0])
-    return unten + oben
-
-
 def rahmen_druck(m):
     """Vorderseite nach unten (Drehung um y, keine Spiegelung)."""
     return m.rotate([0, 180, 0]).translate([W, 0, T])
@@ -196,8 +186,6 @@ def stl(m, path):
     trimesh.Trimesh(np.asarray(mm.vert_properties)[:, :3], np.asarray(mm.tri_verts), process=False).export(path)
 
 
-C17_SPIELE = (0.15, 0.25, 0.35)
-
 
 def bauen(out="out"):
     import os
@@ -205,10 +193,7 @@ def bauen(out="out"):
     dateien = {
         "14_karte_rahmen_orange.stl": rahmen_druck(karte_rahmen()),
         "15_karte_schiebeplatte_orange.stl": platte_druck(schiebeplatte()),
-        "coupon_C17_rahmen.stl": rahmen_druck(kurz(karte_rahmen(), STOP_Y - 5)),
     }
-    for i, sp in enumerate(C17_SPIELE):
-        dateien[f"coupon_C17_platte_spiel_{sp:.2f}".replace(".", "-") + ".stl"] = platte_druck(kurz(schiebeplatte(sp, i + 1), STOP_Y - 1))
     for n, m in dateien.items():
         stl(m, os.path.join(out, n))
     return dateien

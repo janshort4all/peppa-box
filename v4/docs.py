@@ -117,7 +117,6 @@ Anschlusskante mit USB-C und Schalter nach hinten. Das Bild `boden_plan.png` zei
 | coupon_C16_gummiecke_wulst_0-4 / _0-5 / _0-6 | **Probe vor den Gummiecken (09.11.):** je eine vollständige Ecke (Form C, verschraubt) aus **TPU**, Rastwulst 0,4 / 0,5 / 0,6 mm (1 / 2 / 3 Löcher im Fuß), je ca. 4 g. Dazu eine Hülse `13_eckhuelse_PETG.stl` | Einstellungen wie die Ecken (Abschnitt „Gummiecken“). Box an die Tischkante stellen, Eckschraube vorne links heraus, Hülse von unten in den Fuß, Ecke aufdrücken: Klickt der Wulst unter die Fuge? Liegt der Schuh an der Rundung ringsum an, auch oben (kein Spalt)? Schraube 3,0 × 16 von Hand eindrehen, bis der Kopf in der Hülse anliegt: sitzt die Ecke fest, ohne dass das TPU gequetscht wird? Dasselbe an einer hinteren Ecke (V-Fuge statt Stufe). Passenden Wulst melden (`ECK_WULST`, Standard 0,5) – die passende Probe ist schon eine der vier Ecken |
 | coupon_C14_gitter_ecke_beige + coupon_C14_buchstaben_P_e_p_orange | **Probe vor dem Gitter:** Ecke oben links einfarbig (Löcher, Rand, schräge Oberkante, ein Stift) mit den Sacklöchern für „P“, „e“, „p“, dazu diese drei Buchstaben, ca. 12 g | Mit den Gitter- bzw. Buchstaben-Einstellungen (Abschnitt „Gitter“). Fäden in den Löchern weg? Buchstaben-Stifte: leicht hinein, ohne zu wackeln? Buchstaben liegen plan auf? In die obere linke Ecke des Korpus drücken: Stift fest? |
 | coupon_C15_karte_rastung_20grad / _30grad / _40grad | **Rastung der Karte (07.11.):** untere 60 mm der Karte mit Rille, Auszugsflanke 20° / 30° / 40° (1 / 2 / 3 Kerben oben), je ca. 8 g. Braucht das **neue** Kartenfach `04` (Nase 0,7 mm über der Karte) | Wie die Karte drucken (Rückseite unten). Einstecken: deutlicher Klick? Box kopfüber halten und schütteln: bleibt das Stück drin? Kann dein Sohn es ohne Mühe herausziehen? Den passenden Winkel Claude melden (`RAST_ALPHA`, Standard 30°), danach die Karten drucken |
-| coupon_C17_rahmen + coupon_C17_platte_spiel_0-15 / _0-25 / _0-35 | **Karte mit Schiebeplatte (19.12.):** oberes und unteres Ende der neuen Karte `14` (Mitte 40 mm herausgenommen, ohne Steckteil) und drei Schiebeplatten mit 0,15 / 0,25 / 0,35 mm Spiel (1 / 2 / 3 Kerben oben links), zusammen ca. 19 g | Einstellungen wie die Karte (Abschnitt „Karte mit Schiebeplatte“), alle vier Teile auf einer Platte. Je Platte: Streifen 60 × 20 mm aus dem echten Cover-Papier in die Mulde legen, Rahmen mit der Vorderseite nach oben auf den Tisch, Platte (Mulde oben) von oben einschieben bis zum Klick. Gleitet sie ohne Haken? Liegt der Streifen danach glatt und unverschoben im Fenster? Kopfüber schütteln, fallen lassen, an der Oberkante ziehen: Platte bleibt drin? Öffnen mit Büroklammer (Abschnitt unten) geht? Passendes Spiel und die gemessene Papierdicke Claude melden (`KS_SPIEL`, `KS_MULDE_T`) |
 | coupon_C12_deckel_oberseite_* (5 Dateien) | **Probe vor dem Deckel:** obere 2,4 mm vorne rechts (Play, Vor, Mond, Kante mit Fase), kopfüber, Symbole vertieft, ca. 15 g | Wie den Deckel einrichten: Variante A mit `_opfer_PLA`, Variante B mit `_MODIFIER_bruecke_richtung`, beide mit `_MODIFIER_haut_1wand`. Beige in den Kreisen so ruhig wie außen? Symbolböden eben bzw. Fäden parallel? |
 | coupon_C7_lochbild_stapel | **Lochbild 58 × 49 mm des Akku-Stapels**, ca. 20 min | Stapel mit den vorhandenen Schrauben daraufsetzen: Fallen alle 4 Köpfe in die Mulden? Liegt die Acrylplatte innerhalb der Ecken-Marken? |
 | coupon_C8_bodenecke_* (2 Teile) | Schattenfuge Boden/Korpus, Zentrierkragen, Senkschraube 3,0 × 12 in den Dom | Rutscht der Kragen leicht hinein, ohne zu wackeln? Sitzt die Schraube bündig? |
@@ -549,8 +548,9 @@ Zwei Cover passen auf einen 10 × 15-Abzug.
 **Öffnen:** Büroklammer oder SIM-Nadel vorne oben ins Rastfenster stecken und die Nase eindrücken (ca. 8 N, gerechnet). Gleichzeitig die Platte
 mit dem Daumen an den Rillen hinten 2–3 mm nach oben schieben, dann die Büroklammer heraus und die Platte herausziehen.
 
-**Druck:** Karte und Platte auf einer Platte aus derselben Rolle. Zuerst Probedruck C17 (gleiche Einstellungen) und das Spiel
-festlegen. Ausgangspunkt: Drucker „Elegoo Centauri Carbon 2 0.4 nozzle“, Prozess „0.20mm Standard @Elegoo CC2 0.4 nozzle“,
+**Druck:** Karte und Platte auf einer Platte aus derselben Rolle, **ohne Probedruck** (Wunsch Jan 19.12.): Das Spiel ist dafür
+großzügig gewählt (seitlich 0,3 mm, am Dach 0,25 mm, vorne eine Schicht = 0,2 mm; Druckteile weichen erfahrungsgemäß um ca. ±0,1 mm ab),
+das Rastfenster ist seitlich 0,4 mm größer als die Nase, damit sie in jeder Lage einrastet. Ausgangspunkt: Drucker „Elegoo Centauri Carbon 2 0.4 nozzle“, Prozess „0.20mm Standard @Elegoo CC2 0.4 nozzle“,
 Druckbetttyp „Texturierte PEI-Platte“, Filament: das **System**profil der Rolle (bei Jan „Elegoo Rapid PETG …“). In Klammern:
 Profilwert vorher. Alles andere bleibt auf dem Profilwert.
 
@@ -571,8 +571,8 @@ Profilwert vorher. Alles andere bleibt auf dem Profilwert.
 Rolle vorher trocknen (Elegoo: 60 °C, 8 h), feuchtes PETG zieht Fäden in den Schlitz der Platte.
 Nach dem Druck: Schlitz über der Mulde und Rastfenster frei von Fäden (Cutter); der Federbalken muss frei federn.
 **Einzige freie Stellen laut Schichtprüfung:** Rille und Einführfase vorne unten liegen jetzt auf der Platte (je 3–4 Schichten mit
-30°-Überhang, Rillenboden als 2-mm-Brücke), auf der Platte drei Griffrillen (1-mm-Brücken). Darum beim ersten Kartendruck im Kartenfach
-prüfen: Klick, kopfüber schütteln, kann dein Sohn sie herausziehen? Dazu den NFC-Lesetest. Hält die Karte zu fest oder zu locker,
+30°-Überhang, Rillenboden als 2-mm-Brücke), auf der Platte drei Griffrillen (1-mm-Brücken). Darum an der ersten fertigen Karte im Kartenfach
+prüfen: Klick, kopfüber schütteln, kann dein Sohn sie herausziehen? Dazu den NFC-Lesetest. Am besten erst eine Karte drucken, dann den Rest. Hält die Karte zu fest oder zu locker,
 wird nur `RAST_ALPHA` der Karte geändert (die Box bleibt, wie sie ist).
 
 ### Niederhalter für die Steckkabel (`11_niederhalter_stiftleiste.stl`, Stand 07.11.2026)

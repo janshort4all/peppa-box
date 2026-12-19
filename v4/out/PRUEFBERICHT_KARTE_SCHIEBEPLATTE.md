@@ -2,15 +2,13 @@
 
 Fenster 57.0 × 57.0 mm, Mulde 60.6 × 60.6 × 0.6 mm, Cover 60 × 60 mm.
 
-## 1. Endlage und Spiel (je Probedruck-Spiel)
+## 1. Endlage und Spiel
 
 | Spiel | Überschneidung | vor (Lippe) | zurück (Dach) | links | rechts | nach oben (Rastung) | nach unten (Anschlag) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 0.15 | 0.000 mm³ | 0.20 | 0.21 | 0.15 | 0.15 | 0.20 | 0.00 |
-| 0.25 | 0.000 mm³ | 0.20 | 0.36 | 0.25 | 0.25 | 0.20 | 0.00 |
-| 0.35 | 0.000 mm³ | 0.20 | 0.50 | 0.25 | 0.25 | 0.20 | 0.00 |
+| 0.30 | 0.000 mm³ | 0.20 | 0.36 | 0.30 | 0.30 | 0.20 | 0.00 |
 
-Werte = Weg in mm bis zur Berührung. Erwartet: vor = 0.2 (eine Schicht), zurück = Spiel·√2 (45°-Dach), seitlich = Spiel, nach oben = 0.2 (Nase an der Haltekante), nach unten = 0 (Platte steht auf dem Anschlag).
+Werte = Weg in mm bis zur Berührung. Erwartet: vor = 0.2 (eine Schicht), zurück = 0.25·√2 (45°-Dach), seitlich = Spiel, nach oben = 0.2 (Nase an der Haltekante), nach unten = 0 (Platte steht auf dem Anschlag).
 
 ## 2. Einschieben
 
@@ -28,7 +26,7 @@ Werte = Weg in mm bis zur Berührung. Erwartet: vor = 0.2 (eine Schicht), zurüc
 - Haltefläche 90° (senkrecht zur Zugrichtung): Ziehen drückt die Nase nicht weg. Blockiert bei 0,5 mm Zug: True.
 - Federbalken 56 × 5.6 × 2.2 mm, beidseitig fest: Kraft für 0.80 mm ≈ 7.8 N, Spannung ≈ 12 MPa (Dehnung ≈ 0.67 %). Annahme E = 1800 MPa (PETG), nicht gemessen.
 - Nase 7 mm breit, Fuß 2.1 mm lang: Fall der Karte auf die Unterkante (Platte 13 g, ca. 450 g Verzögerung ≈ 57 N, grob geschätzt) biegt den Nasenfuß mit ≈ 14 MPa – quer zu den Schichten (Haftung PETG grob 20–30 MPa, nicht gemessen).
-- Steg über dem Rastfenster 3.3 × 1.0 mm, Fenster 7.5 mm breit: bei 50 N Zug ≈ 26 MPa (beidseitig eingespannt gerechnet, ungünstig; PETG ca. 50 MPa).
+- Steg über dem Rastfenster 3.3 × 1.0 mm, Fenster 7.8 mm breit: bei 50 N Zug ≈ 27 MPa (beidseitig eingespannt gerechnet, ungünstig; PETG ca. 50 MPa).
 
 ## 4. Steckteil, Umriss, Einbau
 
@@ -49,7 +47,3 @@ Frei = Fläche einer Schicht, die nicht auf der Schicht darunter steht (um 0,2 m
 | --- | --- | --- | --- | --- |
 | 14_karte_rahmen_orange.stl | 4.00 | 79 mm² | 0.2: 13 mm²; 0.4: 13 mm²; 0.6: 12 mm²; 0.8: 40 mm²; 2.4: 0 mm² | 0.9 mm² |
 | 15_karte_schiebeplatte_orange.stl | 3.80 | 53 mm² | 0.4: 53 mm² | 0.9 mm² |
-| coupon_C17_platte_spiel_0-15.stl | 3.80 | 53 mm² | 0.4: 53 mm² | 1.2 mm² |
-| coupon_C17_platte_spiel_0-25.stl | 3.80 | 53 mm² | 0.4: 53 mm² | 1.4 mm² |
-| coupon_C17_platte_spiel_0-35.stl | 3.80 | 53 mm² | 0.4: 53 mm² | 1.6 mm² |
-| coupon_C17_rahmen.stl | 4.00 | 1 mm² | 0.2: 1 mm²; 0.4: 1 mm²; 2.4: 0 mm² | 1.3 mm² |

@@ -175,8 +175,11 @@ export function weiter() { L.fehler = null; for (const a of L.auftraege) for (co
 // ------------------------------------------------------------ kleine Helfer
 
 export const mb = n => n >= 1e9 ? (n / 1e9).toFixed(1).replace('.', ',') + NB + 'GB' : Math.max(1, Math.round(n / 1e6)) + NB + 'MB';
+/** Genaue Dauer eines Titels: 3:10, 1:02:05. */
+export const dauer = ms => { const s = Math.round((ms || 0) / 1000), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = String(s % 60).padStart(2, '0');
+  return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`; };
 export const zeit = ms => { const s = Math.round((ms || 0) / 1000), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60);
-  return h ? `${h}${NB}h ${m}${NB}min` : m ? `${m}${NB}min` : `${s}${NB}s`; };
+  return h ? `${h}${NB}h ${m}${NB}min` : m ? `${m}${NB}min ${s % 60}${NB}s` : `${s}${NB}s`; };
 export const ZUSTAND = {bereit: ['gut', 'Spielt ohne Internet'], in_arbeit: ['warn', 'Wird vorbereitet'], fehler: ['fehler', 'Nicht abspielbar'], leer: ['', 'Noch leer']};
 
 /** Auswahlknöpfe (Dateien, Ordner) mit Ablagefläche fürs Ziehen am PC. bei(dateien) wird mit der Auswahl aufgerufen. */
@@ -241,7 +244,8 @@ export function inhaltSeite(w, signal) {
     const [art, text] = ZUSTAND[I.zustand] || ['', I.zustand];
     const aktiv = document.activeElement && document.activeElement.id;
     const jetzt = I.cover_quelle === 'eigen' ? 'eigen' : I.cover_wahl !== 'auto' ? I.cover_wahl : I.cover_quelle;   // was gerade gilt
-    const coverWahl = (wert, titel, bild) => `<button class="coverwahl ${jetzt === wert ? 'an' : ''}" data-wahl="${wert}" aria-pressed="${jetzt === wert}">${coverBild(bild, '', titel)}<span class="klein">${titel}</span></button>`;
+    const leer = wert => `<div class="cover leer wahlleer" role="img" aria-label="${wert === 'eigen' ? 'Bild wählen' : 'Kein Cover in den Dateien'}">${symbol(wert === 'eigen' ? 'bild' : 'musik')}<span class="klein">${wert === 'eigen' ? 'Bild wählen' : 'kein Cover'}</span></div>`;
+    const coverWahl = (wert, titel, bild) => `<button class="coverwahl ${jetzt === wert ? 'an' : ''}" data-wahl="${wert}" aria-pressed="${jetzt === wert}">${bild ? coverBild(bild, '', titel) : leer(wert)}<span class="klein">${titel}</span></button>`;
     b.innerHTML = `
       <section class="k"><div class="vorschau">${coverBild(I.cover ? I.cover + '&t=' + Date.now() : null, '', I.titel)}
         <div><span class="marke ${art}">${esc(text)}</span><div class="titel" style="margin-top:6px">${esc(I.titel)}</div>
@@ -249,7 +253,8 @@ export function inhaltSeite(w, signal) {
         ${standHtml(k)}
         ${I.fehler ? `<div class="hinweis warn">${I.fehler} ${I.fehler === 1 ? 'Datei lässt' : 'Dateien lassen'} sich nicht abspielen (siehe unten). Die übrigen spielen.</div>` : ''}
         ${I.ffmpeg === false ? `<div class="hinweis fehler">Auf der Box fehlt das Programm ffmpeg. Einmal am Pi eingeben: <b>sh ~/peppa-box/software/dienst_einrichten.sh</b></div>` : ''}
-        ${I.zustand === 'in_arbeit' && !s.offen ? `<p class="leise klein">Die Box prüft die Dateien und gleicht die Lautstärke an${I.arbeitet ? ` (gerade: ${esc(I.arbeitet)})` : ''}. Das dauert je Stunde Ton etwa 1 bis 3 Minuten.</p>` : ''}
+        ${I.zustand === 'in_arbeit' && !s.offen ? `<p class="leise klein">${I.wartet === 'hochladen' ? 'Die Box wartet, bis alles hochgeladen ist, und bereitet die Dateien danach vor (schont Akku und WLAN).'
+          : `Die Box prüft die Dateien und gleicht die Lautstärke an${I.arbeitet ? ` (gerade: ${esc(I.arbeitet)})` : ''}. Das dauert je Datei einige Sekunden${I.wartet === 'musik' ? ', während Musik läuft etwas länger' : ''}.`}</p>` : ''}
         ${I.karten.length ? `<p class="leise klein">Gehört zu ${I.karten.length === 1 ? 'einer Karte' : I.karten.length + ' Karten'}.</p>` : `<div class="hinweis">Noch keine Karte spielt diese Dateien.</div><a class="btn haupt" href="#/karten/neu?lokal=${esc(I.id)}">${symbol('karten')} Karte dafür bespielen</a>`}
       </section>
       <section class="k"><h2>Name</h2>
@@ -264,7 +269,7 @@ export function inhaltSeite(w, signal) {
           <button class="btn" data-a="spotify">Übernehmen</button></div></section>
       <section class="k"><h2>Titel in dieser Reihenfolge</h2>
         <ol class="titelliste">${I.liste.filter(d => d.art !== 'bild').map((d, n, arr) => `<li data-s="${esc(d.schluessel)}">
-          <div class="mt"><b>${esc(d.name)}</b><span class="leise klein">${d.zustand === 'laedt' ? `wird hochgeladen (${Math.round(d.fortschritt * 100)}${NB}%)` : d.zustand === 'pruefen' ? 'wird geprüft …' : d.zustand === 'fehler' ? `<span class="rot">${esc(d.meldung || 'Fehler')}</span>` : zeit(d.dauer_ms) + (d.kapitel ? ` · ${d.kapitel} Kapitel` : '')}</span></div>
+          <div class="mt"><b>${esc(d.name)}</b><span class="leise klein">${d.zustand === 'laedt' ? `wird hochgeladen (${Math.round(d.fortschritt * 100)}${NB}%)` : d.zustand === 'pruefen' ? 'wird geprüft …' : d.zustand === 'fehler' ? `<span class="rot">${esc(d.meldung || 'Fehler')}</span>` : dauer(d.dauer_ms) + (d.kapitel ? ` · ${d.kapitel} Kapitel` : '')}</span></div>
           <div class="knoepfe"><button class="btn klein" data-a="hoch" ${n === 0 ? 'disabled' : ''} aria-label="nach oben">↑</button><button class="btn klein" data-a="runter" ${n === arr.length - 1 ? 'disabled' : ''} aria-label="nach unten">↓</button><button class="btn klein" data-a="weg" aria-label="entfernen">${symbol('kreuz')}</button></div></li>`).join('')}</ol>
         ${waehler('i-dateien', 'Weitere Dateien hinzufügen', false)}</section>
       <section class="k"><h2>Ohne Internet</h2><p class="leise" style="margin-top:0">Diese Dateien liegen auf der Box. Die Karte spielt sie immer, auch ohne WLAN. Die Lautstärke wird an Spotify angeglichen${I.gain_db != null ? ` (${I.gain_db > 0 ? '+' : ''}${String(I.gain_db).replace('.', ',')}${NB}dB)` : ''}.</p>

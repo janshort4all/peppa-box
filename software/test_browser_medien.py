@@ -29,6 +29,8 @@ class BrowserMedien(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         test_browser.Browser.setUpClass.__func__(cls)
+        cls._ruhe, peppa_web.aufbereiter.HOCHLADEN_RUHE_S = peppa_web.aufbereiter.HOCHLADEN_RUHE_S, 0.5
+        cls.addClassCleanup(setattr, peppa_web.aufbereiter, "HOCHLADEN_RUHE_S", cls._ruhe)
         cls.fx = tempfile.mkdtemp()
         cls.mp3a = erzeugen(os.path.join(cls.fx, "01 Der Anfang.mp3"), "-f", "lavfi", "-i", "sine=f=440:d=4",
                             "-c:a", "libmp3lame", "-metadata", "album=Das Waldhörspiel", "-metadata", "track=1")

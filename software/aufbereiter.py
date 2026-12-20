@@ -13,6 +13,12 @@ Bilder (cover.jpg, folder.jpg aus einem Ordner) werden nur geprüft und als Cove
 
 Abgeschottet: jedes Programm mit Zeitgrenze; ein Fehler betrifft nur diese eine Datei, alle anderen laufen weiter.
 Nach Stromausfall: beim Start werden fertige Hochladungen und ungeprüfte Dateien wieder aufgenommen.
+
+Schonend (20.12.2026, Box startete beim Aufbereiten neu): ffmpeg mit einem Faden; solange noch Stücke hochgeladen
+werden, wartet der Aufbereiter (beides zusammen ist die größte Last für Pi 3A+, WLAN und Stromversorgung); spielt
+Musik, macht er nach jeder Datei eine Pause. Schutz vor einer Neustart-Schleife: Vor jeder Datei steht ein Vermerk
+in ~/peppa-medien/in_arbeit.json. Findet ein neu gestarteter Aufbereiter dort dieselbe Datei, wurde er bei ihr
+unterbrochen (Neustart der Box oder der Eltern-Seite); beim zweiten Mal wird die Datei mit Meldung übersprungen.
 """
 import json
 import os
@@ -31,6 +37,9 @@ BEHALTEN = {"mp3", "aac", "opus", "vorbis", "flac"}      # Codecs, die unveränd
 GESCHUETZT_ENDUNGEN = {".aax", ".aa", ".m4p", ".aaxc"}
 GESCHUETZT_TAGS = {"drms", "aavd", "enca"}
 MIN_DAUER_MS = 1000
+UNTERBRECHUNGEN_MAX = 2        # so oft darf die Box bei derselben Datei neu starten, dann wird sie übersprungen
+HOCHLADEN_RUHE_S = 15          # so lange nach dem letzten Stück wird nicht aufbereitet
+MUSIK_PAUSE_S = 10             # Pause nach jeder Datei, solange Musik spielt
 
 
 def _leise():
@@ -103,8 +112,8 @@ def pruefen(pfad, name):
 def lautheit(pfad, dauer_ms):
     """Integrierte Lautheit in LUFS (None, wenn nicht messbar). Wirft RuntimeError, wenn die Datei kaputt ist."""
     zeit = max(120, dauer_ms / 1000 * 0.6)
-    r = ausfuehren([FFMPEG, "-nostdin", "-nostats", "-hide_banner", "-i", pfad, "-vn", "-af",
-                    "ebur128=framelog=quiet", "-f", "null", "-"], zeit)
+    r = ausfuehren([FFMPEG, "-nostdin", "-nostats", "-hide_banner", "-threads", "1", "-i", pfad, "-vn", "-af",
+                    "ebur128=framelog=quiet", "-threads", "1", "-filter_threads", "1", "-f", "null", "-"], zeit)
     text = (r.stderr or b"").decode("utf-8", "replace")
     if r.returncode != 0:
         raise RuntimeError(text.strip().splitlines()[-1] if text.strip() else f"ffmpeg {r.returncode}")
@@ -118,8 +127,8 @@ def lautheit(pfad, dauer_ms):
 def umwandeln(pfad, ziel, dauer_ms):
     """Nach Opus 128 kbit/s (Stereo, 48 kHz). True bei Erfolg."""
     tmp = ziel + ".tmp"
-    r = ausfuehren([FFMPEG, "-nostdin", "-v", "error", "-y", "-i", pfad, "-vn", "-map_metadata", "0",
-                    "-c:a", "libopus", "-b:a", "128k", "-ac", "2", "-f", "ogg", tmp], max(300, dauer_ms / 1000 * 3))
+    r = ausfuehren([FFMPEG, "-nostdin", "-v", "error", "-y", "-threads", "1", "-i", pfad, "-vn", "-map_metadata", "0",
+                    "-threads", "1", "-c:a", "libopus", "-b:a", "128k", "-ac", "2", "-f", "ogg", tmp], max(300, dauer_ms / 1000 * 3))
     if r.returncode != 0 or not os.path.exists(tmp) or os.path.getsize(tmp) == 0:
         try:
             os.remove(tmp)
@@ -245,11 +254,43 @@ def cover_waehlen(inhalt):
 
 # ---------------------------------------------------------------- Hintergrund
 
-class Aufbereiter:
-    """Ein Faden, der Hochladungen übernimmt und Dateien prüft. anstossen() weckt ihn sofort."""
+def _vermerk_pfad():
+    return os.path.join(medien.basis(), "in_arbeit.json")
 
-    def __init__(self, log=print, schlaf_s=30):
+
+def vermerk_lesen():
+    try:
+        with open(_vermerk_pfad(), encoding="utf-8") as f:
+            d = json.load(f)
+        return d if isinstance(d, dict) else None
+    except (OSError, ValueError):
+        return None
+
+
+def vermerk_schreiben(daten):
+    p = _vermerk_pfad()
+    if daten is None:
+        try:
+            os.remove(p)
+        except OSError:
+            pass
+        return
+    with open(p + ".tmp", "w", encoding="utf-8") as f:
+        json.dump(daten, f)
+        f.flush()
+        os.fsync(f.fileno())                    # muss einen harten Neustart überstehen
+    os.replace(p + ".tmp", p)
+
+
+class Aufbereiter:
+    """Ein Faden, der Hochladungen übernimmt und Dateien prüft. anstossen() weckt ihn sofort.
+    beschaeftigt(): True, solange gerade hochgeladen wird (dann warten); musik(): True, wenn Musik spielt."""
+
+    def __init__(self, log=print, schlaf_s=30, beschaeftigt=None, musik=None, schlaf=time.sleep, kennung=None):
         self.log, self.schlaf_s = log, schlaf_s
+        self.beschaeftigt, self.musik, self.schlaf = beschaeftigt, musik, schlaf
+        self.kennung = kennung or f"{os.getpid()}-{time.time():.0f}"     # dieser Lauf (Neustart = neue Kennung)
+        self.wartet = None                      # warum gerade nicht aufbereitet wird (für die App)
         self._wecker = threading.Event()
         self._faden = None
         self.arbeitet = None                    # Name der Datei, die gerade aufbereitet wird
@@ -270,16 +311,33 @@ class Aufbereiter:
         except Exception as e:
             self.log(f"Medien aufräumen: {e!r}")
         while True:
+            warte = self.schlaf_s
             try:
-                while self.schritt():
-                    pass
+                while True:
+                    erg = self.schritt()
+                    if erg == "warten":
+                        warte = 5
+                        break
+                    if not erg:
+                        break
             except Exception as e:                       # darf nie sterben
                 self.log(f"Aufbereiter: Fehler {e!r}")
-            self._wecker.wait(self.schlaf_s)
+            self._wecker.wait(warte)
             self._wecker.clear()
 
+    def _frage(self, fn):
+        try:
+            return bool(fn and fn())
+        except Exception:
+            return False
+
     def schritt(self):
-        """Eine Aufgabe erledigen; True, wenn es etwas zu tun gab."""
+        """Eine Aufgabe erledigen; True, wenn es etwas zu tun gab; "warten", wenn gerade hochgeladen wird."""
+        if self._frage(self.beschaeftigt):
+            if medien.fertige_hochladungen() or medien.zu_pruefen():
+                self.wartet = "hochladen"
+                return "warten"
+        self.wartet = None
         fertig = medien.fertige_hochladungen()
         if fertig:
             s = fertig[0]
@@ -293,13 +351,23 @@ class Aufbereiter:
         kennung, schluessel, datei = offen[0]
         inhalt = medien.laden(kennung) or {"dateien": []}
         name = next((d["name"] for d in inhalt["dateien"] if d.get("schluessel") == schluessel), datei)
-        if not verfuegbar():
+        v = vermerk_lesen() or {}
+        versuche = int(v.get("versuche") or 0) if v.get("datei") == datei else 0
+        if v.get("datei") == datei and v.get("lauf") != self.kennung:
+            versuche += 1                                   # dieser Lauf wurde bei genau dieser Datei unterbrochen
+            self.log(f"Aufbereiter: bei „{os.path.basename(name)}“ unterbrochen (Neustart), Versuch {versuche + 1}.")
+        if versuche >= UNTERBRECHUNGEN_MAX:
+            werte = {"zustand": "fehler", "meldung": "Bei dieser Datei hat sich die Box zweimal neu gestartet. "
+                                                     "Sie wird übersprungen. Bitte melde das (Diagnose kopieren)."}
+            self.log(f"Aufbereiter: „{os.path.basename(name)}“ übersprungen (Box startete {versuche}x dabei neu).")
+        elif not verfuegbar():
             self.fehlt_ffmpeg = True
             werte = {"zustand": "fehler", "meldung": "Auf der Box fehlt das Programm ffmpeg. Einmal am Pi "
                                                      "'sh ~/peppa-box/software/dienst_einrichten.sh' ausführen."}
         else:
             self.arbeitet = os.path.basename(name)
             beginn = time.monotonic()
+            vermerk_schreiben({"datei": datei, "lauf": self.kennung, "versuche": versuche, "seit": int(time.time())})
             try:
                 werte = datei_aufbereiten(datei, name, log=self.log)
             except Exception as e:
@@ -314,4 +382,9 @@ class Aufbereiter:
                     cover_waehlen(i)
                 except Exception as e:
                     self.log(f"Cover für Inhalt {k}: {e!r}")
+        vermerk_schreiben(None)
+        if self._frage(self.musik):
+            self.wartet = "musik"
+            self.schlaf(MUSIK_PAUSE_S)                  # Musik hat Vorrang
+            self.wartet = None
         return True

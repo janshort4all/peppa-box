@@ -298,3 +298,5 @@ ul.neu { margin: 8px 0 0; padding-left: 20px; }
 label.wahl { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; cursor: pointer; }
 label.wahl + label.wahl { border-top: 1px solid var(--rand); }
 label.wahl input { margin-top: 3px; width: 20px; height: 20px; accent-color: var(--orange, #e8792b); flex: none; }
+.cover.wahlleer { display: grid; place-items: center; align-content: center; gap: 6px; aspect-ratio: 1; color: var(--leise); }
+.cover.wahlleer .sym, .cover.wahlleer svg { width: 34px; height: 34px; }

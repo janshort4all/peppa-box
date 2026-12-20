@@ -327,3 +327,69 @@ esac""")
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Bindung(unittest.TestCase):
+    """wlan_suche.sh, 20.12.2026: im Mesh nach stabiler Verbindung an den jetzigen Zugangspunkt binden, nach
+    längerer Trennung die Bindung aufheben (Rückfall auf alle Zugangspunkte)."""
+
+    def lauf(self, zustand="connected", liste=None, gebunden="", runden=25, **env):
+        liste = liste if liste is not None else (
+            "yes:WLAN-567C6T_2_4:8C\\\\:19\\\\:B5\\\\:A4\\\\:23\\\\:A1\\n"
+            "no:WLAN-567C6T_2_4:18\\\\:6A\\\\:81\\\\:F2\\\\:FB\\\\:9E\\n"
+            "no:Nachbar:AA\\\\:BB\\\\:CC\\\\:DD\\\\:EE\\\\:FF\\n")
+        with tempfile.TemporaryDirectory() as d:
+            log = os.path.join(d, "log")
+            open(log, "w").close()
+            def skript(name, inhalt):
+                p = os.path.join(d, name)
+                with open(p, "w") as f:
+                    f.write("#!/bin/sh\n" + inhalt + "\n")
+                os.chmod(p, 0o755)
+            skript("nmcli", f"""echo "nmcli $*" >> {log}
+case "$*" in
+  *"-f TYPE,STATE device"*) printf 'wifi:{zustand}\\n' ;;
+  *"device show wlan0"*) echo peppa-wlan ;;
+  "radio wifi") echo enabled ;;
+  *"-f ACTIVE,SSID,BSSID device wifi list"*) printf '{liste}' ;;
+  *"-f SSID device wifi list"*) printf 'WLAN-567C6T_2_4\\n' ;;
+  *"-f NAME,TYPE connection show"*) printf 'peppa-wlan:802-11-wireless\\nHandy:802-11-wireless\\n' ;;
+  *"wireless.bssid connection show peppa-wlan") printf '{gebunden}' ;;
+  *"wireless.bssid connection show Handy") printf '' ;;
+  *"wireless.ssid connection show peppa-wlan") echo WLAN-567C6T_2_4 ;;
+esac""")
+            skript("sleep", "exit 0")
+            skript("systemctl", f'echo "systemctl $*" >> {log}')
+            e = dict(os.environ, PATH=d + ":" + os.environ["PATH"], PEPPA_SUCHE_RUNDEN=str(runden), **env)
+            r = subprocess.run(["sh", os.path.join(HIER, "wlan_suche.sh")], env=e, capture_output=True, text=True,
+                               timeout=20)
+            with open(log) as f:
+                return r, [z for z in f.read().splitlines() if "connection modify" in z]
+
+    def test_bindet_nach_zehn_minuten_im_mesh(self):
+        r, mod = self.lauf(runden=20)                       # 30-s-Takt: T = 570 s
+        self.assertEqual(mod, [])
+        r, mod = self.lauf(runden=22)                       # T = 630 s
+        self.assertEqual(mod, ["nmcli connection modify peppa-wlan 802-11-wireless.bssid 8C:19:B5:A4:23:A1"])
+        self.assertIn("gebunden (2 Zugangspunkte", r.stdout)
+        r, mod = self.lauf(runden=60)                       # nur einmal je Verbindung
+        self.assertEqual(len(mod), 1)
+
+    def test_ein_zugangspunkt_wird_nicht_gebunden(self):
+        r, mod = self.lauf(liste="yes:JanHotspot:12\\\\:34\\\\:56\\\\:78\\\\:9A\\\\:BC\\n", runden=30)
+        self.assertEqual(mod, [])
+
+    def test_schon_gebunden_bleibt(self):
+        r, mod = self.lauf(gebunden="8C\\\\:19\\\\:B5\\\\:A4\\\\:23\\\\:A1", runden=30)
+        self.assertEqual(mod, [])
+
+    def test_abschaltbar(self):
+        r, mod = self.lauf(runden=30, PEPPA_BINDEN="0")
+        self.assertEqual(mod, [])
+
+    def test_trennung_hebt_bindung_auf(self):
+        r, mod = self.lauf(zustand="disconnected", gebunden="8C\\\\:19\\\\:B5\\\\:A4\\\\:23\\\\:A1", runden=6)   # T = 50 s
+        self.assertEqual(mod, [])
+        r, mod = self.lauf(zustand="disconnected", gebunden="8C\\\\:19\\\\:B5\\\\:A4\\\\:23\\\\:A1", runden=8)   # T = 70 s
+        self.assertEqual(mod, ['nmcli connection modify peppa-wlan 802-11-wireless.bssid '])
+        self.assertIn("Bindung von peppa-wlan aufgehoben", r.stdout)

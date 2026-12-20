@@ -39,9 +39,11 @@ class Hochladen(unittest.TestCase):
     def setUp(self):
         test_web.Seite.setUp(self)
         self.auf = peppa_web.AUFBEREITER
-        p = mock.patch.object(self.auf, "anstossen", lambda: None)     # im Test von Hand: schritt()
-        p.start()
-        self.addCleanup(p.stop)
+        for p in (mock.patch.object(self.auf, "anstossen", lambda: None),      # im Test von Hand: schritt()
+                  mock.patch.object(peppa_web.aufbereiter, "HOCHLADEN_RUHE_S", 0),
+                  mock.patch.object(peppa_web, "HOCHLADEN_RATE", 10 ** 9)):
+            p.start()
+            self.addCleanup(p.stop)
 
     def alles(self):
         while self.auf.schritt():
@@ -85,6 +87,17 @@ class Hochladen(unittest.TestCase):
         liste = self.holen("/api/medien")
         self.assertEqual([i["id"] for i in liste["inhalte"]], [k])
         self.assertGreater(liste["speicher"]["frei"], 0)
+
+    def test_hochladen_ist_gebremst(self):
+        daten = os.urandom(600_000)
+        with mock.patch.object(peppa_web, "HOCHLADEN_RATE", 1_000_000):
+            st, erg = self.senden("/api/medien/neu", {"dateien": [{"name": "x.mp3", "groesse": len(daten), "zeit": 1}]})
+            beginn = time.monotonic()
+            st, r = self.stueck(erg["dateien"][0]["schluessel"], 0, daten)
+            self.assertTrue(r["ok"])
+            self.assertGreaterEqual(time.monotonic() - beginn, 0.55)             # 600 kB bei 1 MB/s
+        with mock.patch.object(peppa_web.aufbereiter, "HOCHLADEN_RUHE_S", 15):
+            self.assertTrue(self.auf.beschaeftigt())                              # Aufbereiter wartet
 
     def test_stueck_ohne_kopf_und_zu_gross(self):
         st, r = self.stueck("0" * 24, 0, b"abc", kopf=False)

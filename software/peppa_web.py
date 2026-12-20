@@ -71,7 +71,15 @@ DATEITYPEN = {".html": "text/html; charset=utf-8", ".js": "text/javascript; char
 BILD_MAX = 8_000_000               # größtes Bild, das die Seite als eigenes Cover annimmt (Bytes)
 COVER_PAUSE_S = 300                # gleiche Adresse: höchstens alle 5 Minuten neu im Netz suchen
 _COVER_LAEUFT, _COVER_VERSUCH, _COVER_SPERRE = set(), {}, threading.Lock()
-AUFBEREITER = aufbereiter.Aufbereiter(log=lambda t: log(t))   # eigene Dateien: übernehmen, prüfen, Lautheit, Cover
+# Hochladen gebremst (20.12.2026, Box startete bei voller Last neu): höchstens HOCHLADEN_RATE Bytes je Sekunde über
+# alle gleichzeitigen Stücke; solange Stücke kommen, wartet der Aufbereiter (aufbereiter.HOCHLADEN_RUHE_S).
+HOCHLADEN_RATE = 1_500_000
+_STUECK_SPERRE = threading.Lock()
+_LETZTES_STUECK = [0.0]
+AUFBEREITER = aufbereiter.Aufbereiter(            # eigene Dateien: übernehmen, prüfen, Lautheit, Cover
+    log=lambda t: log(t),
+    beschaeftigt=lambda: time.monotonic() - _LETZTES_STUECK[0] < aufbereiter.HOCHLADEN_RUHE_S,
+    musik=lambda: player_zustand().get("wiedergabe") == "spielt")
 
 
 def log(text):
@@ -983,7 +991,7 @@ def medien_ansicht(kennung):
     a.update(ok=True, cover=_cover_url(a["uri"], meta), cover_quelle=meta.get("quelle"),
              schluessel=karten.schluessel(a["uri"]), etikett=f"/etikett/{karten.schluessel(a['uri'])}.png",
              karten=[k["uid"] for k in karten.liste() if _inhalt_zu(k["uri"], [i])],
-             arbeitet=AUFBEREITER.arbeitet, ffmpeg=aufbereiter.verfuegbar(),
+             arbeitet=AUFBEREITER.arbeitet, wartet=AUFBEREITER.wartet, ffmpeg=aufbereiter.verfuegbar(),
              datei_cover=f"/medien/cover/{kennung}.jpg?v={i.get('geaendert', 0)}" if aufbereiter._datei_cover(i) else None)
     if i.get("spotify"):
         sm = karten.meta_lesen(i["spotify"]) or {}
@@ -1131,11 +1139,18 @@ def medien_stueck(lesen, laenge, kopf):
         nr = int(kopf.get("X-Peppa-Stueck") or "-1")
     except ValueError:
         nr = -1
-    try:
-        erg = medien.stueck_schreiben(str(kopf.get("X-Peppa-Datei") or ""), nr, str(kopf.get("X-Peppa-Pruefsumme") or ""),
-                                      lesen, laenge)
-    except ValueError as e:
-        return {"ok": False, "meldung": str(e)}
+    with _STUECK_SPERRE:                                 # gebremst: ein Stück nach dem anderen, höchstens HOCHLADEN_RATE
+        beginn = time.monotonic()
+        _LETZTES_STUECK[0] = beginn
+        try:
+            erg = medien.stueck_schreiben(str(kopf.get("X-Peppa-Datei") or ""), nr,
+                                          str(kopf.get("X-Peppa-Pruefsumme") or ""), lesen, laenge)
+        except ValueError as e:
+            return {"ok": False, "meldung": str(e)}
+        rest = laenge / HOCHLADEN_RATE - (time.monotonic() - beginn)
+        if rest > 0:
+            time.sleep(rest)
+        _LETZTES_STUECK[0] = time.monotonic()
     if erg.get("fertig"):
         AUFBEREITER.anstossen()
     return erg

@@ -227,6 +227,61 @@ class Grundlagen(unittest.TestCase):
         self.assertEqual(i["titel"], "Hörbuch")
         self.assertEqual([t["name"] for t in medien.titelliste(i)], ["Folge 10", "Folge 11", "Folge 12"])
 
+    def test_neustart_schleife_wird_verhindert(self):
+        """Box startet bei derselben Datei immer wieder neu: beim zweiten Mal wird sie übersprungen."""
+        k = hochladen(self.mp3)["inhalt"]
+        hochladen(self.mp3b, kennung=k)
+        a1 = aufbereiter.Aufbereiter(log=lambda t: None, kennung="lauf1")
+        while medien.fertige_hochladungen():
+            a1.schritt()
+        datei = medien.zu_pruefen()[0][2]
+        for n, lauf in enumerate(("lauf1", "lauf2", "lauf3")):      # jeder Lauf „stirbt“ mitten in der Datei
+            a = aufbereiter.Aufbereiter(log=lambda t: None, kennung=lauf)
+            with mock.patch.object(aufbereiter, "datei_aufbereiten", side_effect=SystemExit("Strom weg")):
+                try:
+                    a.schritt()
+                except SystemExit:
+                    pass
+            if n < 2:
+                self.assertEqual(aufbereiter.vermerk_lesen()["datei"], datei)
+        a = aufbereiter.Aufbereiter(log=lambda t: None, kennung="lauf4")
+        a.schritt()
+        d = next(d for d in medien.audio(medien.laden(k)) if d.get("datei") == datei)
+        self.assertEqual(d["zustand"], "fehler")
+        self.assertIn("zweimal neu gestartet", d["meldung"])
+        self.assertIsNone(aufbereiter.vermerk_lesen())
+        while a.schritt():
+            pass
+        self.assertEqual(medien.zustand(medien.laden(k)), "bereit")             # die andere Datei spielt
+
+    def test_ein_unterbrochener_lauf_versucht_es_noch_einmal(self):
+        k = hochladen(self.mp3)["inhalt"]
+        a1 = aufbereiter.Aufbereiter(log=lambda t: None, kennung="lauf1")
+        a1.schritt()
+        with mock.patch.object(aufbereiter, "datei_aufbereiten", side_effect=SystemExit("Strom weg")):
+            try:
+                a1.schritt()
+            except SystemExit:
+                pass
+        a2 = aufbereiter.Aufbereiter(log=lambda t: None, kennung="lauf2")
+        while a2.schritt():
+            pass
+        self.assertEqual(medien.zustand(medien.laden(k)), "bereit")
+
+    def test_wartet_waehrend_hochgeladen_wird_und_pausiert_bei_musik(self):
+        k = hochladen(self.mp3)["inhalt"]
+        laedt, musik, pausen = [True], [False], []
+        a = aufbereiter.Aufbereiter(log=lambda t: None, beschaeftigt=lambda: laedt[0], musik=lambda: musik[0],
+                                    schlaf=pausen.append)
+        self.assertEqual(a.schritt(), "warten")
+        self.assertEqual(a.wartet, "hochladen")
+        self.assertEqual(medien.fertige_hochladungen() != [], True)              # nichts übernommen
+        laedt[0], musik[0] = False, True
+        while a.schritt():
+            pass
+        self.assertEqual(medien.zustand(medien.laden(k)), "bereit")
+        self.assertEqual(pausen, [aufbereiter.MUSIK_PAUSE_S])                    # nach der Datei Pause für die Musik
+
     def test_kapitel_werden_titel(self):
         k = hochladen(self.m4b)["inhalt"]
         self.alles()

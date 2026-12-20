@@ -27,15 +27,15 @@ Werte = Weg in mm bis zur Berührung. Erwartet: vor = 0.2 (eine Schicht), zurüc
 
 - Das Cover liegt 1.6 mm hinter der Vorderseite (0,25-mm-Papier): Finger und andere Karten reiben nicht darüber.
 
-- Federweg der Nase beim Einschieben (Rahmen-Steg): 0.80 mm nach hinten.
+- Federweg der Nase beim Einschieben (Rahmen-Steg): 1.00 mm nach hinten.
 
 ## 3. Rastung
 
-- Nase greift 0.80 mm in den oberen Steg; ist die Platte ganz nach hinten gedrückt (0.35 mm), noch 0.45 mm.
+- Nase greift 1.00 mm in den oberen Steg; ist die Platte ganz nach hinten gedrückt (0.35 mm), noch 0.65 mm.
 - Nach hinten gedrückt und nach oben gezogen: blockiert = True (muss True sein).
 - Haltefläche 90° (senkrecht zur Zugrichtung): Ziehen drückt die Nase nicht weg. Blockiert bei 0,5 mm Zug: True.
-- Federbalken 56 × 5.6 × 2.2 mm, beidseitig fest: Kraft für 0.80 mm ≈ 7.8 N, Spannung ≈ 12 MPa (Dehnung ≈ 0.67 %). Annahme E = 1800 MPa (PETG), nicht gemessen.
-- Nase 7 mm breit, Fuß 2.1 mm lang: Fall der Karte auf die Unterkante (Platte 13 g, ca. 450 g Verzögerung ≈ 57 N, grob geschätzt) biegt den Nasenfuß mit ≈ 14 MPa – quer zu den Schichten (Haftung PETG grob 20–30 MPa, nicht gemessen).
+- Federbalken 56 × 5.6 × 2.2 mm, beidseitig fest: Kraft für 1.00 mm ≈ 9.8 N, Spannung ≈ 15 MPa (Dehnung ≈ 0.84 %). Annahme E = 1800 MPa (PETG), nicht gemessen.
+- Nase 7 mm breit, Fuß 2.1 mm lang: Fall der Karte auf die Unterkante (Platte 13 g, ca. 450 g Verzögerung ≈ 57 N, grob geschätzt) biegt den Nasenfuß mit ≈ 15 MPa – quer zu den Schichten (Haftung PETG grob 20–30 MPa, nicht gemessen).
 - Steg über dem Rastfenster 3.3 × 1.0 mm, Fenster 7.8 mm breit: bei 50 N Zug ≈ 27 MPa (beidseitig eingespannt gerechnet, ungünstig; PETG ca. 50 MPa).
 
 ## 4. Steckteil, Umriss, Einbau
@@ -65,5 +65,5 @@ Frei = Fläche einer Schicht, die nicht auf der Schicht darunter steht (um 0,2 m
 | Datei | Höhe | frei (Summe) | wo | schmal (Summe) |
 | --- | --- | --- | --- | --- |
 | 14_karte_rahmen_orange.stl | 4.00 | 71 mm² | 0.2: 13 mm²; 0.4: 13 mm²; 0.6: 12 mm²; 0.8: 3 mm²; 1.0: 30 mm²; 2.4: 0 mm² | 1.0 mm² |
-| 15_karte_schiebeplatte_orange.stl | 3.80 | 53 mm² | 0.4: 53 mm² | 0.9 mm² |
+| 15_karte_schiebeplatte_orange.stl | 4.00 | 53 mm² | 0.4: 53 mm² | 0.9 mm² |
 | 16_karte_nfc_deckel_orange.stl | 1.00 | 21 mm² | 0.4: 21 mm² | 0.1 mm² |

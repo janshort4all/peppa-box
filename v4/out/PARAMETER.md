@@ -93,7 +93,7 @@ Jeder Wert steht in `model.py` ganz oben. Ändert sich ein Wert, rechnet das Mod
 | `WAGO5` | 30 / 18,6 / 8,4 | WAGO 221-425 B, T, H |
 | `WAGO3` | 18,6 / 18,6 / 8,4 | WAGO 221-423 B, T, H |
 
-## Gestaltung festgelegt (162)
+## Gestaltung festgelegt (163)
 
 | Name | Wert (mm) | Bedeutung |
 | --- | --- | --- |
@@ -243,8 +243,9 @@ Jeder Wert steht in `model.py` ganz oben. Ändert sich ein Wert, rechnet das Mod
 | `KS_SCHLITZ` | 0,8 | Schlitz zwischen Mulde und Federbalken (2 Linienbreiten) |
 | `KS_BALKEN_X` | 7 / 63 | Federbalken frei von x0 bis x1 (beidseitig fest) |
 | `KS_NASE_B` | 7 | Rastnase breit |
-| `KS_NASE_UEB` | 0,8 | Nase greift so tief in den oberen Steg (Steg 1,0; Nase 0,2 unter der Vorderseite, Oberkante 3,8 im Schichtraster) |
+| `KS_NASE_UEB` | 1 | Nase greift so tief in den oberen Steg (Steg 1,0; Nase bündig mit der Vorderseite, Oberkante 4,0 im Schichtraster). 20.12.: 0,8 hielt nur knapp (Jan) |
 | `KS_NASE_AB` | 0,05 | Rampe der Nase beginnt so weit über der Unterkante des Federbalkens (saubere Kanten im STL) |
+| `KS_NASE_STEIL` | 0,2 | Nase unten (z 2,2–3,0, berührt den Steg nie) steil: erreicht z 3,0 schon 0,2 über dem Fuß; nur darüber 45°-Rampe. Sonst bliebe oben bei bündiger Nase nur ein 0,25-mm-Grat |
 | `KS_NASE_LUFT` | 0,2 | Luft Nase ↔ Haltekante in Endlage (Platte hat 0,2 mm Längsspiel) |
 | `KS_FENSTER_LUFT` | 0,25 | Rastfenster unten größer als die Nase |
 | `KS_FENSTER_LUFT_X` | 0,4 | Rastfenster seitlich größer als die Nase (mehr als das seitliche Spiel, damit die Nase immer einrastet) |

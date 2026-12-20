@@ -40,9 +40,10 @@ SCHLITZ = par("KS_SCHLITZ", 0.8, "festgelegt", "Schlitz zwischen Mulde und Feder
 BALKEN_X = par("KS_BALKEN_X", (7.0, 63.0), "festgelegt", "Federbalken frei von x0 bis x1 (beidseitig fest)")
 BALKEN_T = par("KS_BALKEN_T", 2.2, "berechnet", "Federbalken dick (von hinten); 0,9 mm Federweg ≈ 9 N, Dehnung ≈ 0,8 % (E 1800 MPa angenommen); Nase dadurch kurz und kräftig")
 NASE_B = par("KS_NASE_B", 7.0, "festgelegt", "Rastnase breit")
-NASE_UEB = par("KS_NASE_UEB", 0.8, "festgelegt", "Nase greift so tief in den oberen Steg (Steg 1,0; Nase 0,2 unter der Vorderseite, Oberkante 3,8 im Schichtraster)")
+NASE_UEB = par("KS_NASE_UEB", 1.0, "festgelegt", "Nase greift so tief in den oberen Steg (Steg 1,0; Nase bündig mit der Vorderseite, Oberkante 4,0 im Schichtraster). 20.12.: 0,8 hielt nur knapp (Jan)")
 STEG_OBEN = par("KS_STEG_OBEN", 3.3, "berechnet", "Steg über dem Rastfenster (trägt die Haltekraft)")
 NASE_AB = par("KS_NASE_AB", 0.05, "festgelegt", "Rampe der Nase beginnt so weit über der Unterkante des Federbalkens (saubere Kanten im STL)")
+NASE_STEIL = par("KS_NASE_STEIL", 0.2, "festgelegt", "Nase unten (z 2,2–3,0, berührt den Steg nie) steil: erreicht z 3,0 schon 0,2 über dem Fuß; nur darüber 45°-Rampe. Sonst bliebe oben bei bündiger Nase nur ein 0,25-mm-Grat")
 NASE_LUFT = par("KS_NASE_LUFT", 0.2, "festgelegt", "Luft Nase ↔ Haltekante in Endlage (Platte hat 0,2 mm Längsspiel)")
 FENSTER_LUFT = par("KS_FENSTER_LUFT", 0.25, "festgelegt", "Rastfenster unten größer als die Nase")
 FENSTER_LUFT_X = par("KS_FENSTER_LUFT_X", 0.4, "festgelegt", "Rastfenster seitlich größer als die Nase (mehr als das seitliche Spiel, damit die Nase immer einrastet)")
@@ -63,11 +64,11 @@ FY0 = PY0 + T_SPIEL + UEBER           # Fenster unten
 FY1 = FY0 + (FX1 - FX0)               # Fenster oben (quadratisch)
 SY0 = PY1 + RAND                      # Schlitz unten
 BY0 = SY0 + SCHLITZ                   # Federbalken unten
-NZ_TOP = Z_LIP + NASE_UEB             # Oberkante Nase (3,9)
+NZ_TOP = Z_LIP + NASE_UEB             # Oberkante Nase (4,0 = bündig mit der Vorderseite)
 NY_H = H - STEG_OBEN - NASE_LUFT      # Haltefläche der Nase (Endlage)
 LOCH_Y1 = H - STEG_OBEN
 NY0 = BY0 + NASE_AB                   # Fuß der Rampe auf dem Federbalken
-LOCH_Y0 = NY0 + (Z_LIP - BALKEN_T) - FENSTER_LUFT     # Nase erreicht z 3,0 bei NY0 + (3,0 - BALKEN_T) (45°-Rampe)
+LOCH_Y0 = NY0 + NASE_STEIL - FENSTER_LUFT     # Nase erreicht z 3,0 bei NY0 + NASE_STEIL (darüber 45°-Rampe)
 LOCH_X = (W / 2 - NASE_B / 2 - FENSTER_LUFT_X, W / 2 + NASE_B / 2 + FENSTER_LUFT_X)
 
 # --- NFC-Deckel: Schiebedeckel im Steckteil, von der Schiebeplatte verriegelt (Stand 20.12.2026) -------------------
@@ -210,9 +211,9 @@ def schiebeplatte(sp=None):
 
 
 def nase():
-    """Rastnase: 45°-Rampe nach unten (Einschieben), Haltefläche oben senkrecht (90°)."""
+    """Rastnase: unten steil, ab z 3,0 45°-Rampe (Einschieben), Haltefläche oben senkrecht (90°), oben 0,85 mm flach."""
     return keil_x(NASE_X[0], NASE_X[1], [(NY0 - 0.01, BALKEN_T - 0.01), (NY_H, BALKEN_T - 0.01), (NY_H, NZ_TOP),
-                                         (NY0 + (NZ_TOP - BALKEN_T), NZ_TOP)])
+                                         (NY0 + NASE_STEIL + (NZ_TOP - Z_LIP), NZ_TOP), (NY0 + NASE_STEIL, Z_LIP)])
 
 
 def papier(t, dx=0.0, dy=0.0, a=None, sp=None):

@@ -32,7 +32,8 @@ Diese Datei fasst alle Entscheidungen bis hierher zusammen. Sie gehört in das P
 | Druck | **Korpus 04./05.11. gedruckt – perfekt, abgenommen.** Deckel 05.11. (Symbole vertieft) nicht abgenommen; Symbole bleiben vertieft (ertastbar), Variante B (gerichtete Brücken) mit C12 bestätigt; als Nächstes ganzer Deckel, G-Code vorher prüfen (Nachtrag 05.11. (5)) |
 | Verdrahtung | **Komplett verdrahtet, exakt nach Verdrahtungsplan 08.11.** (Jan, 08.11. abends) |
 | Software | **09.11. (6): Stabilität** – Kopfhörer wechseln ohne Raspotify-Neustart (Tonausgabe `ausgabe.py`), Phantom-Berührungen gefiltert, Selbstreparatur mit wachsendem Abstand, Protokoll übersteht Neustarts, Diagnose auf der Eltern-Seite. **Am Pi: Update über die Seite, dann einmal `dienst_einrichten.sh` + Neustart** (Nachtrag 09.11. (6)) |
-| Gummiecken | **09.11.:** vier einzelne Gummiecken aus orangem TPU, **verschraubt** über die Eckschrauben des Bodens (3,0 × 16 durch PETG-Hülse), Form **C** (20/8 mm), ohne Änderung am Gehäuse (Nachträge 09.11.). Im Modell, geprüft. TPU gekauft (TINMORRY 95A Orange, 09.11.). Als Nächstes: Schrauben 3,0 × 16 kaufen, C16 + Hülsen drucken |
+| Gummiecken | **Nicht montiert (Jan 20.12.):** Der Boden der Box ist wie ursprünglich, ohne Füße. **09.11.:** vier einzelne Gummiecken aus orangem TPU, **verschraubt** über die Eckschrauben des Bodens (3,0 × 16 durch PETG-Hülse), Form **C** (20/8 mm), ohne Änderung am Gehäuse (Nachträge 09.11.). Im Modell, geprüft. TPU gekauft (TINMORRY 95A Orange, 09.11.). Als Nächstes: Schrauben 3,0 × 16 kaufen, C16 + Hülsen drucken |
+| Halterung Auto | **20.12.: Druckdatei fertig** `v4/out/17_halterung_auto_PETG.stl` + Modifier `17f`, Anleitung `v4/out/HALTERUNG_AUTO.md`. Vor dem Druck: Box-Höhe hinten messen. Gurt Stabilit PP 25 mm blau + Klemmschloss 60 kg (Nachtrag 20.12.2026 (7)) |
 
 ## Hardware (endgültig)
 
@@ -110,6 +111,9 @@ In einem neuen Chat die Zip anhängen und sagen: „Entpacke nach /home/claude/m
 | `v4/usbc_schnitt.py` | Schnitte durch den Halter der USB-C-Platine, Ansicht der Öffnung (`out/usbc_schnitt.png`) |
 | `v4/modifier.py` | Modifier-Körper „ohne Fuzzy Skin“ |
 | `v4/ecken_bild.py` | Bilder Gummiecken: Ansicht, Schnitt durch Fuge und Wulst, Formvarianten (`out/gummiecken_*.png`) |
+| `v4/halterung.py` | Halterung fürs Auto (Rückenschale), Parameter `HP` mit Status, Export STL + Fuzzy-Modifier |
+| `v4/halterung_check.py` | Prüfungen Halterung: Kollision, Einschiebeweg, Halt, Überhänge, Festigkeit → `out/PRUEFBERICHT_HALTERUNG.md` |
+| `v4/halterung_bild.py` | Bild `out/halterung_ansicht.png` |
 | `v4/gitter/` | Logo-Vorlage (`peppa_box_logo.png`), Vektorisierung (`logo.py`), Bild zum Gitter (`render_gitter.py` → `out/gitter_ansicht.png`) |
 | `plan/gen_plan5.py` | erzeugt `verdrahtungsplan.html` (nach Baugruppen, Aufdrucke des Aufsatzes) |
 | `plan/einkaufsliste.html` | Einkaufsliste (Daten stehen im Skriptteil) |
@@ -1345,3 +1349,23 @@ Recherche in den offenen Issues und im CHANGELOG von librespot (Stand 17.11.2026
 - **Behoben beim Testen:** neue Hilfsfunktion hieß zuerst `_kennung` und überdeckte die gleichnamige der eigenen Dateien (`test_web_medien` schlug fehl) → `_wlan_kennung`.
 - **Tests:** `test_wlan_verwalten.py` (13, mit nachgebautem nmcli/systemd-run: Liste ohne Passwort, Datei wie Shell-Skript, Ersetzen, offen + Sonderzeichen, falsche Eingaben, Heim-/Aktiv-Schutz, Kennungsprüfung, Suche, Wechsel ok/zurück, Dateiname gleich `tr`), `test_web` +2 (Ablauf über die Seite, Passwort nie im Protokoll; Hinweis ohne Einrichtung), `test_browser` +1 (Suchen, Antippen, Speichern, Wechsel-Hinweis, Löschen) und Seite in der Liste aller Seiten. Gesamt 776 grün.
 - **Am Pi (vor dem Urlaub, zu Hause):** Update über die App, dann **einmal per SSH `sh ~/peppa-box/software/dienst_einrichten.sh`** (installiert den Helfer und die sudo-Freigabe; ohne das meldet die Seite genau das). Danach Probe: Einstellungen → WLAN → Hotspot „Verbinden“ → Box wechselt in den Hotspot; dort Heim-WLAN „Verbinden“ → zurück.
+
+## Nachtrag 20.12.2026 (7) – Halterung fürs Auto (Rückenschale)
+
+- **Wunsch Jan:** Halterung, mit der die Box im Fond an der Lehne des Vordersitzes hängt (Peugeot 508 SW II, Mercedes GLC 400 elektrisch). Bedingungen: **nichts an die Box schrauben**, alles aus **einfarbigem PETG**, kein Orange, keine Probedrucke, hochwertige Gestaltung passend zur Box. Gurtband: **Stabilit Gurtband 25 mm PP blau** (vorhanden).
+- **Richtigstellung:** Die Gummiecken sind **nie montiert** worden, der Boden ist ohne Füße (Jan 20.12.).
+- **Verworfen unterwegs** (Gründe für später): Klemme an den Kopfstützenstangen mit Alu-Ausleger (Jan: kein Alu). Gurt um die Rückenlehne (Seitenairbags in der Lehne). Ausleger mit Öse hinten oben (Box kippt nach vorn, Schwerpunkt vor der Öse). Dreieck-Ausleger (stabil, gestalterisch schlecht). Orange TPU-Lippe als Halt (gibt unter Dauerlast nach, hält beim Aufprall nicht). Platte unter der Box über die Eckschrauben (Jan: nichts anschrauben). Rastnase unter der 0,8-mm-Stufe vorn (zu toleranzempfindlich ohne Probedruck). Dünner Steg für den Gurt (bricht beim Aufprall, 39 MPa). Zunge als Druckstab (knickt bei Hitze, gibt die Box frei).
+- **Lösung (`v4/halterung.py`):** Rückenschale in einem Teil. Box nur über die Form gefangen:
+  - Boden 5 mm; Rückwand und Eckumgriffe ab y 116 in voller Höhe; Seitenränder 8 mm.
+  - Lippe über der hinteren Oberkante: 0,6 mm Luft, 2,5 mm Auflage auf dem Wandrand.
+  - Vorne eine Federzunge 40 × 70 × 3,5 mit Nase 6 mm hoch. Die Kraft nach vorn nimmt ein **Querriegel** auf Bodenhöhe vor der Nase (0,5 mm Luft); die Zunge federt nur (Dehnung 0,67 %, Daumenkraft ca. 16 N).
+  - Gurt als **zweisträngige Schlaufe** durch einen Kanal 28 × 4 in einem massiven Band hinten oben (12 × 20 mm Brücke), um die Kopfstütze, Klemmschloss dahinter. Keine Löcher im Gurt, keine Schrauben.
+  - Abstandsleiste unten gleich tief wie das Band (14 mm): Die Schale liegt parallel zur Lehne.
+  - Zwei Fenster hinten für USB-C und Lüftung; Andrückrippen 0,5 gegen Klappern; Platte vorne über die ganze Breite mit den Radien der Schale; Fuzzy Skin nur außen über den Modifier `17f`.
+- **Druck:** Einbaulage, Boden auf der Platte, ohne Stützen. Volumen 254 cm³. Vollständige Einstellungen in `v4/out/HALTERUNG_AUTO.md`: 8 Wände, 8/8 Schichten, 50 % Gyroid, Fuzzy wie Korpus.
+- **Prüfung (`v4/halterung_check.py` → `out/PRUEFBERICHT_HALTERUNG.md`, bestanden):**
+  - Netz dicht; keine Kollision mit Korpus, Boden, Deckel, Gitter, Knopf, Ein-Taste und Karte.
+  - Einschiebeweg von vorn frei (Schritt 2 mm).
+  - Überhänge nur an der Lippe (3,3 mm), an den Fensterbrücken (10 mm) und an Rippenenden.
+  - Festigkeit bei 1,5 kg, 60 °C und Kerbfaktor 2: kleinste Sicherheit 1,6 (Querriegel) und 2,0 (Zunge), jeweils beim Aufprall von hinten mit 10 g. Gurt 4,5-fach, Klemmschloss ([BAUHAUS 10197906](https://www.bauhaus.info/karabinerhaken/stabilit-klemmschloss/p/10197906), 60 kg) 3,4-fach.
+- **Offen:** Box wiegen; Box-Höhe hinten links/rechts messen (`SP_OBEN` 0,6 gilt für 139,6–140,4); Riemen links montiert? (Eckumgriff 12 mm dahinter, `Y_WRAP`); Lehnenneigung beider Autos (optionaler Keil); Länge der Gurtschlaufe je Auto (Umfang Kopfstütze messen).

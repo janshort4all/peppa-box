@@ -25,7 +25,7 @@ def zeichne(ax, polys, farbe, label=None):
 
 def main():
     R, P, Pa = K.karte_rahmen(), K.schiebeplatte(), K.papier(0.25)
-    fig, axs = plt.subplots(1, 2, figsize=(13, 5.2))
+    fig, axs = plt.subplots(1, 3, figsize=(19, 5.2))
     ax = axs[0]
     for m, f, l in ((R, OR, "Karte (Rahmen)"), (P, BE, "Schiebeplatte"), (Pa, PA, "Cover 0,25 mm")):
         zeichne(ax, schnitt_y(m, 75), f, l)
@@ -46,6 +46,15 @@ def main():
                       ("Federbalken", 108.6, 1.0), ("Schlitz", K.SY0 - 0.3, -0.45), ("Mulde + Cover", 101.0, 1.6)):
         ax.text(x, y, txt, fontsize=8)
     ax.set_xlabel("y in mm"); ax.set_ylabel("z in mm")
+    ax = axs[2]
+    for m, f, l in ((R, OR, "Karte"), (K.nfc_deckel(), BE, "NFC-Deckel"), (K.nfc_aufkleber(), "#5A6E8C", "NFC-Aufkleber 0,4")):
+        zeichne(ax, schnitt_y(m, K.NFC_Y), f, l)
+    ax.set_xlim(17, 37); ax.set_ylim(-0.6, 4.6); ax.set_aspect("equal")
+    ax.set_title(f"Schnitt quer durch den NFC-Deckel (y {K.NFC_Y}), Rückseite unten")
+    for txt, x, y in (("45°-Kante hält den Deckel", 17.3, -0.45), ("Vorderseite", 26.0, 3.55)):
+        ax.text(x, y, txt, fontsize=8)
+    ax.legend(loc="center right", fontsize=8)
+    ax.set_xlabel("x in mm"); ax.set_ylabel("z in mm")
     fig.tight_layout()
     fig.savefig("out/karte_schiebe_schnitte.png", dpi=150)
 

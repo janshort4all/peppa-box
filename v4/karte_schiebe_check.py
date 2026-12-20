@@ -135,7 +135,8 @@ def main():
         d1, d2 = ((alt ^ cut) - (R ^ cut)).volume(), ((R ^ cut) - (alt ^ cut)).volume()
         log(f"- y < {yb}: alte Karte minus neue {d1:.2f} mm³, neue minus alte {d2:.2f} mm³.")
     fase = (K.vorderfase(K.umriss(), M.CARD_T, K.FASE_A) ^ alt ^ M.box(-1, -1, -1, 71, 42.5, 5)).volume()
-    log(f"  (Davon Fase {K.FASE_A} mm vorne an den Seitenkanten: {fase:.2f} mm³ – nimmt nur weg, die Karte wird nirgends größer.)")
+    log(f"  (Unterschied = Fase {K.FASE_A} mm vorne an den Seitenkanten ({fase:.2f} mm³) und der neue NFC-Schacht hinten; beides nimmt nur weg, "
+        "die Karte wird nirgends größer.)")
     ganz = R + P
     raus = (ganz - K.slab(K.umriss(), 0, M.CARD_T)).volume()
     log(f"- Karte + Platte ragen über den alten Umriss (70 × 112 × 4, Ecken unten R 5, oben R 1,5) hinaus: {raus:.4f} mm³.")
@@ -145,8 +146,27 @@ def main():
         f"(alte Karte {(M.karte_world() ^ kf).volume():.4f} mm³).")
     lid_o, lid_b = M.deckel()
     log(f"- Gesteckt im Deckelschlitz: {abs((welt ^ (lid_o + lid_b)).volume()):.4f} mm³.")
-    log(f"- Rille, Einführfase, NFC-Tasche: aus model.py übernommen (RAST_ALPHA {M.RAST_ALPHA}°).")
+    log(f"- Rille und Einführfase aus model.py übernommen (RAST_ALPHA {M.RAST_ALPHA}°); NFC: Schacht mit Schiebedeckel (Abschnitt 6).")
     log(f"- Gewicht (voll gerechnet, PETG 1,27 g/cm³): Karte {R.volume() / 1000 * 1.27:.0f} g, Platte {P.volume() / 1000 * 1.27:.0f} g.")
+
+    log("\n## 6. NFC-Deckel (Schiebedeckel im Steckteil)\n")
+    D, A = K.nfc_deckel(), K.nfc_aufkleber()
+    Ro = R - K.nfc_noppe()
+    log(f"- Endlage: Deckel ∩ Karte {abs((R ^ D).volume()):.4f} mm³, Deckel ∩ Schiebeplatte {abs((D ^ P).volume()):.4f} mm³, "
+        f"Aufkleber ∩ Karte {abs((A ^ R).volume()):.4f}, Aufkleber ∩ Deckel {abs((A ^ D).volume()):.4f} mm³ (alle 0).")
+    weg = max((Ro ^ D.translate([0, dy, 0])).volume() for dy in np.arange(0, 42, 0.25))
+    log(f"- Einschieben durch den Plattenkanal (0–42 mm, ohne Rastnoppe gerechnet): größte Überschneidung {weg:.4f} mm³ (muss 0 sein).")
+    starr = kontakt(Ro, D, (0, 0, -1), 0.5)
+    hub = max(frei(K.nfc_noppe(), D.translate([0, dy, 0]), (0, 0, -1)) for dy in np.arange(0.3, 8, 0.1))
+    log(f"- Rastung: Über die Noppe muss sich der Deckel {hub:.2f} mm heben; {starr:.2f} mm gibt das Spiel her, {hub - starr:.2f} mm biegt er sich "
+        f"(1-mm-Deckel, 28 mm breit, an den Kanten geführt → leichter Klick). Ohne Hub blockiert er nach {kontakt(R, D, (0, 1, 0)):.2f} mm.")
+    zmin = D.translate([0, 0, -starr]).bounding_box()[2]
+    log(f"- Nach außen gedrückt steht der Deckel bei z {zmin:.2f} mm (0 = Rückseite, negativ hieße vorstehend); normal liegt er {K.SCH_T - K.DK_T:.1f} mm tiefer. "
+        "Nach hinten herausfallen kann er nicht (45°-Kanten greifen je 0,8 mm unter die Schachtflanken).")
+    log(f"- Mit eingesteckter Schiebeplatte: Deckel kann {kontakt(P, D, (0, 1, 0)):.2f} mm nach oben, dann steht er an der Plattenunterkante – "
+        "das ist weniger, als er zum Verlassen der Rastmulde bräuchte; heraus kommt er nur, wenn die Platte draußen ist.")
+    log(f"- Aufkleber liegt {K.SCH_T + K.BETT_T - M.NFC_T:.1f}–{K.SCH_T + K.BETT_T:.1f} mm hinter der Rückseite (bisher 0,4–0,8): 1,0 mm weiter vom Leser. "
+        "Leser schaffte 3 cm durch Plexiglas (Steckbrief) → unkritisch, Lesetest an der ersten Karte.")
 
     log("\n## 5. Druckbarkeit (fertige STL in Druckausrichtung, Schichten 0,2 mm wie ein Slicer)\n")
     log("Frei = Fläche einer Schicht, die nicht auf der Schicht darunter steht (um 0,2 mm = 45° erweitert): Brücke oder Überhang. "
@@ -154,7 +174,7 @@ def main():
     log("| Datei | Höhe | frei (Summe) | wo | schmal (Summe) |")
     log("| --- | --- | --- | --- | --- |")
     import trimesh
-    for f in sorted(glob.glob("out/1[45]_karte_*.stl")):
+    for f in sorted(glob.glob("out/1[456]_karte_*.stl")):
         t = trimesh.load(f)
         m = Manifold(Mesh(vert_properties=np.asarray(t.vertices, dtype=np.float32), tri_verts=np.asarray(t.faces, dtype=np.uint32)))
         top = m.bounding_box()[5]

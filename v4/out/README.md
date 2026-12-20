@@ -58,6 +58,7 @@ Anschlusskante mit USB-C und Schalter nach hinten. Das Bild `boden_plan.png` zei
 | 10_karte_orange.stl | Orange | **ersetzt durch 14 + 15 (19.12.)** – Rückseite unten (NFC-Tasche an der Platte), Einschubtasche oben; Cover auf Papier von oben einschieben. Rille vorne unten + Einführfase für die Rastung (seit 07.11.; ältere Karten ohne Rille neu drucken) |
 | 14_karte_rahmen_orange.stl | Orange | **seit 19.12. statt `10`:** Karte mit Fenster für die Schiebeplatte. **Vorderseite unten** (Lippen und oberer Steg liegen auf der texturierten PEI, keine Brücken); Steckteil wie bisher (Rille, Einführfase, NFC-Tasche) |
 | 15_karte_schiebeplatte_orange.stl | Orange | Rückseite unten, Mulde oben; trägt das Cover, rastet in `14` ein. Mit `14` auf einer Platte |
+| 16_karte_nfc_deckel_orange.stl | Orange | Außenseite unten; verschließt den NFC-Aufkleber hinten im Steckteil, wird von der Schiebeplatte verriegelt. Mit `14` und `15` auf einer Platte |
 
 Die Dateien liegen bereits in Druckausrichtung, auch der Deckel: `02a` und `02b` liegen seit 05.11. **kopfüber**
 (Oberseite auf der Platte, hinten bleibt hinten). Das Tastenloch ist offen (keine Mulde, keine Opferschicht mehr).
@@ -457,6 +458,8 @@ auseinanderfedern. Schnitte: `karte_schiebe_schnitte.png`; Prüfung: `PRUEFBERIC
 (Modell `karte_schiebe.py`, Prüfung `karte_schiebe_check.py`, Bild `karte_schiebe_bild.py`). Umriss, Dicke und Steckteil wie die alte
 Karte, passt also ins Kartenfach und in die Kartenbox.
 
+**NFC-Aufkleber und Deckel (`16`):** Der Aufkleber klebt hinten im Steckteil in einem runden Bett unter einem flachen Schacht. Bei herausgenommener Schiebeplatte den Deckel (Rillen nach außen) in den offenen Plattenkanal legen und nach unten in den Schacht schieben, bis er leicht einrastet. Seine Kanten sind 45° angeschrägt und greifen je 0,8 mm unter die Schachtflanken, nach hinten fällt er nicht heraus. Steckt die Schiebeplatte, steht ihre Unterkante 0,1 mm über dem Deckel: Er kann nicht mehr heraus, solange die Platte drin ist. Kein Kleber, kein Haken. Der Deckel liegt 0–0,2 mm unter der Rückseite, steht also nie vor. Herausnehmen: Platte heraus, Deckel mit dem Daumen an den Rillen hochschieben.
+
 **Cover:** 60 × 60 mm ausschneiden; von Hand geschnitten darf es 59 bis 61 mm groß werden (dann noch mindestens 1 mm unter der
 Lippe, das Fenster bleibt ganz bedeckt). Papier bis 0,6 mm dick. Laminiert liegt es am flachsten.
 Zwei Cover passen auf einen 10 × 15-Abzug.
@@ -466,7 +469,7 @@ Zwei Cover passen auf einen 10 × 15-Abzug.
 **Öffnen:** Büroklammer oder SIM-Nadel vorne oben ins Rastfenster stecken und die Nase eindrücken (ca. 8 N, gerechnet). Gleichzeitig die Platte
 mit dem Daumen an den Rillen hinten 2–3 mm nach oben schieben, dann die Büroklammer heraus und die Platte herausziehen.
 
-**Druck:** Karte und Platte auf einer Platte aus derselben Rolle, **ohne Probedruck** (Wunsch Jan 19.12.): Das Spiel ist dafür
+**Druck:** Karte, Platte und NFC-Deckel auf einer Platte aus derselben Rolle, **ohne Probedruck** (Wunsch Jan 19.12.): Das Spiel ist dafür
 großzügig gewählt (seitlich 0,3 mm, am Dach 0,25 mm, vorne eine Schicht = 0,2 mm; Druckteile weichen erfahrungsgemäß um ca. ±0,1 mm ab),
 das Rastfenster ist seitlich 0,4 mm größer als die Nase, damit sie in jeder Lage einrastet. Ausgangspunkt: Drucker „Elegoo Centauri Carbon 2 0.4 nozzle“, Prozess „0.20mm Standard @Elegoo CC2 0.4 nozzle“,
 Druckbetttyp „Texturierte PEI-Platte“, Filament: das **System**profil der Rolle (bei Jan „Elegoo Rapid PETG …“). In Klammern:

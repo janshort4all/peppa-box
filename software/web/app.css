@@ -294,3 +294,7 @@ ul.neu { margin: 8px 0 0; padding-left: 20px; }
 #hochband.fehler { background: var(--rot); }
 @media (min-width: 900px) { #hochband { bottom: 20px; } }
 .zeilenlink .mt .marke { align-self: flex-start; }
+/* Auswahl mit Radioknopf (Einstellungen → Etiketten: Format) */
+label.wahl { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; cursor: pointer; }
+label.wahl + label.wahl { border-top: 1px solid var(--rand); }
+label.wahl input { margin-top: 3px; width: 20px; height: 20px; accent-color: var(--orange, #e8792b); flex: none; }

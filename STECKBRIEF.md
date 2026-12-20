@@ -1285,3 +1285,12 @@ Recherche in den offenen Issues und im CHANGELOG von librespot (Stand 17.11.2026
 - **Frage Jan (19:02):** Ganze Ordner hochladen, weil Hörbücher aus vielen Einzeldateien bestehen (Beispiel: Ordner „Music“ mit „Pettersson und Findus - Morgen, Findus, wird's was geben - Teil 1 … 36.mp3“).
 - **War schon da:** Knopf „Ganzen Ordner wählen“ und Ziehen am PC, Mehrfachauswahl am Handy, bis 500 Dateien je Auswahl, natürliche Sortierung (Teil 2 vor Teil 10), Titelnummer aus den Angaben hat Vorrang.
 - **Verbessert:** Name des Inhalts: Album aus den Angaben > derselbe Titel in allen Dateien (bei Hörbuch-Downloads häufig) > gemeinsamer Anfang der Dateinamen (ohne „Teil/Folge/Kapitel n“) > Ordnername, aber nicht allgemeine Namen wie „Music“, „Download“, „Neuer Ordner“. Titelliste: tragen mehrere Dateien denselben Titel, steht statt 36 gleicher Zeilen der Rest des Dateinamens („Teil 1“, „Teil 2“ …). Tests `test_medien` (+2). Gesamt 730 Tests grün. Außerdem Testisolation in `test_web_medien` (Aufbereiter wurde dauerhaft abgeschaltet).
+
+## Nachtrag 20.12.2026 – Cover-Druck für die Karte mit Schiebeplatte (Software)
+
+- **Anlass (Jan):** Die Eltern-App erzeugte noch 40-mm-Freiform-Sticker; die neue Karte braucht Cover zum Ausschneiden.
+- **Neu:** Etiketten-Format `einschub` (Standard, gilt auch für vorhandene Einstellungsdateien ohne Format): Cover 60 × 60 mm, Bild 57 mm mit Auslauf bis zur Schnittkante (Fenster 55 → 1 mm Reserve je Seite beim Verrutschen), zwei Cover auf einem normalen **10 × 15-Abzug** (101,6 × 152,4 mm, 300 dpi, hochkant) mit grauer Schnittlinie, Schnittmarken und 50-mm-Messlinie. Einzelnes Etikett: Vorschau = Cover, „Etikett laden“ = 10 × 15-Abzug mit einem Cover. Testbogen im selben Format.
+- **Altes Format** `sticker` bleibt wählbar (Einstellungen → Etiketten → Format), Layout-Regler nur dort sichtbar.
+- **Geändert:** `etikett.py`, `einstellungen.py` (Feld `format`, geprüft), `peppa_web.py` (Download druckfertig, `format` und 60 mm an die Seite), `web/karten.js` (Druckanleitung je Format), `web/einstellungen.js` (Formatwahl), `web/hilfe.js`, `web/app.css`; Tests angepasst und ergänzt (`test_karten.py`: Format, Größen, Schnittlinie genau 60 mm, Auslauf; `test_web.py`, `test_browser.py`). Alle 738 Tests grün.
+- **Sparhinweis:** 10 × 15-Sofortdruck bei dm 0,27 € (Stand 19.12.) für zwei Cover, statt 2,95 € je Freiform-Stickerbogen.
+- **Offen:** Am ersten echten Abzug die Messlinie nachmessen (50 mm); weicht sie ab, druckt der Automat mit Zoom/Rand – dann Druckoption ohne Ausschnitt wählen.

@@ -537,7 +537,8 @@ def karten_liste():
         k.update(_box_info(k["uri"], inhalte))
     offen = _offene_etiketten()
     return {"ok": True, "karten": liste,
-            "etikett": {"verfuegbar": etikett.verfuegbar(), "groesse_mm": _etikett_einst()["groesse_mm"],
+            "etikett": {"verfuegbar": etikett.verfuegbar(), "format": _etikett_einst().get("format", "sticker"),
+                        "groesse_mm": etikett.EIN_COVER_MM if etikett.einschub(_etikett_einst()) else _etikett_einst()["groesse_mm"],
                         "spalten": spalten, "zeilen": zeilen, "plaetze": plaetze,
                         "offen": len(offen), "naechster_bogen": [k["uid"] for k in offen[:plaetze]],
                         "offene": [k["uid"] for k in offen], "vorrat": len(vorrat)}}
@@ -740,6 +741,8 @@ def etikett_antwort(name, abfrage):
     uri = karten.uri_aus_schluessel(name)
     titel = _titel_zu_uri(uri)
     bild = etikett.etikett(karten.cover_bytes(uri), titel, einst)
+    if (abfrage.get("laden") or [""])[0] == "1":            # Herunterladen: druckfertig (Einschieb-Format: 10 × 15-Abzug)
+        bild = etikett.einzel(bild, einst)
     return etikett.png_bytes(bild), f"etikett-{_dateiname(titel)}.png"
 
 

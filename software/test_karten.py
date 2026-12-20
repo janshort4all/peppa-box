@@ -331,7 +331,8 @@ class Auftrag(Basis):
 
 
 class EtikettBild(unittest.TestCase):
-    E = einstellungen.STANDARD["etikett"]
+    """Altes Format: Freiform-Sticker."""
+    E = dict(einstellungen.STANDARD["etikett"], format="sticker")
 
     def test_groesse_40_mm_bei_300_dpi(self):
         b = etikett.etikett(png(640, 400), "Peppa", self.E)
@@ -387,9 +388,66 @@ class EtikettBild(unittest.TestCase):
         self.assertEqual(etikett.etikett(None, "x", dict(self.E, groesse_mm=30)).size, (354, 354))
 
 
+class CoverEinschub(unittest.TestCase):
+    """Neues Format (Karte mit Schiebeplatte): Cover 60 × 60 mm, zwei pro 10 × 15-Abzug."""
+    E = einstellungen.STANDARD["etikett"]
+
+    def test_standard_ist_einschub(self):
+        self.assertEqual(self.E["format"], "einschub")
+
+    def test_cover_60_mm_bild_57_mm_mit_auslauf(self):
+        b = etikett.etikett(png(farbe=(200, 30, 30)), "x", self.E)
+        self.assertEqual(b.size, (709, 709))                              # 60 mm bei 300 dpi
+        self.assertEqual(b.getpixel((354, 354))[:3], (200, 30, 30))
+        self.assertEqual(b.getpixel((2, 2))[:3], (200, 30, 30))          # Auslauf bis zur Schnittkante, keine weiße Ecke
+        self.assertEqual(b.getpixel((2, 2))[3], 255)
+
+    def test_ohne_cover_namensschild(self):
+        b = etikett.etikett(None, "Lieder", self.E)
+        self.assertEqual(b.getpixel((20, 354))[:3], (232, 121, 43))
+
+    def test_abzug_10_x_15_zwei_cover(self):
+        self.assertEqual(etikett.plaetze(self.E), (1, 2))
+        c = etikett.etikett(png(farbe=(10, 120, 200)), "x", self.E)
+        b = etikett.bogen([c, c], self.E)
+        self.assertEqual(b.size, (1200, 1800))                            # 101,6 × 152,4 mm bei 300 dpi
+        mitte_x = 600
+        for y_mm in (5, 73):                                              # beide Cover an ihrem Platz
+            y = etikett.mm_px(y_mm + 30)
+            self.assertEqual(b.getpixel((mitte_x, y))[:3], (10, 120, 200))
+        with self.assertRaises(ValueError):
+            etikett.bogen([c, c, c], self.E)
+        p = Image.open(io.BytesIO(etikett.png_bytes(b)))
+        self.assertEqual(round(p.info["dpi"][0]), 300)
+
+    def test_schnittlinie_genau_60_mm(self):
+        c = etikett.etikett(png(farbe=(250, 250, 250)), "x", self.E)
+        b = etikett.bogen([c], self.E).convert("RGB")
+        y = etikett.mm_px(35)
+        grau = [x for x in range(b.width) if b.getpixel((x, y)) == etikett.LINIE]
+        self.assertAlmostEqual((grau[-1] - grau[0] + 1) / 300 * 25.4, 60.0, delta=0.15)
+
+    def test_einzeln_herunterladen_ist_abzug(self):
+        c = etikett.etikett(None, "x", self.E)
+        self.assertEqual(etikett.einzel(c, self.E).size, (1200, 1800))
+        self.assertEqual(etikett.einzel(c, dict(self.E, format="sticker")).size, c.size)
+
+    def test_testbogen(self):
+        self.assertEqual(etikett.testbogen(self.E).size, (1200, 1800))
+
+
 class EinstellungenEtikett(unittest.TestCase):
-    def test_standard_ist_40_mm(self):
+    def test_standard_ist_einschub_sticker_40_mm(self):
+        self.assertEqual(einstellungen.STANDARD["etikett"]["format"], "einschub")
         self.assertEqual(einstellungen.STANDARD["etikett"]["groesse_mm"], 40)
+
+    def test_format_pruefen(self):
+        e = einstellungen.bereinigen({"etikett": {"format": "sticker"}}, einstellungen.STANDARD)["etikett"]
+        self.assertEqual(e["format"], "sticker")
+        with self.assertRaises(ValueError):
+            einstellungen.bereinigen({"etikett": {"format": "rund"}}, einstellungen.STANDARD)
+        alt = einstellungen.bereinigen({"etikett": {"groesse_mm": 40}}, einstellungen.STANDARD)["etikett"]
+        self.assertEqual(alt["format"], "einschub")                      # alte Einstellungsdatei ohne Format → neues Format
 
     def test_pruefen(self):
         e = einstellungen.bereinigen({"etikett": {"groesse_mm": 38, "weiss_mm": 0.8}}, einstellungen.STANDARD)["etikett"]

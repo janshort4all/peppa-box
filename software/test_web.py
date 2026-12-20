@@ -270,7 +270,7 @@ class Seite(unittest.TestCase):
         erg = self.holen("/api/karten")
         self.assertEqual([k["uid"] for k in erg["karten"]], ["04:DD:EE:FF", "04:AA:BB:CC"])     # neueste zuerst
         self.assertEqual(erg["etikett"]["offen"], 2)
-        self.assertEqual((erg["etikett"]["spalten"], erg["etikett"]["zeilen"], erg["etikett"]["plaetze"]), (2, 3, 6))
+        self.assertEqual((erg["etikett"]["spalten"], erg["etikett"]["zeilen"], erg["etikett"]["plaetze"]), (1, 2, 2))
         self.assertEqual(erg["etikett"]["naechster_bogen"], ["04:AA:BB:CC", "04:DD:EE:FF"])     # älteste zuerst
         self.assertTrue(self.senden("/api/karten/umbenennen", {"uid": "04:AA:BB:CC", "titel": "  Schlaflieder "})[1]["ok"])
         self.assertTrue(self.senden("/api/karten/umbenennen", {"uid": "04aabbcc", "titel": "Lieder"})[1]["ok"])    # Kurzform
@@ -290,7 +290,7 @@ class Seite(unittest.TestCase):
         karten.eintragen("04:DD:EE:FF", self.PL, jetzt=2)
         self.assertEqual(self.holen("/api/karten")["etikett"]["offen"], 1)
 
-    def test_etikett_einzeln_ist_40mm_png_mit_300dpi(self):
+    def test_etikett_einzeln_ist_60mm_png_mit_300dpi(self):
         import io
         from PIL import Image
         self.cover_da()
@@ -299,18 +299,19 @@ class Seite(unittest.TestCase):
         self.assertEqual((s, kopf["Content-Type"]), (200, "image/png"))
         self.assertIsNone(kopf["Content-Disposition"])
         b = Image.open(io.BytesIO(daten))
-        self.assertEqual(b.size, (472, 472))                                  # 40 mm bei 300 dpi
+        self.assertEqual(b.size, (709, 709))                                  # Cover 60 mm bei 300 dpi (Vorschau)
         self.assertAlmostEqual(b.info["dpi"][0], 300, delta=1)
-        self.assertEqual(b.getpixel((0, 0))[3], 0, "Ecke ist durchsichtig (Freiform-Kontur)")
+        self.assertEqual(b.getpixel((0, 0))[3], 255, "Cover läuft bis in die Ecke (wird auf 60 mm geschnitten)")
         self.assertEqual(b.getpixel((236, 236))[3], 255)
-        s, kopf, _ = self.datei("/etikett/playlist_37i9dQZF1DXcBWIGoYBM5M.png?laden=1")
+        s, kopf, abzug = self.datei("/etikett/playlist_37i9dQZF1DXcBWIGoYBM5M.png?laden=1")
+        self.assertEqual(Image.open(io.BytesIO(abzug)).size, (1200, 1800))      # zum Drucken: 10 × 15-Abzug
         self.assertEqual(kopf["Content-Disposition"], 'attachment; filename="etikett-kinderlieder.png"')
 
     def test_etikett_ohne_cover_wird_namensschild(self):
         import io
         from PIL import Image
         s, _, daten = self.datei("/etikett/playlist_37i9dQZF1DXcBWIGoYBM5M.png")
-        self.assertEqual(Image.open(io.BytesIO(daten)).size, (472, 472))
+        self.assertEqual(Image.open(io.BytesIO(daten)).size, (709, 709))
 
     def test_bogen_mit_offenen_karten_und_testbogen(self):
         import io
@@ -318,10 +319,10 @@ class Seite(unittest.TestCase):
         karten.eintragen("04:AA:BB:CC", self.PL, jetzt=1)
         s, kopf, daten = self.datei("/etikett/bogen.png?laden=1")
         b = Image.open(io.BytesIO(daten))
-        self.assertEqual(b.size, (1063, 1654))                                # 90 × 140 mm bei 300 dpi
+        self.assertEqual(b.size, (1200, 1800))                                # 10 × 15-Abzug bei 300 dpi
         self.assertRegex(kopf["Content-Disposition"], r'^attachment; filename="peppa-box-bogen-\d{4}-\d{2}-\d{2}-\d+-etiketten-[0-9a-f]{6}\.png"$')
         s, kopf, daten = self.datei("/etikett/testbogen.png")
-        self.assertEqual(Image.open(io.BytesIO(daten)).size, (1063, 1654))
+        self.assertEqual(Image.open(io.BytesIO(daten)).size, (1200, 1800))
 
     def test_bogen_ohne_karten_und_unsinn(self):
         for pfad in ("/etikett/bogen.png", "/etikett/playlist_x.png", "/etikett/../zustand.png", "/etikett/a/b.png",
@@ -380,7 +381,8 @@ class Seite(unittest.TestCase):
             self.assertEqual(self.senden(pfad, {}, kopf=False)[0], 403, pfad)
 
     def test_etiketten_einstellungen_werden_geprueft_und_wirken(self):
-        st, erg = self.senden("/api/einstellungen", {"etikett": {"groesse_mm": 30}})
+        self.assertEqual(self.holen("/api/karten")["etikett"]["groesse_mm"], 60)          # Standard: Cover zum Einschieben
+        st, erg = self.senden("/api/einstellungen", {"etikett": {"format": "sticker", "groesse_mm": 30}})
         self.assertTrue(erg["ok"], erg)
         self.assertEqual(self.holen("/api/karten")["etikett"]["groesse_mm"], 30)
         self.assertFalse(self.senden("/api/einstellungen", {"etikett": {"groesse_mm": 500}})[1]["ok"])

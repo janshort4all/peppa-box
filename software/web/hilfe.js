@@ -6,8 +6,9 @@ const FAQ = [
     <li><span>In Spotify den Link der Playlist kopieren (Playlist öffnen → drei Punkte → Teilen → Link kopieren) und hier einfügen. Titel und Cover werden von allein gesucht.</span></li>
     <li><span>Die Karte auf das Kartenfach der Box legen. Fertig.</span></li></ol>`],
   ['Wie kommen die Etiketten auf die Karten?', `<ol class="schritte"><li><span>Unter <b>Karten</b> den Etikettenbogen (oder ein einzelnes Etikett) herunterladen.</span></li>
-    <li><span>Das Bild aufs Handy oder auf einen Stick legen und am Foto-Automaten im dm als Freiform-Sticker drucken.</span></li>
-    <li><span>Aufkleben und unter <b>Karten</b> „als gedruckt“ markieren. Größe und Ränder: <b>Einstellungen → Etiketten</b>.</span></li></ol>`],
+    <li><span>Das Bild aufs Handy oder auf einen Stick legen und am Foto-Automaten im dm als <b>Abzug 10 × 15</b> drucken (zwei Cover pro Abzug; Messlinie unten = 50 mm).</span></li>
+    <li><span>Cover an der grauen Linie auf 60 × 60 mm ausschneiden, in die Schiebeplatte legen, Platte in die Karte schieben bis es klickt.</span></li>
+    <li><span>Unter <b>Karten</b> „als gedruckt“ markieren. Für die alte Karte (Freiform-Sticker): <b>Einstellungen → Etiketten</b>.</span></li></ol>`],
   ['Kann ich die Box vom Handy aus steuern?', `<p>Ja. Auf der Startseite unter <b>Musik</b> gibt es dieselben Funktionen wie an der Box: Play/Pause, vorheriger und nächster Titel, 15 Sekunden zurück und vor, Karte von vorn und die Lautstärke. Unter <b>Box</b> geht es in den Sparzustand oder ganz aus. Den Schlummer-Timer (Mond an der Box) stellst du direkt auf die gewünschte Zeit.</p>`],
   ['Die Karte spielt nichts', `<p>Schau auf der Startseite, ob die Box die Karte sieht: Dort erscheint der Titel der Playlist. Steht dort „Diese Karte ist noch leer“, muss sie zuerst bespielt werden. Wird die Karte gar nicht erkannt, die Karte mittig auf das Kartenfach legen und kurz warten. Hilft das nicht, <b>Musik neu starten</b>.</p>`],
   ['Die Musik hängt oder bricht ab', `<p>Auf der Startseite den <b>Zustand</b> prüfen: Ohne WLAN oder mit schwachem WLAN gibt es keine Musik von Spotify. Danach hilft meist <b>Musik neu starten</b>. Die Box bleibt dabei an. Bleibt das Problem, unten unter <b>Fehlersuche</b> die Diagnose kopieren und in den Chat einfügen.</p>`],

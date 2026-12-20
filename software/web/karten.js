@@ -1,4 +1,4 @@
-// Karten: Liste mit Covern, Etiketten (40 × 40 mm) zum Herunterladen und der Assistent "Karte bespielen".
+// Karten: Liste mit Covern, Etiketten (Cover 60 × 60 zum Einschieben oder Sticker) zum Herunterladen und der Assistent "Karte bespielen".
 import {$, S, TYPEN, abo, bus, coverBild, esc, frage, hochladen, karteLaden, kartenLaden, melden, sicher, symbol, toast} from './kern.js';
 import * as M from './medien.js';
 
@@ -135,11 +135,15 @@ function etikettbox(e, liste) {
   return `<h2>Etiketten (${e.groesse_mm} × ${e.groesse_mm} mm)</h2>
     <p style="margin-top:0">${e.offen === 0 ? 'Alle Etiketten sind gedruckt.' : e.offen === 1 ? '<b>1 Etikett</b> ist noch nicht gedruckt.' : `<b>${e.offen} Etiketten</b> sind noch nicht gedruckt${boegen > 1 ? ` (${boegen} Bögen)` : ''}.`}</p>
     ${slides.length ? `<div class="bogenband">${slides.join('')}</div>${wischen}${tipp}` : ''}
-    <details id="druckhilfe"><summary>So kommen die Etiketten auf die Karten</summary>
-      <ol class="schritte"><li><span><b>Bogen laden</b> und das Bild aufs Handy oder auf einen Stick legen.</span></li>
+    <details id="druckhilfe"><summary>So kommen die ${e.format === 'einschub' ? 'Cover in die Karten' : 'Etiketten auf die Karten'}</summary>
+      ${e.format === 'einschub' ? `<ol class="schritte"><li><span><b>Bogen laden</b> und das Bild aufs Handy oder auf einen Stick legen. Ein Bogen ist ein normaler <b>10 × 15-Abzug</b> mit zwei Covern.</span></li>
+        <li><span>Am Foto-Automaten im dm als <b>Abzug 10 × 15</b> drucken, ohne Ausschnitt oder Zoom zu ändern. Zur Kontrolle: Die Messlinie unten muss 50 mm lang sein.</span></li>
+        <li><span>Jedes Cover an der grauen Linie auf <b>60 × 60 mm</b> ausschneiden (59 bis 61 mm passt), in die Mulde der Schiebeplatte legen, Platte einschieben bis es klickt.</span></li>
+        <li><span>Hier <b>Bogen als gedruckt markieren</b> tippen. Bleiben Cover übrig, erscheint danach der nächste Bogen.</span></li></ol>`
+      : `<ol class="schritte"><li><span><b>Bogen laden</b> und das Bild aufs Handy oder auf einen Stick legen.</span></li>
         <li><span>Am Foto-Automaten im dm als <b>Freiform-Sticker</b> drucken. Die Etiketten sind schon freigestellt (runde Ecken, durchsichtiger Hintergrund), der Automat schneidet an der Kontur.</span></li>
         <li><span>Etiketten aufkleben und hier <b>Bogen als gedruckt markieren</b> tippen. Bleiben Etiketten übrig, erscheint danach der nächste Bogen.</span></li></ol>
-      <p class="leise klein">Hinweis: Wie genau der Automat druckt und schneidet, hängt vom Gerät ab. Vor dem ersten großen Druck lohnt ein Testbogen (<a href="#/einstellungen/etiketten">Einstellungen → Etiketten</a>).</p>
+      <p class="leise klein">Hinweis: Wie genau der Automat druckt und schneidet, hängt vom Gerät ab. Vor dem ersten großen Druck lohnt ein Testbogen (<a href="#/einstellungen/etiketten">Einstellungen → Etiketten</a>).</p>`}
       <img class="etikettvorschau" id="bogenbild" alt="" style="width:auto;max-height:260px;background:none" hidden></details>`;
 }
 

@@ -234,7 +234,7 @@ class Browser(unittest.TestCase):
         expect(pg.locator("#pruefung img.cover")).to_be_visible()
         expect(pg.locator("#pruefung img.etikettvorschau")).to_be_visible()
         self.assertEqual(pg.evaluate("() => new Promise(r => { const i = document.querySelector('#pruefung img.etikettvorschau'); "
-                                     "const f = () => r(i.naturalWidth); i.complete ? f() : i.addEventListener('load', f); })"), 472)
+                                     "const f = () => r(i.naturalWidth); i.complete ? f() : i.addEventListener('load', f); })"), 709)
         pg.click("#weiter")
         expect(pg.locator("#wtitel")).to_have_text("Lege jetzt die Karte auf das Kartenfach")
         self.karte.update(uid="04:11:22:33", link=None)                         # leere Karte kommt ins Fach

@@ -369,7 +369,7 @@ export function etiketten(w, signal) {
   }, {signal});
   w.addEventListener('toggle', e => {
     const b = $('#testbild', w);
-    if (e.target.tagName === 'DETAILS' && e.target.open && !b.src) { b.hidden = false; b.src = '/etikett/testbogen.png?t=' + Date.now(); b.onerror = () => { b.hidden = true; }; }
+    if (e.target.tagName === 'DETAILS' && e.target.open && !b.src) { b.hidden = false; b.src = '/etikett/testbogen.png?vorschau=1&t=' + Date.now(); b.onerror = () => { b.hidden = true; }; }
   }, {signal, capture: true});
 }
 

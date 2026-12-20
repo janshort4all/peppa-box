@@ -326,6 +326,11 @@ class Seite(unittest.TestCase):
         self.assertRegex(kopf["Content-Disposition"], r'^attachment; filename="peppa-box-bogen-\d{4}-\d{2}-\d{2}-\d+-etiketten-[0-9a-f]{6}\.png"$')
         s, kopf, daten = self.datei("/etikett/testbogen.png")
         self.assertEqual(Image.open(io.BytesIO(daten)).size, (2480, 3508))
+        s, kopf, daten = self.datei("/etikett/bogen.pdf?laden=1")
+        self.assertTrue(daten.startswith(b"%PDF"))
+        self.assertEqual(kopf["Content-Type"], "application/pdf")
+        s, kopf, daten = self.datei("/etikett/bogen.png?vorschau=1")
+        self.assertLessEqual(Image.open(io.BytesIO(daten)).width, 800)          # kleine Vorschau, schnell auch auf dem Pi
 
     def test_bogen_ohne_karten_und_unsinn(self):
         for pfad in ("/etikett/bogen.png", "/etikett/playlist_x.png", "/etikett/../zustand.png", "/etikett/a/b.png",

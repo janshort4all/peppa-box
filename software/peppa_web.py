@@ -723,7 +723,8 @@ def etikett_antwort(name, abfrage, art="png"):
     """Bild für /etikett/<name>.png oder .pdf; Rückgabe (Bytes, Dateiname). Wirft ValueError bei unbekanntem Namen.
     PDF hat genau die Seitengröße des Bogens (A4 bzw. 10 × 15) und ist zum Drucken mit 100 % gedacht."""
     einst = _etikett_einst()
-    kodieren = etikett.pdf_bytes if art == "pdf" else etikett.png_bytes
+    klein = art == "png" and (abfrage.get("vorschau") or [""])[0] == "1"     # Anzeige in der App: verkleinert
+    kodieren = etikett.pdf_bytes if art == "pdf" else (lambda b: etikett.png_bytes(etikett.vorschau(b))) if klein else etikett.png_bytes
     if name == "testbogen":
         return kodieren(etikett.testbogen(einst)), f"peppa-box-testbogen.{art}"
     if name == "bogen":

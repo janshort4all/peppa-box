@@ -123,7 +123,7 @@ function etikettbox(e, liste) {
     const uids = liste.filter(k => b.some(x => x.uri === k.uri)).map(k => k.uid);   // alle Karten dieser Playlisten
     return `<div class="bogenseite" data-nr="${i}" data-s="${b.map(k => k.schluessel).join(',')}">
       <div class="bogenkopf"><b>${arr.length > 1 ? `Bogen ${i + 1} von ${arr.length}` : 'Bogen'}</b> <span class="leise klein">${b.length} ${b.length === 1 ? 'Etikett' : 'Etiketten'}</span></div>
-      <div class="bogenbild"><img class="etikettvorschau" alt="" data-quelle="${esc(url.replace('?laden=1&', '?').replace('/bogen.pdf', '/bogen.png'))}" style="width:auto;max-height:200px;background:none"></div>
+      <div class="bogenbild"><img class="etikettvorschau" alt="" data-quelle="${esc(url.replace('?laden=1&', '?vorschau=1&').replace('/bogen.pdf', '/bogen.png'))}" style="width:auto;max-height:200px;background:none"></div>
       <div class="reihe"><a class="btn haupt" href="${esc(url)}" download>${symbol('laden')} Bogen laden</a>
         <button class="btn gedruckt" data-uids="${uids.join(',')}">${symbol('haken')} Bogen als gedruckt markieren</button></div></div>`;
   });
@@ -218,7 +218,7 @@ export function liste(w, signal) {
     }
   }, {signal});
   w.addEventListener('toggle', e => {                                            // Vorschau des Bogens erst beim Öffnen laden (Pi rechnet)
-    if (e.target.id === 'druckhilfe' && e.target.open) { const b = $('#bogenbild', w); if (b && !b.src) { b.hidden = false; b.src = '/etikett/bogen.png?t=' + Date.now(); b.onerror = () => { b.hidden = true; }; } }
+    if (e.target.id === 'druckhilfe' && e.target.open) { const b = $('#bogenbild', w); if (b && !b.src) { b.hidden = false; b.src = '/etikett/bogen.png?vorschau=1&t=' + Date.now(); b.onerror = () => { b.hidden = true; }; } }
   }, {signal, capture: true});
 }
 

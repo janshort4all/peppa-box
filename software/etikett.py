@@ -228,9 +228,20 @@ def _sticker(bild_bytes, titel, einst):
 
 
 def png_bytes(bild):
+    """PNG mit 300 dpi. Große Bögen (A4) ohne „optimize“: das dauert auf dem Pi 3A+ sonst mehr als eine Minute."""
     puffer = io.BytesIO()
-    bild.save(puffer, "PNG", dpi=(DPI, DPI), optimize=True)
+    bild.save(puffer, "PNG", dpi=(DPI, DPI), optimize=bild.width * bild.height <= 4_000_000)
     return puffer.getvalue()
+
+
+VORSCHAU_PX = 700
+
+
+def vorschau(bild):
+    """Kleines Bild für die Anzeige in der App (Bögen sind sonst 2480 × 3508 px, 14 MB)."""
+    if bild.width <= VORSCHAU_PX:
+        return bild
+    return bild.resize((VORSCHAU_PX, round(bild.height * VORSCHAU_PX / bild.width)), Image.LANCZOS)
 
 
 def plaetze(einst):

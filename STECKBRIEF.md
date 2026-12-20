@@ -1317,3 +1317,19 @@ Recherche in den offenen Issues und im CHANGELOG von librespot (Stand 17.11.2026
 - **App:** Dauer je Titel genau (3:10, 1:02:05), Gesamtdauer mit Sekunden unter einer Stunde; Kachel „Eigenes Bild“ zeigt ohne Bild „Bild wählen“ statt des Peppa-Logos (das Logo ist der allgemeine Platzhalter für „kein Cover“).
 - **Tests:** `test_medien` (+3: Neustart-Schleife, einmal unterbrochen, Warten/Musikpause), `test_web_medien` (+1 Bremse), `test_wlan` (+5 Bindung). Gesamt 748, grün bis auf den bekannten Zufallsfehler `test_vorrat_filter_und_einloesen`.
 - **Am Pi:** Update über die App, dann einmal `sh ~/peppa-box/software/dienst_einrichten.sh` (die WLAN-Suche läuft als root-eigene Kopie) und `sudo reboot`. Danach bitte `vcgencmd get_throttled` nach einem großen Hochladen.
+
+## Nachtrag 20.12.2026 (5) – Akkustand live beim Laden (Ladung mitzählen)
+
+- **Wunsch Jan:** Beim Laden in der Eltern-App live sehen, wie voll der Akku ist.
+- **Geprüft:** I2C-Bus 1 zeigt 0x2D, 0x43 (INA219), 0x5A (MPR121). Der Chip an **0x2D** lieferte in Register 0x00–0x3F mit und ohne Netzteil **genau dieselben Werte** (ein Byte je Register gelesen): keine Live-Werte, für die Anzeige unbrauchbar. Waveshare beschreibt 0x2D nur beim UPS HAT (E), nicht beim (D). Laut Waveshare-Produktseite (D): **die zwei 21700-Zellen sind parallel**.
+- **Widerstandswert des Messwiderstands nicht belegt**, Box wird dafür nicht geöffnet (Jan). Daher zählt die Box nicht in mAh, sondern in Rohwerten (Shunt-mV × s = „mVs“) und **lernt selbst, wie viele mVs ein Prozent sind** (`akku.Ladezaehler`):
+  - **Laden:** Startwert = geglätteter Spannungs-Prozentwert der letzten 2 min Akkubetrieb (höchstens 60 s alt) bis „voll“ = 100 %. Gelernt nur bei Start ≤ 75 %.
+  - **Entladen:** frühestens 10 min nach dem Abziehen, über mindestens 25 Prozentpunkte.
+  - Neue Werte werden mit dem alten gemittelt, Ausreißer (Faktor > 3) verworfen. Gespeichert in `~/.config/peppa-box/akku_lernen.json` (keine persönlichen Daten).
+  - Beim Laden: Stand = Start + Ladung / k, höchstens 99 % bis „voll“; Restzeit aus dem Ladestrom der letzten 60 s (in der Schlussphase des Ladens zu kurz). Lücken > 30 s zwischen Messungen werden begrenzt.
+  - Box startet am Netzteil → Startwert unbekannt → nur „lädt seit …“.
+- **Eltern-App:** beim Laden „lädt 72 %“, Balken entsprechend, Text „voll in etwa 50 Min · Prozent mitgezählt, grob“. Ohne Gelerntes: „lädt seit 10 Min · vorher 40 % · Prozent erscheint, sobald die Box ihren Akku kennt“. Die Seite holt den Zustand ohnehin alle 5 s.
+- **Grob:** Startwert aus der Spannung unter Last → einige Prozent Abweichung. Die Akku-Ansage an der Box sagt beim Laden weiter „wird geladen“ (unverändert).
+- **Geändert:** `akku.py` (Ladezaehler, Akkuwache gibt jede Messung weiter, `status["laden"]`), `peppa_player.py` (Lerndatei), `web/kern.js` (`akkuLaden`), `web/einstellungen.js` (Balken). Tests `test_akku.py` +12. Gesamt 760 grün.
+- **Am Pi:** nur Update über die App, kein `dienst_einrichten.sh`. **Zum Anlernen:** Box im Akkubetrieb unter ca. 75 % laufen lassen, Netzteil stecken, bis „voll“ laden (blaue LED aus). Danach erscheinen Prozent beim nächsten Laden. Im Protokoll steht dann „Akku: gelernt aus Laden ab … %“.
+- **Offen:** ob „voll“ (kaum Strom bei ≥ 4,10 V) am Gerät wirklich erkannt wird (seit 05.11. offen) – davon hängt das Lernen beim Laden ab; sonst lernt die Box über das Entladen.

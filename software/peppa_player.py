@@ -262,7 +262,8 @@ class Player:
                                         wartet=self.weiche.wartezeit)
         self.regler = bedienung.Regler(lautstaerke, einstellungen, log=log)
         self.akkuwache = akku.Akkuwache(lesen=akku_lesen_gesperrt, ansage=self.ansager.sagen,
-                                        ausschalten=self.herunterfahren, log=log)
+                                        ausschalten=self.herunterfahren, log=log,
+                                        zaehler=akku.Ladezaehler(datei=akku.LERN_DATEI, log=log))
         self.ausgang = ausgang.Ausgang(self.weiche, lautstaerke, einstellungen, rueck=self.rueck, log=log,
                                        klang_da=klang.eingerichtet if sp is spotify else None)
         self.bed = bedienung.Bedienung(self.weiche, self.auto, self.regler, einstellungen, sagen=self.ansager.sagen,

@@ -145,5 +145,127 @@ class Wache(unittest.TestCase):
         self.assertEqual(akku.ansage_name({"richtung": "ruhend", "prozent": 0}), "akku_10")
 
 
+class Zaehler(unittest.TestCase):
+    """Ladezaehler: Prozent beim Laden durch Mitzählen, k (mVs je Prozent) selbst gelernt."""
+
+    def setUp(self):
+        import tempfile, os
+        self.ordner = tempfile.mkdtemp()
+        self.datei = os.path.join(self.ordner, "sub", "akku_lernen.json")
+        self.log = []
+        self.z = akku.Ladezaehler(datei=self.datei, log=self.log.append)
+        self.t = 0.0
+
+    def schritt(self, richtung, prozent=None, shunt=0.0, n=1, dt=2.0):
+        for _ in range(n):
+            self.z.messung({"spannung": 3.9, "prozent": prozent, "richtung": richtung, "shunt_mv": shunt}, self.t)
+            self.t += dt
+
+    def test_ohne_gelerntes_kein_prozent_aber_start_und_dauer(self):
+        self.schritt("akku", 40, -5.0, n=10)
+        self.schritt("laedt", None, 6.0, n=31)
+        s = self.z.status
+        self.assertIsNone(s["stand"])
+        self.assertEqual(s["start"], 40)
+        self.assertEqual(s["seit_s"], 60)
+        self.assertFalse(s["gelernt"])
+
+    def test_im_akkubetrieb_kein_status(self):
+        self.schritt("akku", 60, -5.0, n=3)
+        self.assertIsNone(self.z.status)
+
+    def test_lernen_beim_laden_bis_voll_und_danach_live(self):
+        self.schritt("akku", 40, -5.0, n=10)
+        self.schritt("laedt", None, 6.0, n=1001)         # 2000 s × 6 mV = 12000 mVs
+        self.schritt("voll", None, 0.1)
+        self.assertAlmostEqual(self.z.k, 12000 / 60, delta=1)
+        self.assertEqual(self.z.status["stand"], 100)
+        # gespeichert und nach Neustart wieder da
+        neu = akku.Ladezaehler(datei=self.datei, log=lambda t: None)
+        self.assertAlmostEqual(neu.k, self.z.k)
+        # nächste Ladung: ab 50 %, nach 1000 s bei 6 mV = 6000 mVs = 30 % → 80 %
+        self.schritt("akku", 50, -5.0, n=10)
+        self.schritt("laedt", None, 6.0, n=501)
+        s = self.z.status
+        self.assertEqual(s["start"], 50)
+        self.assertEqual(s["stand"], 80)
+        self.assertAlmostEqual(s["rest_s"], 20 * 200 / 6, delta=2)
+
+    def test_hoechstens_99_bis_voll(self):
+        self.z.k = 100.0
+        self.schritt("akku", 90, -5.0, n=10)
+        self.schritt("laedt", None, 6.0, n=500)
+        self.assertEqual(self.z.status["stand"], 99)
+        self.schritt("voll", None, 0.1)
+        self.assertEqual(self.z.status["stand"], 100)
+        self.assertIsNone(self.z.status["rest_s"])
+
+    def test_kein_lernen_bei_kleiner_spanne(self):
+        self.schritt("akku", 85, -5.0, n=10)
+        self.schritt("laedt", None, 6.0, n=100)
+        self.schritt("voll", None, 0.1)
+        self.assertIsNone(self.z.k)
+
+    def test_start_unbekannt_wenn_box_am_netzteil_startet(self):
+        self.z.k = 200.0
+        self.schritt("laedt", None, 6.0, n=50)
+        s = self.z.status
+        self.assertIsNone(s["start"])
+        self.assertIsNone(s["stand"])
+        self.schritt("voll", None, 0.1)
+        self.assertEqual(self.z.status["stand"], 100)
+        self.assertEqual(self.z.k, 200.0)                 # ohne Start nichts gelernt
+
+    def test_alter_akkuwert_gilt_nicht_als_start(self):
+        self.schritt("akku", 40, -5.0, n=3)
+        self.t += 600                                     # lange keine Messung (z. B. Taste gedrückt)
+        self.schritt("laedt", None, 6.0)
+        self.assertIsNone(self.z.status["start"])
+
+    def test_lernen_beim_entladen_nach_ruhezeit(self):
+        self.schritt("laedt", None, 6.0, n=3)
+        # 10 min Ruhe: auch große Spannungsänderung zählt nicht
+        self.schritt("akku", 95, -5.0, n=150)
+        self.schritt("akku", 80, -5.0, n=150)
+        self.assertIsNone(self.z.k)
+        # jetzt Anker bei 80 %, dann fällt es auf 50 %; dazwischen 4 mV × 2 s je Messung
+        self.schritt("akku", 50, -4.0, n=60)
+        self.assertIsNotNone(self.z.k)
+        self.assertGreater(self.z.k, 0)
+
+    def test_ausreisser_verworfen_sonst_gemittelt(self):
+        self.z.k = 200.0
+        self.z.lernen(1000.0, "Test")
+        self.assertEqual(self.z.k, 200.0)
+        self.z.lernen(300.0, "Test")
+        self.assertEqual(self.z.k, 250.0)
+
+    def test_luecken_begrenzt(self):
+        self.z.k = 100.0
+        self.schritt("akku", 40, -5.0, n=10)
+        self.schritt("laedt", None, 6.0)
+        self.t += 3600                                    # eine Stunde keine Messung
+        self.schritt("laedt", None, 6.0)
+        self.assertLessEqual(self.z.q, 6.0 * 30 + 1)
+
+    def test_kaputte_lerndatei(self):
+        import os
+        os.makedirs(os.path.dirname(self.datei), exist_ok=True)
+        with open(self.datei, "w") as f:
+            f.write("kaputt")
+        self.assertIsNone(akku.Ladezaehler(datei=self.datei, log=lambda t: None).k)
+
+    def test_wache_gibt_laden_im_status(self):
+        werte = [{"spannung": 3.9, "prozent": 50, "richtung": "akku", "shunt_mv": -5.0}] * 3 + \
+                [{"spannung": 4.1, "prozent": None, "richtung": "laedt", "shunt_mv": 6.0}] * 3
+        w = akku.Akkuwache(lesen=lambda: werte.pop(0), log=lambda t: None)
+        t = 0
+        while werte:
+            w.tick(t)
+            t += akku.Akkuwache.ABSTAND_NETZ_S
+        w.verarbeiten(w.lesen() if werte else {"spannung": 4.1, "prozent": None, "richtung": "laedt", "shunt_mv": 6.0}, t)
+        self.assertEqual(w.status["laden"]["start"], 50)
+
+
 if __name__ == "__main__":
     unittest.main()

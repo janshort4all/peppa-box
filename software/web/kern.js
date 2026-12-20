@@ -279,6 +279,26 @@ export function dauer(s) {
   return t ? `${t} T ${h} Std` : h ? `${h} Std ${m} Min` : `${m} Min`;
 }
 
+/** Akku beim Laden: Prozent mitgezählt (laden.stand), sonst „lädt“ mit Dauer und Wert vor dem Einstecken. */
+export function akkuLaden(L, r, v, zuletzt) {
+  const teile = [r, v];
+  if (L && L.stand != null) {
+    teile.push(L.rest_s != null ? `voll in etwa ${dauer(Math.max(60, L.rest_s))}` : 'fast voll');
+    teile.push('Prozent mitgezählt, grob');
+    return {art: 'warn', wert: 'lädt ' + L.stand + NB + '%', prozent: L.stand, laedt: true, klein: teile.join(' · ')};
+  }
+  if (L) {
+    teile.push(`lädt seit ${dauer(L.seit_s)}`);
+    if (L.start != null) teile.push(`vorher ${L.start}${NB}%`);
+    teile.push(!L.gelernt ? 'Prozent erscheint, sobald die Box ihren Akku kennt (nach ein, zwei Ladungen)'
+                          : 'Prozent erst beim nächsten Einstecken aus dem Akkubetrieb');
+  } else {
+    teile.push('Prozent erst ohne Netzteil');
+    if (zuletzt != null) teile.push(`zuletzt ${zuletzt}${NB}% ohne Netzteil`);
+  }
+  return {art: 'warn', wert: 'lädt', prozent: null, laedt: true, klein: teile.join(' · ')};
+}
+
 /** Der Zustand der Box in einfachen Worten: Liste von {art: 'gut'|'warn'|'rot'|'', titel, wert, klein}. */
 export function zustandTexte(z) {
   const erg = {};
@@ -287,10 +307,10 @@ export function zustandTexte(z) {
   else {
     const laedt = a.prozent == null;
     const r = {laedt: 'Netzteil steckt, Akku wird geladen', akku: 'Akkubetrieb', voll: 'Netzteil steckt, Akku voll', ruhend: 'kaum Strom'}[a.richtung] || '';
-    erg.akku = {art: laedt ? 'warn' : a.prozent < 15 ? 'rot' : a.prozent < 30 ? 'warn' : 'gut',
-                wert: laedt ? 'lädt' : a.prozent + NB + '%', prozent: laedt ? null : a.prozent, laedt,
-                klein: `${r} · ${a.spannung.toFixed(2).replace('.', ',')} V · ` + (laedt ? 'Prozent erst ohne Netzteil'
-                       + (a.prozent_ohne_netzteil != null ? ` · zuletzt ${a.prozent_ohne_netzteil} % ohne Netzteil` : '') : 'Prozent geschätzt')};
+    const v = `${a.spannung.toFixed(2).replace('.', ',')} V`;
+    if (laedt) erg.akku = akkuLaden(a.laden, r, v, a.prozent_ohne_netzteil);
+    else erg.akku = {art: a.prozent < 15 ? 'rot' : a.prozent < 30 ? 'warn' : 'gut', wert: a.prozent + NB + '%', prozent: a.prozent,
+                     laedt: false, klein: `${r} · ${v} · Prozent geschätzt`};
   }
   const p = z.player, sp = z.dienste.raspotify === 'active';
   if (!p.laeuft) erg.musik = {art: 'rot', wert: 'Aus', klein: 'Die Box-Software läuft nicht.'};

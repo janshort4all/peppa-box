@@ -425,7 +425,7 @@ export function zustand(w, signal) {
   abo(signal, 'zustand', () => {
     const z = S.zustand; if (!z) return;
     const t = zustandTexte(z), a = t.akku;
-    $('#aproz', w).textContent = a.wert; $('#abalken', w).style.width = a.laedt ? '100%' : (a.prozent || 0) + '%';
+    $('#aproz', w).textContent = a.wert; $('#abalken', w).style.width = (a.prozent != null ? a.prozent : a.laedt ? 100 : 0) + '%';
     $('#abalken', w).style.background = a.art === 'rot' ? 'var(--rot)' : a.art === 'warn' ? '#d9981f' : 'var(--gut)';
     $('#atext', w).textContent = a.klein;
     const z1 = (name, x) => `<div><div class="leise klein">${name}</div><div class="wert">${x.art ? `<span class="punkt ${x.art}"></span>` : ''}${esc(x.wert)}${x.klein ? ` <small>${esc(x.klein)}</small>` : ''}</div></div>`;

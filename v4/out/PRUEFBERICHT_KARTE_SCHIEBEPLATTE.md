@@ -40,9 +40,9 @@ Werte = Weg in mm bis zur Berührung. Erwartet: vor = 0.2 (eine Schicht), zurüc
 
 ## 4. Steckteil, Umriss, Einbau
 
-- y < 42.5: alte Karte minus neue 1260.14 mm³, neue minus alte 3.77 mm³.
-- y < 43.0: alte Karte minus neue 1276.76 mm³, neue minus alte 3.77 mm³.
-  (Unterschied = Fase 0.4 mm vorne an den Seitenkanten (6.55 mm³) und der neue NFC-Schacht hinten; beides nimmt nur weg, die Karte wird nirgends größer.)
+- y < 42.5: alte Karte minus neue 1494.00 mm³, neue minus alte 3.77 mm³.
+- y < 43.0: alte Karte minus neue 1513.46 mm³, neue minus alte 3.77 mm³.
+  (Unterschied = Fase 0.4 mm vorne an den Seitenkanten (6.55 mm³) , Rille 0,1 tiefer, neuer NFC-Schacht hinten und das um 0,8 mm höhere Aufkleberbett (unten wieder voll). Außen wird die Karte nirgends größer, siehe nächste Zeile.)
 - Karte + Platte ragen über den alten Umriss (70 × 112 × 4, Ecken unten R 5, oben R 1,5) hinaus: -0.0000 mm³.
 - Gesteckt im Kartenfach: Überschneidung neue Karte 0.0000 mm³ (alte Karte 0.0000 mm³).
 - Gesteckt im Deckelschlitz: 0.0000 mm³.
@@ -53,10 +53,10 @@ Werte = Weg in mm bis zur Berührung. Erwartet: vor = 0.2 (eine Schicht), zurüc
 
 - Endlage: Deckel ∩ Karte 0.0000 mm³, Deckel ∩ Schiebeplatte 0.0000 mm³, Aufkleber ∩ Karte 0.0000, Aufkleber ∩ Deckel 0.0000 mm³ (alle 0).
 - Einschieben durch den Plattenkanal (0–42 mm, ohne Rastnoppe gerechnet): größte Überschneidung 0.0000 mm³ (muss 0 sein).
-- Rastung: Über die Noppe muss sich der Deckel 0.40 mm heben; 0.20 mm gibt das Spiel her, 0.20 mm biegt er sich (1-mm-Deckel, 28 mm breit, an den Kanten geführt → leichter Klick). Ohne Hub blockiert er nach 0.31 mm.
-- Nach außen gedrückt steht der Deckel bei z 0.00 mm (0 = Rückseite, negativ hieße vorstehend); normal liegt er 0.2 mm tiefer. Nach hinten herausfallen kann er nicht (45°-Kanten greifen je 0,8 mm unter die Schachtflanken).
+- Rastung: Über die Noppe muss sich der Deckel 0.60 mm heben; 0.36 mm gibt das Spiel her, 0.25 mm biegt er sich (1-mm-Deckel, 28 mm breit, an den Kanten geführt → leichter Klick). Ohne Hub blockiert er nach 0.30 mm.
+- Nach außen gedrückt steht der Deckel bei z 0.04 mm (0 = Rückseite, negativ hieße vorstehend); normal liegt er 0.4 mm tiefer. Nach hinten herausfallen kann er nicht (45°-Kanten greifen je 0.65 mm unter die Schachtflanken).
 - Mit eingesteckter Schiebeplatte: Deckel kann 0.10 mm nach oben, dann steht er an der Plattenunterkante – das ist weniger, als er zum Verlassen der Rastmulde bräuchte; heraus kommt er nur, wenn die Platte draußen ist.
-- Aufkleber liegt 1.4–1.8 mm hinter der Rückseite (bisher 0,4–0,8): 1,0 mm weiter vom Leser. Leser schaffte 3 cm durch Plexiglas (Steckbrief) → unkritisch, Lesetest an der ersten Karte.
+- Aufkleber liegt 1.6–2.0 mm hinter der Rückseite (bisher 0,4–0,8): 1,0 mm weiter vom Leser. Leser schaffte 3 cm durch Plexiglas (Steckbrief) → unkritisch, Lesetest an der ersten Karte.
 
 ## 5. Druckbarkeit (fertige STL in Druckausrichtung, Schichten 0,2 mm wie ein Slicer)
 
@@ -64,6 +64,6 @@ Frei = Fläche einer Schicht, die nicht auf der Schicht darunter steht (um 0,2 m
 
 | Datei | Höhe | frei (Summe) | wo | schmal (Summe) |
 | --- | --- | --- | --- | --- |
-| 14_karte_rahmen_orange.stl | 4.00 | 79 mm² | 0.2: 13 mm²; 0.4: 13 mm²; 0.6: 12 mm²; 0.8: 40 mm²; 2.4: 0 mm² | 1.0 mm² |
+| 14_karte_rahmen_orange.stl | 4.00 | 71 mm² | 0.2: 13 mm²; 0.4: 13 mm²; 0.6: 12 mm²; 0.8: 3 mm²; 1.0: 30 mm²; 2.4: 0 mm² | 1.0 mm² |
 | 15_karte_schiebeplatte_orange.stl | 3.80 | 53 mm² | 0.4: 53 mm² | 0.9 mm² |
 | 16_karte_nfc_deckel_orange.stl | 1.00 | 21 mm² | 0.4: 21 mm² | 0.1 mm² |

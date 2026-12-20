@@ -48,6 +48,7 @@ FENSTER_LUFT = par("KS_FENSTER_LUFT", 0.25, "festgelegt", "Rastfenster unten gr�
 FENSTER_LUFT_X = par("KS_FENSTER_LUFT_X", 0.4, "festgelegt", "Rastfenster seitlich größer als die Nase (mehr als das seitliche Spiel, damit die Nase immer einrastet)")
 FASE_F = par("KS_FASE_FENSTER", 0.5, "festgelegt", "Fase vorne am Coverfenster (gegen Elefantenfuß, wirkt wie Passepartout)")
 FASE_A = par("KS_FASE_AUSSEN", 0.4, "festgelegt", "Fase vorne am Kartenumriss (Vorderseite liegt beim Druck unten)")
+RILLE_T = par("KS_RILLE_T", 1.0, "festgelegt", "Rillentiefe der neuen Karte 1,0 (5 Schichten) statt 0,9: 0,9 fällt auf eine Schichtgrenze, der Slicer rundet zufällig")
 FASE_E = par("KS_FASE_EINLAUF", 0.5, "festgelegt", "Einlauffasen oben an Steg und Nut, unten an der Platte")
 
 # --- abgeleitete Lagen -----------------------------------------------------------------------------------------
@@ -76,12 +77,12 @@ LOCH_X = (W / 2 - NASE_B / 2 - FENSTER_LUFT_X, W / 2 + NASE_B / 2 + FENSTER_LUFT
 # Der Deckel kann nicht mehr heraus. Kein Kleber, kein filigraner Haken.
 NFC_Y = par("KS_NFC_Y", 14.3, "festgelegt", "Mitte des NFC-Aufklebers über der Kartenunterkante (bisher 13,5; 0,8 höher, damit unten 1,5 mm Wand bleiben)")
 NFC_R = M.NFC_D / 2 + 0.3
-SCH_T = par("KS_NFC_SCHACHT_T", 1.2, "festgelegt", "Schacht für den Deckel tief (ab Rückseite); 45° bis 1,0, darunter 0,2 senkrecht")
+SCH_T = par("KS_NFC_SCHACHT_T", 1.4, "festgelegt", "Schacht für den Deckel tief (ab Rückseite, 7 Schichten); 45° bis 1,0, darunter 0,4 senkrecht")
 SCH_A = par("KS_NFC_SCHACHT_A", 13.2, "festgelegt", "halbe Schachtbreite an der Rückseite (Aufkleber Ø 25 passt hindurch)")
 BETT_T = par("KS_NFC_BETT_T", 0.6, "festgelegt", "rundes Bett für den Aufkleber unter dem Schacht (Aufkleber 0,4 + 0,2 Luft)")
-DK_T = par("KS_NFC_DECKEL_T", 1.0, "festgelegt", "NFC-Deckel dick (5 Schichten); liegt 0,2 unter der Rückseite, nach außen höchstens bündig")
-DK_SP = par("KS_NFC_SPIEL", 0.14, "festgelegt", "Spiel Deckel ↔ 45°-Flanke senkrecht zur Schräge (waagrecht 0,2); nach außen gedrückt liegt der Deckel bündig")
-NOPPE = par("KS_NFC_NOPPE", (38.0, 1.9, 1.5, 0.4), "festgelegt", "Rastnoppe im Schachtboden: y, Radius unten, Radius oben, Höhe; Deckel hebt sich 0,4 (0,21 Spiel + 0,19 Biegung) → leichter Klick")
+DK_T = par("KS_NFC_DECKEL_T", 1.0, "festgelegt", "NFC-Deckel dick (5 Schichten); liegt 0,4 unter der Rückseite, nach außen gedrückt noch 0,05 darunter")
+DK_SP = par("KS_NFC_SPIEL", 0.25, "festgelegt", "Spiel Deckel ↔ 45°-Flanke senkrecht zur Schräge (waagrecht 0,35): beide Flächen sind 45°-Überhänge und hängen leicht durch")
+NOPPE = par("KS_NFC_NOPPE", (38.0, 2.1, 1.5, 0.6), "festgelegt", "Rastnoppe im Schachtboden (3 Schichten, 45°): y, Radius unten, Radius oben, Höhe; Deckel hebt sich 0,6 (0,35 Spiel + 0,25 Biegung) → leichter Klick")
 SY_E = NFC_Y - NFC_R                     # Schachtende unten (= Unterkante des Betts)
 DK_Y = (SY_E + 0.2, STOP_Y - 0.1)        # Deckel unten / oben (oben 0,1 unter der Plattenunterkante)
 
@@ -110,8 +111,8 @@ def nfc_deckel():
     y0, xa = DK_Y[0], a + 1.0
     weg = [keil_z(-1, 2, [(W / 2 - xa - 1, y0 - 0.01), (W / 2 - xa + 1.0, y0 - 0.01), (W / 2 - xa - 1, y0 + 2.0)]),   # Ecken unten schräg
            keil_z(-1, 2, [(W / 2 + xa - 1.0, y0 - 0.01), (W / 2 + xa + 1, y0 - 0.01), (W / 2 + xa + 1, y0 + 2.0)]),
-           keil_x(0, W, [(y0 - 0.01, z1 - 0.4), (y0 - 0.01, z1 + 0.01), (y0 + 0.4, z1 + 0.01)]),                    # Einlauf über die Noppe
-           kegel(W / 2, NOPPE[0], z1 - 0.4, 0.41, NOPPE[1] + 0.3 - 0.4, NOPPE[1] + 0.3 + 0.01)]                       # Rastmulde
+           keil_x(0, W, [(y0 - 0.01, z1 - 0.6), (y0 - 0.01, z1 + 0.01), (y0 + 0.6, z1 + 0.01)]),                    # Einlauf über die Noppe
+           kegel(W / 2, NOPPE[0], z1 - NOPPE[3], NOPPE[3] + 0.01, NOPPE[2] + 0.3, NOPPE[1] + 0.3 + 0.01)]            # Rastmulde
     weg += [box(W / 2 - 9, y - 0.5, -1, W / 2 + 9, y + 0.5, z0 + 0.4) for y in (32.0, 35.0)]                         # Griffrillen außen
     return dk - U(weg)
 
@@ -169,7 +170,10 @@ def karte_rahmen():
     nut_fase = U([keil_z(-1, Z_LIP, [(WAND + 0.01, H - e), (WAND + 0.01, H + 0.01), (WAND - e, H + 0.01)]),
                   keil_z(-1, Z_LIP, [(W - WAND - 0.01, H - e), (W - WAND + e, H + 0.01), (W - WAND - 0.01, H + 0.01)])])
     nfc = ext_xz(nfc_schacht_profil(), SY_E, STOP_Y + 0.5) + M.cyl_z(W / 2, NFC_Y, 0, SCH_T + BETT_T, NFC_R)   # Schacht + Bett
-    c = c - U([win, win_f, loch, steg_fase, nut_fase, nfc, M.karte_rille(), M.karte_fase(),
+    alt, M.RILLE_T = M.RILLE_T, RILLE_T
+    rille = M.karte_rille()
+    M.RILLE_T = alt
+    c = c - U([win, win_f, loch, steg_fase, nut_fase, nfc, rille, M.karte_fase(),
                vorderfase(umriss(), T, FASE_A)])
     return c + nfc_noppe()
 

@@ -563,6 +563,9 @@ Profilwert vorher. Alles andere bleibt auf dem Profilwert.
 | Qualität → Schichthöhe | Schichthöhe / erste Schicht | 0,2 / 0,2 (bleibt) – alle Höhen liegen im 0,2-mm-Raster (Lippen 5 Schichten, Spiel vorne 1 Schicht, Mulde 3 Schichten) |
 | Qualität → Präzision | Elefantenfußkompensation | 0,15 (0,1) – die Vorderseite liegt unten; Fenster und Umriss haben zusätzlich eine kleine Fase |
 | Struktur → Wände | Wandschleifen | 4 (2) – Schienen, Federbalken und Nase bestehen dann ganz aus Wandbahnen |
+| Struktur → Obere/untere Schalen | Obere Schalen | mindestens 5 Schichten – die Gleitflächen (Plattenvorderseite, Lippenrückseiten) liegen über Füllung und dürfen sich nicht aufwölben |
+| Qualität → Naht | Nahtposition | Hinten – und die Teile so auf die Platte legen, dass Kartenoberkante, Plattenkappe und Deckel-Oberende nach hinten zeigen: dann sitzt die Naht an den Enden, nicht an den Gleitkanten |
+| Qualität → Wandgenerator | Wandgenerator | Arachne (bleibt) – druckt die schmale Spitze der Rastnase sauber |
 | Struktur → Füllung | Fülldichte / Füllmuster | 15 % / Gyroid (Geradlinig) |
 | Geschwindigkeit → erste Schicht | Erste Schicht | 30 mm/s (50) – die erste Schicht ist die sichtbare Vorderseite |
 | Stützen | Stützen aktivieren | aus (bleibt) – keine Stelle braucht Stützen |
@@ -572,8 +575,8 @@ Profilwert vorher. Alles andere bleibt auf dem Profilwert.
 | Filament → Druckbett (Texturierte PEI) | Erste Schicht / Andere Schichten | 80 / 75 °C (70 / 70) – gegen Abheben der Ecken |
 | Filament → Kühlung | alle Werte | Profilwerte, **nicht** die Korpus-Kühlung (Schichtdauer 100 s / 70 s) |
 
-Rolle vorher trocknen (Elegoo: 60 °C, 8 h), feuchtes PETG zieht Fäden in den Schlitz der Platte.
-Nach dem Druck: Schlitz über der Mulde und Rastfenster frei von Fäden (Cutter); der Federbalken muss frei federn.
+Rolle vorher trocknen (Elegoo: 60 °C, 8 h), feuchtes PETG zieht Fäden in den Schlitz der Platte. STL nicht skalieren und nicht drehen (sie liegen schon richtig: Karte Vorderseite unten, Platte und Deckel Außenseite unten).
+Nach dem Druck: Schlitz über der Mulde, Rastfenster und NFC-Schacht frei von Fäden (Cutter); der Federbalken muss frei federn. Gleitflächen nicht schleifen.
 **Einzige freie Stellen laut Schichtprüfung:** Rille und Einführfase vorne unten liegen jetzt auf der Platte (je 3–4 Schichten mit
 30°-Überhang, Rillenboden als 2-mm-Brücke), auf der Platte drei Griffrillen (1-mm-Brücken). Darum an der ersten fertigen Karte im Kartenfach
 prüfen: Klick, kopfüber schütteln, kann dein Sohn sie herausziehen? Dazu den NFC-Lesetest. Am besten erst eine Karte drucken, dann den Rest. Hält die Karte zu fest oder zu locker,

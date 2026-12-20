@@ -93,7 +93,7 @@ Jeder Wert steht in `model.py` ganz oben. Ändert sich ein Wert, rechnet das Mod
 | `WAGO5` | 30 / 18,6 / 8,4 | WAGO 221-425 B, T, H |
 | `WAGO3` | 18,6 / 18,6 / 8,4 | WAGO 221-423 B, T, H |
 
-## Gestaltung festgelegt (161)
+## Gestaltung festgelegt (162)
 
 | Name | Wert (mm) | Bedeutung |
 | --- | --- | --- |
@@ -250,11 +250,12 @@ Jeder Wert steht in `model.py` ganz oben. Ändert sich ein Wert, rechnet das Mod
 | `KS_FENSTER_LUFT_X` | 0,4 | Rastfenster seitlich größer als die Nase (mehr als das seitliche Spiel, damit die Nase immer einrastet) |
 | `KS_FASE_FENSTER` | 0,5 | Fase vorne am Coverfenster (gegen Elefantenfuß, wirkt wie Passepartout) |
 | `KS_FASE_AUSSEN` | 0,4 | Fase vorne am Kartenumriss (Vorderseite liegt beim Druck unten) |
+| `KS_RILLE_T` | 1 | Rillentiefe der neuen Karte 1,0 (5 Schichten) statt 0,9: 0,9 fällt auf eine Schichtgrenze, der Slicer rundet zufällig |
 | `KS_FASE_EINLAUF` | 0,5 | Einlauffasen oben an Steg und Nut, unten an der Platte |
 | `KS_NFC_Y` | 14,3 | Mitte des NFC-Aufklebers über der Kartenunterkante (bisher 13,5; 0,8 höher, damit unten 1,5 mm Wand bleiben) |
-| `KS_NFC_SCHACHT_T` | 1,2 | Schacht für den Deckel tief (ab Rückseite); 45° bis 1,0, darunter 0,2 senkrecht |
+| `KS_NFC_SCHACHT_T` | 1,4 | Schacht für den Deckel tief (ab Rückseite, 7 Schichten); 45° bis 1,0, darunter 0,4 senkrecht |
 | `KS_NFC_SCHACHT_A` | 13,2 | halbe Schachtbreite an der Rückseite (Aufkleber Ø 25 passt hindurch) |
 | `KS_NFC_BETT_T` | 0,6 | rundes Bett für den Aufkleber unter dem Schacht (Aufkleber 0,4 + 0,2 Luft) |
-| `KS_NFC_DECKEL_T` | 1 | NFC-Deckel dick (5 Schichten); liegt 0,2 unter der Rückseite, nach außen höchstens bündig |
-| `KS_NFC_SPIEL` | 0,14 | Spiel Deckel ↔ 45°-Flanke senkrecht zur Schräge (waagrecht 0,2); nach außen gedrückt liegt der Deckel bündig |
-| `KS_NFC_NOPPE` | 38 / 1,9 / 1,5 / 0,4 | Rastnoppe im Schachtboden: y, Radius unten, Radius oben, Höhe; Deckel hebt sich 0,4 (0,21 Spiel + 0,19 Biegung) → leichter Klick |
+| `KS_NFC_DECKEL_T` | 1 | NFC-Deckel dick (5 Schichten); liegt 0,4 unter der Rückseite, nach außen gedrückt noch 0,05 darunter |
+| `KS_NFC_SPIEL` | 0,25 | Spiel Deckel ↔ 45°-Flanke senkrecht zur Schräge (waagrecht 0,35): beide Flächen sind 45°-Überhänge und hängen leicht durch |
+| `KS_NFC_NOPPE` | 38 / 2,1 / 1,5 / 0,6 | Rastnoppe im Schachtboden (3 Schichten, 45°): y, Radius unten, Radius oben, Höhe; Deckel hebt sich 0,6 (0,35 Spiel + 0,25 Biegung) → leichter Klick |

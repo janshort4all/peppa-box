@@ -135,8 +135,8 @@ def main():
         d1, d2 = ((alt ^ cut) - (R ^ cut)).volume(), ((R ^ cut) - (alt ^ cut)).volume()
         log(f"- y < {yb}: alte Karte minus neue {d1:.2f} mm³, neue minus alte {d2:.2f} mm³.")
     fase = (K.vorderfase(K.umriss(), M.CARD_T, K.FASE_A) ^ alt ^ M.box(-1, -1, -1, 71, 42.5, 5)).volume()
-    log(f"  (Unterschied = Fase {K.FASE_A} mm vorne an den Seitenkanten ({fase:.2f} mm³) und der neue NFC-Schacht hinten; beides nimmt nur weg, "
-        "die Karte wird nirgends größer.)")
+    log(f"  (Unterschied = Fase {K.FASE_A} mm vorne an den Seitenkanten ({fase:.2f} mm³) , Rille 0,1 tiefer, neuer NFC-Schacht hinten "
+        "und das um 0,8 mm höhere Aufkleberbett (unten wieder voll). Außen wird die Karte nirgends größer, siehe nächste Zeile.)")
     ganz = R + P
     raus = (ganz - K.slab(K.umriss(), 0, M.CARD_T)).volume()
     log(f"- Karte + Platte ragen über den alten Umriss (70 × 112 × 4, Ecken unten R 5, oben R 1,5) hinaus: {raus:.4f} mm³.")
@@ -162,7 +162,7 @@ def main():
         f"(1-mm-Deckel, 28 mm breit, an den Kanten geführt → leichter Klick). Ohne Hub blockiert er nach {kontakt(R, D, (0, 1, 0)):.2f} mm.")
     zmin = D.translate([0, 0, -starr]).bounding_box()[2]
     log(f"- Nach außen gedrückt steht der Deckel bei z {zmin:.2f} mm (0 = Rückseite, negativ hieße vorstehend); normal liegt er {K.SCH_T - K.DK_T:.1f} mm tiefer. "
-        "Nach hinten herausfallen kann er nicht (45°-Kanten greifen je 0,8 mm unter die Schachtflanken).")
+        f"Nach hinten herausfallen kann er nicht (45°-Kanten greifen je {K.SCH_A + 1.0 - K.DK_SP * math.sqrt(2) - K.SCH_A:.2f} mm unter die Schachtflanken).")
     log(f"- Mit eingesteckter Schiebeplatte: Deckel kann {kontakt(P, D, (0, 1, 0)):.2f} mm nach oben, dann steht er an der Plattenunterkante – "
         "das ist weniger, als er zum Verlassen der Rastmulde bräuchte; heraus kommt er nur, wenn die Platte draußen ist.")
     log(f"- Aufkleber liegt {K.SCH_T + K.BETT_T - M.NFC_T:.1f}–{K.SCH_T + K.BETT_T:.1f} mm hinter der Rückseite (bisher 0,4–0,8): 1,0 mm weiter vom Leser. "

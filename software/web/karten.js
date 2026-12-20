@@ -422,7 +422,7 @@ export function assistent(w, signal) {
   const fertigStand = () => {                                                    // Fertig-Seite: Stand der Dateien live
     const z = $('#fertigstand', w); if (!z || W.phase !== 'fertig') return;
     const html = M.standHtml(W.inhalt) || (W.box && W.box.zustand === 'bereit' ? '<div class="hinweis gut">Die Dateien sind auf der Box. Die Karte spielt sie auch ohne Internet.</div>'
-      : '<div class="hinweis">Die Box bereitet die Dateien noch vor. Die Karte spielt, sobald das fertig ist.</div>');
+      : '<div class="hinweis">Die Box prüft die Dateien und gleicht die Lautstärke an (etwa 1 bis 3 Minuten je Stunde Ton). Die Karte spielt, sobald das fertig ist.</div>');
     if (z.innerHTML !== html) z.innerHTML = html;
   };
   const dateienGewaehlt = async f => {
@@ -512,7 +512,7 @@ export function assistent(w, signal) {
       <h2>Fertig! Die Karte ist bespielt.</h2>
       ${coverBild(a.cover, '', titel)}<div class="titel" style="font-size:19px;font-weight:800">${esc(titel)}</div>
       ${nurBox ? `<div class="hinweis warn" style="text-align:left">${esc(a.meldung || '')}</div>` : '<p class="leise">Der Link steht jetzt auf der Karte.</p>'}
-      ${W.quelle === 'dateien' && W.inhalt ? `<div id="fertigstand" style="text-align:left">${M.standHtml(W.inhalt) || (W.box && W.box.zustand === 'bereit' ? '<div class="hinweis gut">Die Dateien sind auf der Box. Die Karte spielt sie auch ohne Internet.</div>' : '<div class="hinweis">Die Box bereitet die Dateien noch vor. Die Karte spielt, sobald das fertig ist.</div>')}</div>` : ''}
+      ${W.quelle === 'dateien' && W.inhalt ? `<div id="fertigstand" style="text-align:left">${M.standHtml(W.inhalt) || (W.box && W.box.zustand === 'bereit' ? '<div class="hinweis gut">Die Dateien sind auf der Box. Die Karte spielt sie auch ohne Internet.</div>' : '<div class="hinweis">Die Box prüft die Dateien und gleicht die Lautstärke an (etwa 1 bis 3 Minuten je Stunde Ton). Die Karte spielt, sobald das fertig ist.</div>')}</div>` : ''}
       <p class="leise klein">Zum Ausprobieren: Karte kurz abheben und wieder auflegen.</p></section>
       ${W.ausVorrat && W.ausVorrat.gedruckt ? `<section class="k erfolg"><h2>Etikett schon vorhanden</h2>
         <p class="leise">Das Etikett lag im Vorrat und ist jetzt dieser Karte zugeordnet. Es muss nicht noch einmal gedruckt werden.</p></section>`
@@ -520,7 +520,7 @@ export function assistent(w, signal) {
         ${zeigeEtikett(uri, titel)}
         <div class="stapel"><a class="btn haupt gross" href="/etikett/${esc(schl(uri))}.${S.karten && S.karten.etikett && S.karten.etikett.format === 'einschub' ? 'pdf' : 'png'}?laden=1" download>${symbol('laden')} Etikett laden</a></div>
         <p class="leise klein">Alle noch nicht gedruckten Etiketten gibt es gesammelt als Bogen unter „Karten“.</p></section>` : ''}
-      <div class="stapel"><button class="btn gross" id="nochmal">Noch eine Karte mit dieser Playlist</button>
+      <div class="stapel"><button class="btn gross" id="nochmal">${W.quelle === 'dateien' ? 'Noch eine Karte mit diesen Dateien' : 'Noch eine Karte mit dieser Playlist'}</button>
         <button class="btn gross" id="neue">${W.quelle === 'dateien' ? 'Andere Musik bespielen' : 'Andere Playlist bespielen'}</button><a class="btn hell gross" href="#/karten">Zu meinen Karten</a></div>`;
   };
   const fehlerZeigen = () => {

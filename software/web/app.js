@@ -25,6 +25,7 @@ const SEITEN = [
   {pfad: 'einstellungen/etiketten', name: 'Etiketten', nav: 'einstellungen', zurueck: 'einstellungen', laden: () => EINST().then(m => m.etiketten)},
   {pfad: 'einstellungen/software', name: 'Software-Update', nav: 'einstellungen', zurueck: 'einstellungen', laden: () => EINST().then(m => m.software)},
   {pfad: 'einstellungen/speicher', name: 'Speicher', nav: 'einstellungen', zurueck: 'einstellungen', laden: () => MEDIEN().then(m => m.speicherSeite)},
+  {pfad: 'einstellungen/wlan', name: 'WLAN', nav: 'einstellungen', zurueck: 'einstellungen', laden: () => EINST().then(m => m.wlan)},
   {pfad: 'einstellungen/zustand', name: 'Zustand der Box', nav: 'einstellungen', zurueck: 'einstellungen', laden: () => EINST().then(m => m.zustand)},
   {pfad: 'hilfe', name: 'Hilfe', nav: 'hilfe', laden: () => HILFE().then(m => m.hilfe)},
 ];

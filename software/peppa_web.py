@@ -54,8 +54,9 @@ BEDIENUNG_DATEI = einstellungen.lauf_pfad("bedienung")     # Bedienelemente live
 EINRICHTUNG = {"software/dienst_einrichten.sh", "software/lautsprecher_einrichten.sh",
                "software/bedienung_einrichten.sh", "software/peppa_ausgang.sh",
                "software/ausgabe.py", "software/ereignis.py",
-               "software/wlan_suche.sh"}     # die beiden laufen als installierte Kopie
+               "software/wlan_suche.sh", "software/wlan_verwalten.py"}     # laufen als installierte Kopie
 HELFER = "/usr/local/sbin/peppa-ausgang"
+WLAN_HELFER = "/usr/local/lib/peppa-box/wlan_verwalten"     # root-eigene Kopie von wlan_verwalten.py
 DIENSTE = ("peppa-player", "peppa-web", "raspotify", "peppa-stille", "peppa-standby")
 KONFIG = os.path.expanduser("~/.config/peppa-box")
 VORHER_DATEI = os.path.join(KONFIG, "vorherige_version.txt")
@@ -1156,6 +1157,64 @@ def medien_stueck(lesen, laenge, kopf):
     return erg
 
 
+# ---------------------------------------------------------------- WLAN verwalten (wlan_verwalten.py)
+
+WLAN_EINRICHTEN = ("Die WLAN-Verwaltung ist auf der Box noch nicht eingerichtet. Einmal per SSH "
+                   "'sh ~/peppa-box/software/dienst_einrichten.sh' ausführen.")
+
+
+def wlan_helfer(*args, eingabe=None, zeit=40):
+    """Ruft den WLAN-Helfer als root auf (sudo-Freigabe nur für die installierte Kopie). Das Passwort
+    geht nur über stdin, nie in die Befehlszeile oder ins Protokoll. Ergebnis: dict mit ok/meldung."""
+    test = os.environ.get("PEPPA_WLAN_HELFER")             # Tests: Skript direkt, ohne sudo
+    if TROCKEN and not test:
+        log("PROBELAUF, nicht ausgefuehrt: WLAN " + " ".join(args))
+        return {"ok": True, "meldung": "Probelauf", "wlans": [], "netze": []}
+    cmd = [sys.executable, test, *args] if test else ["sudo", "-n", WLAN_HELFER, *args]
+    try:
+        r = subprocess.run(cmd, input=eingabe or "", capture_output=True, text=True, timeout=zeit)
+    except FileNotFoundError:
+        return {"ok": False, "meldung": WLAN_EINRICHTEN}
+    except subprocess.TimeoutExpired:
+        return {"ok": False, "meldung": "Die Box hat zu lange gebraucht. Bitte noch einmal versuchen."}
+    zeilen = (r.stdout or "").strip().splitlines()
+    try:
+        erg = json.loads(zeilen[-1])
+        if isinstance(erg, dict):
+            return erg
+    except (IndexError, ValueError):
+        pass
+    fehler = (r.stderr or "").lower()
+    if "sudo" in fehler or "password" in fehler or "passwort" in fehler or r.returncode == 127:
+        return {"ok": False, "meldung": WLAN_EINRICHTEN}
+    return {"ok": False, "meldung": "Die WLAN-Verwaltung hat nicht geantwortet."}
+
+
+def wlan_suchen(daten):
+    return wlan_helfer("suchen")
+
+
+def wlan_hinzufuegen(daten):
+    ssid, pw = daten.get("ssid"), daten.get("passwort", "")
+    if not isinstance(ssid, str) or not isinstance(pw, str):
+        return {"ok": False, "meldung": "Bitte Name und Passwort angeben."}
+    return wlan_helfer("hinzufuegen", eingabe=json.dumps({"ssid": ssid, "passwort": pw,
+                                                           "verbinden": bool(daten.get("verbinden"))}))
+
+
+def _wlan_kennung(daten):
+    k = daten.get("kennung")
+    return k if isinstance(k, str) and len(k) <= 60 else ""
+
+
+def wlan_entfernen(daten):
+    return wlan_helfer("entfernen", _wlan_kennung(daten))
+
+
+def wlan_verbinden(daten):
+    return wlan_helfer("verbinden", _wlan_kennung(daten))
+
+
 AKTIONEN = {"/api/update/pruefen": update_pruefen, "/api/update/starten": update_starten,
             "/api/update/zurueck": zurueck, "/api/musik-neustart": musik_neu,
             "/api/neustart": box_neu, "/api/ausschalten": ausschalten}
@@ -1169,6 +1228,8 @@ SCHNELL = {"/api/klang": klang_setzen, "/api/lautstaerke": lautstaerke_setzen, "
            "/api/karten/abbrechen": karten_abbrechen, "/api/karten/umbenennen": karten_umbenennen,
            "/api/karten/entfernen": karten_entfernen, "/api/karten/gedruckt": karten_gedruckt, "/api/karten/vorrat": karten_vorrat,
            "/api/cover/neu": cover_neu, "/api/cover/titel": cover_titel,
+           "/api/wlan/suchen": wlan_suchen, "/api/wlan/hinzufuegen": wlan_hinzufuegen,
+           "/api/wlan/entfernen": wlan_entfernen, "/api/wlan/verbinden": wlan_verbinden,
            "/api/medien/neu": medien_neu, "/api/medien/aendern": medien_aendern, "/api/medien/loeschen": medien_loeschen}
 # Aktionen, deren Anfragetext eine Datei ist (kein JSON); die Parameter stehen in der Adresse (?s=...)
 ROH = {"/api/cover/hochladen": cover_hochladen}
@@ -1301,6 +1362,9 @@ class Handler(BaseHTTPRequestHandler):
             return self._antwort(200, ansagen_liste())
         if pfad == "/api/zustand":
             return self._antwort(200, zustand())
+        if pfad == "/api/wlan":
+            einstellungen.lauf_beruehren("seite")
+            return self._antwort(200, wlan_helfer("liste"))
         if pfad == "/api/einstellungen":
             return self._antwort(200, einstellungen_lesen())
         if pfad == "/api/meldungen":

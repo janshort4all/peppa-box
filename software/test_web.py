@@ -112,6 +112,47 @@ class Seite(unittest.TestCase):
         self.assertFalse(self.holen("/api/bedienung")["laeuft"])
         self.assertLess(einstellungen.lauf_alter("seite-bedienung"), 5)
 
+    def test_wlan_verwaltung_ueber_die_seite(self):
+        import shutil, stat, tempfile
+        d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d)
+        nm = os.path.join(d, "nm"); os.makedirs(nm)
+        with open(os.path.join(nm, "peppa-wlan.nmconnection"), "w") as f:
+            f.write("[connection]\nid=peppa-wlan\nuuid=11111111-1111-1111-1111-111111111111\nautoconnect-priority=10\n"
+                    "[wifi]\nssid=Zuhause\n[wifi-security]\nkey-mgmt=wpa-psk\npsk=geheimzuhause\n")
+        nmcli = os.path.join(d, "nmcli")
+        with open(nmcli, "w") as f:
+            f.write("#!/bin/sh\ncase \"$*\" in *active*) echo '11111111-1111-1111-1111-111111111111:802-11-wireless:peppa-wlan' ;;"
+                    " *'wifi list'*) echo 'Hotel:60:WPA2:2412 MHz' ;; esac\nexit 0\n")
+        os.chmod(nmcli, 0o755)
+        umg = {"PEPPA_WLAN_HELFER": os.path.join(os.path.dirname(peppa_web.__file__), "wlan_verwalten.py"),
+               "PEPPA_NM_CONNECTIONS": nm, "PEPPA_NMCLI": nmcli, "PEPPA_TROCKEN": "1",
+               "PEPPA_WLAN_STATUS": os.path.join(d, "status.json")}
+        with mock.patch.dict(os.environ, umg), mock.patch.object(peppa_web, "log") as log:
+            l = self.holen("/api/wlan")
+            self.assertTrue(l["ok"], l)
+            self.assertEqual(l["wlans"][0]["ssid"], "Zuhause")
+            st, erg = self.senden("/api/wlan/suchen", {})
+            self.assertEqual(erg["netze"][0]["ssid"], "Hotel")
+            st, erg = self.senden("/api/wlan/hinzufuegen", {"ssid": "Hotel", "passwort": "hotelpasswort1"})
+            self.assertTrue(erg["ok"], erg)
+            st, erg = self.senden("/api/wlan/verbinden", {"kennung": "peppa-wlan-Hotel"})
+            self.assertTrue(erg["ok"], erg)
+            st, erg = self.senden("/api/wlan/entfernen", {"kennung": "peppa-wlan-Hotel"})
+            self.assertTrue(erg["ok"], erg)
+            st, erg = self.senden("/api/wlan/entfernen", {"kennung": "peppa-wlan"})
+            self.assertFalse(erg["ok"])
+            protokoll = " ".join(str(c) for c in log.call_args_list)
+            self.assertNotIn("hotelpasswort1", protokoll)
+            self.assertNotIn("geheimzuhause", protokoll)
+
+    def test_wlan_ohne_einrichtung_sagt_was_zu_tun_ist(self):
+        with mock.patch.object(peppa_web, "TROCKEN", False), mock.patch.object(peppa_web.subprocess, "run",
+                               return_value=mock.Mock(returncode=1, stdout="", stderr="sudo: a password is required")):
+            erg = peppa_web.wlan_helfer("liste")
+        self.assertFalse(erg["ok"])
+        self.assertIn("dienst_einrichten.sh", erg["meldung"])
+
     def test_einstellungen_bedienung_speichern(self):
         st, erg = self.senden("/api/einstellungen", {"bedienung": {"touch_schwelle": 5, "felder": {"vor": 0, "zurueck": 2}}})
         self.assertTrue(erg["ok"], erg)
@@ -540,7 +581,7 @@ class Seite(unittest.TestCase):
         self.assertIn("dienst_einrichten.sh", erg["meldung"])
 
     def test_tonausgabe_gilt_als_einrichtung(self):
-        self.assertTrue({"software/ausgabe.py", "software/ereignis.py"} <= peppa_web.EINRICHTUNG)
+        self.assertTrue({"software/ausgabe.py", "software/ereignis.py", "software/wlan_verwalten.py"} <= peppa_web.EINRICHTUNG)
 
     def test_belegung_mit_doppelbelegung_und_einstellungen(self):
         b = self.holen("/api/belegung")

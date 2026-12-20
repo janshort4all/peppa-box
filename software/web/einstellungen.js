@@ -1,5 +1,5 @@
 // Einstellungen: Menü und Unterseiten (Zeiten, Lautstärke & Klang, Tasten & Touch, Etiketten, Software-Update, Zustand).
-import {$, NB, S, abo, boxAktion, datum, einstLaden, einstSpeichern, esc, fehlerText, fern, holen, ZEITLIMIT, kartenLaden, melden, sicher, symbol, toast, zustandLaden, zustandTexte} from './kern.js';
+import {$, NB, S, abo, boxAktion, datum, einstLaden, einstSpeichern, esc, fehlerText, fern, frage, holen, ZEITLIMIT, kartenLaden, melden, sicher, symbol, toast, zustandLaden, zustandTexte} from './kern.js';
 import {equalizer} from './klang.js';
 
 const QUELLE = {aufnahme: 'Aufnahme', sprache: 'Sprachausgabe', ton: 'nur Töne'};
@@ -16,6 +16,7 @@ const MENUE = [
   ['tasten', 'bedienung', 'Tasten & Touch', 'Touch-Felder, Drehknopf, Ein-Taste, Kopfhörer'],
   ['etiketten', 'etikett', 'Etiketten', 'Größe und Ränder, Testbogen'],
   ['speicher', 'musik', 'Speicher', 'Eigene Dateien auf der Box, freier Platz'],
+  ['wlan', 'wlan', 'WLAN', 'Gespeicherte WLANs, Hotel- oder Ferien-WLAN eintragen'],
   ['software', 'neu', 'Software-Update', 'Neue Fassung einspielen oder zurück'],
   ['zustand', 'akku', 'Zustand der Box', 'Akku, WLAN, Temperatur, Speicher'],
 ];
@@ -35,6 +36,7 @@ export function menue(w, signal) {
     if (z.version && z.version.datum) setze('software', 'Stand ' + datum(z.version.datum));
     const t = zustandTexte(z);
     setze('zustand', `Akku ${t.akku.wert} · WLAN ${t.wlan.wert} · Musik ${t.musik.wert}`);
+    if (z.wlan && z.wlan.name) setze('wlan', 'Verbunden mit ' + z.wlan.name);
   });
   abo(signal, 'einst', () => {
     const e = S.einst && S.einst.etikett;
@@ -432,4 +434,112 @@ export function zustand(w, signal) {
     $('#werte', w).innerHTML = z1('Musik', t.musik) + z1('WLAN', t.wlan) + z1('Temperatur', t.temp || {wert: '–'}) + z1('Speicher frei', t.platte) + z1('Stromversorgung', t.strom) + z1('Läuft seit', t.laufzeit);
   });
   $('#aansagen', w).addEventListener('click', () => fern('akku'), {signal});
+}
+
+// ------------------------------------------------------------ WLAN: gespeicherte WLANs, neues eintragen, wechseln
+
+const WECHSEL = {laeuft: 'wechselt gerade', ok: 'Wechsel geklappt', zurueck: 'ging nicht, zurück ins vorige WLAN', fehler: 'ging nicht'};
+const balken = s => `<span style="opacity:${s >= 70 ? 1 : s >= 45 ? .75 : s >= 20 ? .5 : .3}">${symbol('wlan')}</span>`;
+
+export function wlan(w, signal) {
+  w.innerHTML = `
+    <h1>WLAN</h1>
+    <p class="leise">Mit welchen WLANs sich die Box verbinden darf. Unterwegs: Handy-Hotspot an, Box verbindet sich, dann hier das Hotel- oder Ferien-WLAN eintragen.</p>
+    <section class="k"><h2>Gespeicherte WLANs</h2><div id="wliste" class="wlanliste"><p class="leise">Lädt …</p></div>
+      <div id="wwechsel"></div></section>
+    <section class="k"><h2>Neues WLAN eintragen</h2>
+      <button class="btn hell" id="wsuchen">${symbol('wlan')} WLANs in der Nähe suchen</button>
+      <div id="wnetze" class="wlanliste" style="margin-top:8px"></div>
+      <label class="leise klein" for="wssid" style="display:block;margin-top:12px">Name des WLANs (genau so geschrieben)</label>
+      <input type="text" id="wssid" maxlength="32" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <label class="leise klein" for="wpw" style="display:block;margin-top:10px">Passwort (leer lassen bei einem offenen WLAN)</label>
+      <div style="display:flex;gap:8px;align-items:center"><input type="password" id="wpw" maxlength="63" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1;min-width:0">
+        <button class="btn klein" id="wzeigen" type="button" style="flex:none">Zeigen</button></div>
+      <label class="zeile" style="margin-top:10px"><span>Gleich damit verbinden</span><input type="checkbox" class="schalter" id="wjetzt" checked></label>
+      <button class="btn haupt" id="wspeichern" style="margin-top:8px">Speichern</button>
+      <p class="leise klein">Klappt die Verbindung nicht innerhalb von etwa 45 Sekunden, geht die Box von selbst ins vorige WLAN zurück.
+        WLANs mit Anmeldeseite (oft in Hotels: Zimmernummer, Name, „Akzeptieren“) gehen nicht, dafür bleibt der Handy-Hotspot.</p></section>`;
+  let daten = null;
+  const zeigeWechsel = x => {
+    const e = $('#wwechsel', w);
+    if (!x) { e.innerHTML = ''; return; }
+    const art = x.zustand === 'ok' ? 'gut' : x.zustand === 'laeuft' ? '' : 'fehler';
+    e.innerHTML = `<div class="hinweis ${art}" style="margin-top:10px">Letzter Wechsel zu „${esc(x.ssid)}“: ${esc(WECHSEL[x.zustand] || x.zustand)}.</div>`;
+  };
+  const zeichnen = () => {
+    const l = $('#wliste', w);
+    if (!daten.ok) { l.innerHTML = `<div class="hinweis fehler">${esc(daten.meldung)}</div>`; return; }
+    const zeilen = daten.wlans.map(e => {
+      const marken = [e.verbunden ? '<span class="marke gut">verbunden</span>' : '',
+        e.heim ? '<span class="marke">Heim-WLAN</span>' : e.prioritaet === 5 ? '<span class="marke">Hotspot</span>' : '',
+        e.offen ? '<span class="marke warn">offen</span>' : ''].join(' ');
+      return `<div class="wlanzeile"><span class="mt"><b>${esc(e.ssid)}</b><span>${marken}</span></span><span class="reihe">
+        ${e.verbunden ? '' : `<button class="btn klein" data-verbinden="${esc(e.kennung)}">Verbinden</button>`}
+        ${e.heim || e.verbunden ? '' : `<button class="btn klein gefahr" data-loeschen="${esc(e.kennung)}" aria-label="${esc(e.ssid)} löschen">Löschen</button>`}</span></div>`;
+    });
+    if (daten.fremd_verbunden) zeilen.unshift(`<div class="wlanzeile"><span class="mt"><b>${esc(daten.fremd_verbunden)}</b><span><span class="marke gut">verbunden</span> <span class="leise klein">(von früher, hier nicht änderbar)</span></span></span></div>`);
+    l.innerHTML = zeilen.join('') || '<p class="leise">Noch keine WLANs gespeichert.</p>';
+    zeigeWechsel(daten.wechsel);
+  };
+  const laden = async () => {
+    try { daten = await holen('/api/wlan'); } catch (e) { daten = {ok: false, meldung: fehlerText(e)}; }
+    if (!signal.aborted) zeichnen();
+  };
+  const nachWechsel = r => {
+    if (!r.ok || !r.wechsel) { melden(r); laden(); return; }
+    laden().then(() => zeigeWechsel({zustand: 'laeuft', ssid: r.ssid}));
+    frage({titel: `Die Box wechselt zu „${r.ssid}“`, ok: 'Verstanden', abbrechen: 'Schließen',
+      text: `Das dauert bis zu ${r.frist_s} Sekunden. Klappt es nicht, geht sie ins vorige WLAN zurück. Diese Seite erreichst du danach nur, `
+        + `wenn das Handy im selben WLAN ist wie die Box: also jetzt mit dem Handy ebenfalls in „${r.ssid}“ gehen und die Seite neu öffnen `
+        + '(peppabox.local). Manche Hotel-WLANs lassen Geräte untereinander nicht sprechen; die Musik läuft dann trotzdem.'});
+    let n = 0;                                                                   // so lange nachsehen, bis die Box wieder antwortet
+    const nachsehen = async () => {
+      if (signal.aborted || n++ > 30) return;
+      try { const d = await holen('/api/wlan', 4000); daten = d; zeichnen(); if (d.wechsel && d.wechsel.zustand !== 'laeuft') return; } catch (e) { /* noch im Wechsel */ }
+      setTimeout(nachsehen, 5000);
+    };
+    setTimeout(nachsehen, 5000);
+  };
+  $('#wliste', w).addEventListener('click', async e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const eintrag = daten.wlans.find(x => x.kennung === (b.dataset.verbinden || b.dataset.loeschen)); if (!eintrag) return;
+    if (b.dataset.loeschen) {
+      if (!await frage({titel: `„${eintrag.ssid}“ löschen?`, text: 'Die Box verbindet sich dann nicht mehr von selbst mit diesem WLAN.', ok: 'Löschen', art: 'gefahr'})) return;
+      b.disabled = true; const r = await sicher('/api/wlan/entfernen', {kennung: eintrag.kennung}); melden(r); laden();
+    } else {
+      if (!await frage({titel: `Mit „${eintrag.ssid}“ verbinden?`, text: 'Die Box verlässt dafür das jetzige WLAN. Klappt es nicht, kommt sie zurück.', ok: 'Verbinden'})) return;
+      b.disabled = true; nachWechsel(await sicher('/api/wlan/verbinden', {kennung: eintrag.kennung}));
+    }
+  }, {signal});
+  $('#wsuchen', w).addEventListener('click', async e => {
+    const b = e.currentTarget, ziel = $('#wnetze', w);
+    b.disabled = true; ziel.innerHTML = '<p class="leise">Suche … (dauert ein paar Sekunden)</p>';
+    const r = await sicher('/api/wlan/suchen');
+    b.disabled = false;
+    if (!r.ok) { ziel.innerHTML = `<div class="hinweis fehler">${esc(r.meldung)}</div>`; return; }
+    const bekannt = new Set((daten && daten.wlans || []).map(x => x.ssid));
+    ziel.innerHTML = r.netze.length ? r.netze.map(n => `<button class="netz" type="button" data-ssid="${esc(n.ssid)}"><span aria-hidden="true">${balken(n.signal)}</span>
+        <span class="mt">${esc(n.ssid)}${bekannt.has(n.ssid) ? ' <span class="marke gut">gespeichert</span>' : ''}${n.offen ? ' <span class="marke warn">offen</span>' : ''}${n.wpa3 ? ' <span class="leise klein">(nur WPA3, klappt evtl. nicht)</span>' : ''}</span>
+        <span class="leise klein">${n.signal}${NB}%</span></button>`).join('')
+      : '<p class="leise">Keine WLANs gefunden.</p>';
+  }, {signal});
+  $('#wnetze', w).addEventListener('click', e => {
+    const b = e.target.closest('button.netz'); if (!b) return;
+    $('#wssid', w).value = b.dataset.ssid; $('#wpw', w).value = ''; $('#wpw', w).focus();
+  }, {signal});
+  $('#wzeigen', w).addEventListener('click', e => {
+    const f = $('#wpw', w), an = f.type === 'password'; f.type = an ? 'text' : 'password'; e.currentTarget.textContent = an ? 'Verbergen' : 'Zeigen';
+  }, {signal});
+  $('#wspeichern', w).addEventListener('click', async e => {
+    const ssid = $('#wssid', w).value, pw = $('#wpw', w).value;
+    if (!ssid.trim()) { toast('Bitte den Namen des WLANs eingeben.', 'fehler'); return; }
+    if (pw && pw.length < 8) { toast('Das Passwort muss mindestens 8 Zeichen haben.', 'fehler'); return; }
+    if (!pw && !await frage({titel: 'Offenes WLAN ohne Passwort?', text: 'Ohne Passwort speichern. Hat das WLAN doch eins, klappt die Verbindung nicht.', ok: 'Ohne Passwort speichern'})) return;
+    const b = e.currentTarget; b.disabled = true;
+    const r = await sicher('/api/wlan/hinzufuegen', {ssid, passwort: pw, verbinden: $('#wjetzt', w).checked});
+    b.disabled = false;
+    if (r.ok) { $('#wpw', w).value = ''; $('#wssid', w).value = ''; $('#wnetze', w).innerHTML = ''; }
+    if (r.ok && r.wechsel) nachWechsel(r); else { melden(r); laden(); }
+  }, {signal});
+  laden();
 }

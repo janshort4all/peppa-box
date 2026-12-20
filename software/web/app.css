@@ -100,7 +100,7 @@ details { margin-top: 10px; } details > summary { cursor: pointer; font-weight: 
 details > summary::-webkit-details-marker { display: none; }
 details > summary::before { content: '›'; font-size: 22px; line-height: 1; transition: transform .15s; width: 14px; }
 details[open] > summary::before { transform: rotate(90deg); }
-input[type=text], input[type=url], input[type=time], input[type=search], select, textarea { font: inherit; padding: 11px 13px; border-radius: 12px; border: 2px solid var(--rand);
+input[type=text], input[type=password], input[type=url], input[type=time], input[type=search], select, textarea { font: inherit; padding: 11px 13px; border-radius: 12px; border: 2px solid var(--rand);
        background: var(--bg); color: var(--text); min-height: 48px; width: 100%; }
 select { width: auto; } textarea { resize: vertical; }
 input:focus, select:focus, textarea:focus { border-color: var(--orange); outline: none; }
@@ -300,3 +300,14 @@ label.wahl + label.wahl { border-top: 1px solid var(--rand); }
 label.wahl input { margin-top: 3px; width: 20px; height: 20px; accent-color: var(--orange, #e8792b); flex: none; }
 .cover.wahlleer { display: grid; place-items: center; align-content: center; gap: 6px; aspect-ratio: 1; color: var(--leise); }
 .cover.wahlleer .sym, .cover.wahlleer svg { width: 34px; height: 34px; }
+
+/* WLAN-Verwaltung */
+.wlanliste { display: flex; flex-direction: column; }
+.wlanzeile { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--rand); }
+.wlanzeile:first-child { border-top: none; }
+.wlanzeile .mt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.wlanzeile .mt b { overflow-wrap: anywhere; }
+.wlanzeile .reihe { flex: none; gap: 6px; }
+.netz { width: 100%; text-align: left; display: flex; align-items: center; gap: 10px; padding: 10px 4px; background: none; border: none; border-top: 1px solid var(--rand); font: inherit; color: inherit; cursor: pointer; }
+.netz:first-child { border-top: none; }
+.netz .mt { flex: 1; overflow-wrap: anywhere; }

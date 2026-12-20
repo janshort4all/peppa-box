@@ -128,7 +128,7 @@ class Browser(unittest.TestCase):
         self.pg.set_default_timeout(8000)
 
     SEITEN = ("start", "karten", "karten/neu", "einstellungen", "einstellungen/zeiten", "einstellungen/ton", "einstellungen/tasten",
-              "einstellungen/etiketten", "einstellungen/speicher", "einstellungen/software", "einstellungen/zustand", "hilfe")
+              "einstellungen/etiketten", "einstellungen/speicher", "einstellungen/software", "einstellungen/wlan", "einstellungen/zustand", "hilfe")
 
     def test_alle_seiten_laden_ohne_fehler(self):
         for seite in self.SEITEN:
@@ -194,6 +194,46 @@ class Browser(unittest.TestCase):
             self.assertLessEqual(erreichbar[funktion], 2, funktion)
         for funktion in ("Musik neu starten", "Ausschalten", "Sparzustand", "Neue Karte bespielen", "Schlummer-Timer", "Karte von vorn"):
             self.assertEqual(erreichbar[funktion], 0, funktion)                 # Kernfunktionen direkt auf Start
+        self.assertEqual(self.fehler, [])
+
+    def test_wlan_eintragen_wechseln_loeschen(self):
+        d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d)
+        nm = os.path.join(d, "nm"); os.makedirs(nm)
+        with open(os.path.join(nm, "peppa-wlan.nmconnection"), "w") as f:
+            f.write("[connection]\nid=peppa-wlan\nuuid=11111111-1111-1111-1111-111111111111\nautoconnect-priority=10\n"
+                    "[wifi]\nssid=Zuhause\n[wifi-security]\nkey-mgmt=wpa-psk\npsk=geheimzuhause\n")
+        nmcli = os.path.join(d, "nmcli")
+        with open(nmcli, "w") as f:
+            f.write("#!/bin/sh\ncase \"$*\" in *active*) echo '11111111-1111-1111-1111-111111111111:802-11-wireless:peppa-wlan' ;;"
+                    " *'wifi list'*) printf 'Hotel Seeblick:66:WPA2:2412 MHz\\nZuhause:80:WPA2:2412 MHz\\n' ;; esac\nexit 0\n")
+        os.chmod(nmcli, 0o755)
+        umg = {"PEPPA_WLAN_HELFER": os.path.join(os.path.dirname(peppa_web.__file__), "wlan_verwalten.py"),
+               "PEPPA_NM_CONNECTIONS": nm, "PEPPA_NMCLI": nmcli, "PEPPA_TROCKEN": "1",
+               "PEPPA_WLAN_STATUS": os.path.join(d, "status.json")}
+        pg = self.pg
+        with mock.patch.dict(os.environ, umg):
+            pg.goto(self.url + "/#/einstellungen/wlan")
+            expect(pg.locator("#wliste")).to_contain_text("Zuhause")
+            expect(pg.locator("#wliste")).to_contain_text("Heim-WLAN")
+            expect(pg.locator("#wliste [data-loeschen]")).to_have_count(0)          # Heim-WLAN und aktives nie löschbar
+            pg.click("#wsuchen")
+            expect(pg.locator("#wnetze .netz")).to_have_count(2)
+            expect(pg.locator("#wnetze")).to_contain_text("gespeichert")
+            pg.click("#wnetze .netz >> text=Hotel Seeblick")
+            expect(pg.locator("#wssid")).to_have_value("Hotel Seeblick")
+            pg.fill("#wpw", "hotelpasswort")
+            self.assertEqual(pg.locator("#wpw").get_attribute("type"), "password")
+            pg.click("#wspeichern")
+            expect(pg.locator("dialog.frage")).to_contain_text("wechselt zu „Hotel Seeblick“")
+            pg.click("dialog.frage button[value=ja]")
+            expect(pg.locator("#wliste")).to_contain_text("Hotel Seeblick")
+            expect(pg.locator("#wpw")).to_have_value("")
+            with open(os.path.join(nm, "peppa-wlan-Hotel_Seeblick.nmconnection")) as f:
+                self.assertIn("psk=hotelpasswort", f.read())
+            pg.click("#wliste [data-loeschen]")
+            pg.click("dialog.frage button[value=ja]")
+            expect(pg.locator("#wliste")).not_to_contain_text("Hotel Seeblick")
         self.assertEqual(self.fehler, [])
 
     def test_fernbedienung_wie_an_der_box(self):

@@ -18,15 +18,15 @@ SCHALE = (222, 208, 184)
 
 
 def gurt():
-    """Gurtband als Schlaufe: zwei Stränge aus Kanal und hinter der Brücke nach oben (Darstellung)."""
-    kb, kt = H.KANAL
-    x0, x1 = M.W / 2 - 12.5, M.W / 2 + 12.5
+    """Gurtband in der U-Rinne (Darstellung): waagerecht quer, zwei Stränge nach oben."""
+    bw, tief, ab = H.RINNE
+    _, (xl, xr, z0, z1) = H.rinne_cs()
     yb = H.YA + H.ABST
-    s1 = M.box(x0, H.YA + 1.2, H.BAND_Z0 - 4, x1, H.YA + 2.4, H.Z_TOP + 40)
-    s2 = M.box(x0, yb + 0.2, H.BAND_Z0 + H.ABST - 2, x1, yb + 1.4, H.Z_TOP + 40)
-    unten = Manifold.hull(M.box(x0, H.YA + 1.2, H.BAND_Z0 - 4, x1, H.YA + 2.4, H.BAND_Z0 - 2.8) +
-                          M.box(x0, yb + 0.2, H.BAND_Z0 + H.ABST - 2, x1, yb + 1.4, H.BAND_Z0 + H.ABST - 0.8))
-    return s1 + s2 + unten
+    y0, y1 = yb - 2.6, yb - 1.4
+    quer = M.box(xl - 12.5, y0, z0 + 1, xr + 12.5, y1, z0 + 26)
+    li = M.box(xl - 12.5, y0, z0 + 1, xl + 12.5, y1, H.Z_TOP + 60)
+    re = M.box(xr - 12.5, y0, z0 + 1, xr + 12.5, y1, H.Z_TOP + 60)
+    return quer + li + re
 
 
 def main():
@@ -51,10 +51,10 @@ def main():
     dr = ImageDraw.Draw(cv)
     ft, fs = ImageFont.truetype(FONTB, 30), ImageFont.truetype(FONT, 19)
     dr.text((30, 18), "Peppa Box – Halterung fürs Auto (17_halterung_auto_PETG.stl)", fill=(50, 44, 38), font=ft)
-    dr.text((830, 70), "von hinten: Gurtband als Schlaufe", fill=(110, 100, 90), font=fs)
+    dr.text((830, 70), "von hinten: Gurtband in der U-Rinne, 2 Stränge", fill=(110, 100, 90), font=fs)
     dr.text((40, 810), "Schale allein", fill=(110, 100, 90), font=fs)
     dr.text((740, 610), "Schnitt durch die Mitte (x 70)", fill=(110, 100, 90), font=fs)
-    notiz = ["Lippe hinten oben", "Gurtkanal + Brücke", "Rückwand, 2 Fenster", "Federzunge + Nase",
+    notiz = ["Lippe hinten oben", "U-Rinne für das Gurtband", "Rückwand, 2 Fenster", "Federzunge + Nase",
              "Querriegel vorne", "Abstandsleiste unten"]
     for i, n in enumerate(notiz):
         dr.text((480, 880 + 30 * i), "– " + n, fill=(70, 62, 54), font=fs)

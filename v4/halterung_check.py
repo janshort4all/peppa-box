@@ -108,12 +108,14 @@ def main():
         cz = c[unten]
         for nm, sel in (("Lippe (Überhang 3,3)", cz[:, 2] > H.Z_OBEN - 1),
                         ("Fenster oben (Brücke)", (cz[:, 2] > 60) & (cz[:, 2] < 80) & (cz[:, 1] > H.YI - 1) & (cz[:, 1] < H.YA + 1)),
-                        ("Zungentasche / Nase", (cz[:, 1] < H.ZUNGE[1]) & (cz[:, 2] < 1.5) & (np.abs(cz[:, 0] - W / 2) < 30))):
+                        ("Zungentasche / Nase", (cz[:, 1] < H.ZUNGE[1]) & (cz[:, 2] < 1.5) & (np.abs(cz[:, 0] - W / 2) < 30)),
+                        ("Decke der Gurtrinne (4 mm Überhang)", (cz[:, 1] > H.YA + H.ABST - H.RINNE[1] - 0.5) & (cz[:, 2] > H.RINNE_Z0 + 20))):
             fl = a[unten][sel].sum()
             z(f"  - {nm}: {fl:.0f} mm²")
         rest = ~((cz[:, 2] > H.Z_OBEN - 1) | ((cz[:, 2] > 60) & (cz[:, 2] < 80) & (cz[:, 1] > H.YI - 1) & (cz[:, 1] < H.YA + 1)) |
-                 ((cz[:, 1] < H.ZUNGE[1]) & (cz[:, 2] < 1.5) & (np.abs(cz[:, 0] - W / 2) < 30)))
-        z(f"  - sonstige: {a[unten][rest].sum():.1f} mm² (Rundungen am Übergang, ≤ 1 mm breit)")
+                 ((cz[:, 1] < H.ZUNGE[1]) & (cz[:, 2] < 1.5) & (np.abs(cz[:, 0] - W / 2) < 30)) |
+                 ((cz[:, 1] > H.YA + H.ABST - H.RINNE[1] - 0.5) & (cz[:, 2] > H.RINNE_Z0 + 20)))
+        z(f"  - sonstige: {a[unten][rest].sum():.1f} mm² (unterste 0,4 mm an der Abstandsleiste, Enden der Rippen)")
         if rest.any():
             z(f"    Lage (x, y, z) Beispiel: {np.round(cz[rest][:3], 1).tolist()}")
 
@@ -133,17 +135,24 @@ def main():
     T_stand = G / math.cos(alpha)
     T_3g = 3 * G / math.cos(alpha)
     T_crash = 10 * G / math.sin(alpha)
-    kb = H.KANAL[0]
-    L = kb + 2.0
-    yb_b = H.ABST - H.KANAL[1]                     # Brücke hinter dem Kanal (Tiefe in y)
-    hz = H.Z_TOP - (H.BAND_Z0 + H.ABST)            # volle Höhe der Brücke (über der Schräge)
-    Wb = yb_b * hz ** 2 / 6
     rows = []
     zeilen_knick = []
+    # Gurt: ein Band, zwei Stränge (U-Rinne). Je Strang die Hälfte; an jeder Umlenkecke drückt das umgeschlagene Band
+    # mit √2 · T diagonal auf das Material über der Rinne (Mittelblock, mit der Rückwand verbunden).
+    bw, tief, ab = H.RINNE
+    _, (xl, xr, z0r, z1r) = H.rinne_cs()
+    h_mb = H.Z_TOP - z1r                                  # Mittelblock über der Rinne
+    l_mb = (xr - bw / 2) - (xl + bw / 2)
     for nm, T in (("Stand", T_stand), ("Schlagloch 3 g", T_3g), ("Aufprall hinten 10 g", T_crash)):
-        Mb = T * L / 12
-        s = 2 * Mb / Wb
-        rows.append((nm, "Brücke am Gurtkanal", s, "in der Schicht (x)", 40.0))
+        Ts = T / 2
+        F = math.sqrt(2) * Ts
+        # Mittelblock als Balken zwischen den Umlenkecken, nach oben gedrückt, eingespannt in die Rückwand über die Tiefe ABST
+        tau = 2 * F / (H.ABST * h_mb)                       # Schub im Anschluss an die Wand an einer Ecke (Kerbfaktor 2)
+        p_ecke = F / (2 * 1.3 * H.RINNE_R * math.pi / 4)     # Pressung Bandkante (2 Lagen à 1,3) auf den Eckradius
+        rows.append((nm, "Umlenkecke (Schub am Mittelblock)", tau, "in der Schicht", 40.0))
+        if "10 g" in nm:
+            rows.append((nm, "Umlenkecke (Pressung durch die Bandkante)", p_ecke, "in der Schicht", 40.0))
+    zeilen_knick.append(f"Rinne: Stränge {ab:.0f} mm auseinander, Mittelblock über der Rinne {l_mb:.0f} × {h_mb:.1f} mm, Umlenkradius {H.RINNE_R:.0f} mm.")
     # Boden-Kragarm vor den Eckumgriffen, Schnitt y = Y_WRAP, Schwerpunkt Box y 70 (angenommen, Mitte)
     lever = H.Y_WRAP - 70.0
     parts = [(W + 2 * (H.SP + H.WAND), H.BODEN, H.ZB + H.BODEN / 2), (H.WAND, H.RAND_H, H.RAND_H / 2), (H.WAND, H.RAND_H, H.RAND_H / 2)]
@@ -195,8 +204,10 @@ def main():
         z("")
         z(k)
     z("")
-    z(f"Gurt (Stabilit PP 25 mm, 80 kg ≈ 785 N), je Strang beim Aufprall {T_crash / 2:.0f} N → Sicherheit {785 / (T_crash / 2):.1f}; "
-      f"Klemmschloss 60 kg ≈ 589 N, ein Strang → {589 / (T_crash / 2):.1f}; im Stand {T_stand / 2:.0f} N je Strang.")
+    z(f"Gurt (Stabilit PP 25 mm, 80 kg ≈ 785 N): je Strang beim Aufprall {T_crash / 2:.0f} N. Am diagonalen Umschlag trägt das Band "
+      f"ungleich über die Breite; gerechnet mit halber Belastbarkeit (≈ 392 N) → Sicherheit {392 / (T_crash / 2):.1f}. "
+      f"Klemmschloss 60 kg ≈ 589 N an den Stangen, ein Strang → {589 / (T_crash / 2):.1f}; im Stand {T_stand / 2:.0f} N je Strang. "
+      "Oben läuft das Band waagerecht um beide Kopfstützenstangen (auch dort umgeschlagen).")
     z("")
     z(f"## Ergebnis: {'alle Prüfungen bestanden ✓' if ok_all else 'NICHT bestanden ✗'}")
     p = os.path.join(OUT, "PRUEFBERICHT_HALTERUNG.md")

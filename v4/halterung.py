@@ -10,7 +10,7 @@ Halt der Box nur über die Form:
 Einsetzen: Box auf Bodenhöhe von vorn einschieben, sie drückt die Zunge über die Rampe nach unten, Zunge schnappt vor der Box hoch.
 Herausnehmen: Rampe vorne mit dem Daumen nach unten drücken, Box nach vorn ziehen. Schale muss dabei hängen
 (oder vorne über eine Tischkante ragen), weil die Zunge nach unten federt.
-Gurtband (25 mm) läuft als geschlossene Schlaufe durch den Kanal hinten oben, um die Kopfstütze, Klemmschloss hinter der Kopfstütze.
+Gurtband (25 mm) liegt hinten oben in einer U-Rinne (Lehnenseite): unten waagerecht quer, zwei Stränge 90 mm auseinander nach oben,\noben um beide Kopfstützenstangen, Schnalle (Klemmschloss) an den Stangen. An den zwei Umlenkecken ist das Band diagonal umgeschlagen.
 
 Ausgaben (v4/out):
   17_halterung_auto_PETG.stl                  Druckteil, Druckausrichtung = Einbaulage (Boden auf der Platte)
@@ -47,9 +47,13 @@ LIPPE_T = hp("LIPPE_T", 3.0, "festgelegt", "Dicke der Lippe über der hinteren O
 LIPPE_Y = hp("LIPPE_Y", 137.5, "festgelegt", "Lippe reicht innen bis y (Box-Rückwand oben 137–140): 3,3 mm Überhang beim Druck, 2,5 mm Auflage auf dem Wandrand")
 LIPPE_ECK = hp("LIPPE_ECK", 2.5, "festgelegt", "an den Ecken greift die Lippe so weit über die Kontur")
 ABST = hp("ABST", 14.0, "festgelegt", "Abstand Rückwand ↔ Lehne (Band oben und Leiste unten gleich tief: Schale liegt parallel zur Lehne)")
-KANAL = hp("KANAL", (28.0, 4.0), "festgelegt", "Gurtkanal Breite × Tiefe (Stabilit Gurtband 25 mm, PP, Dicke ca. 1–1,5 mm)")
-BAND_X = hp("BAND_X", (30.0, 110.0), "festgelegt", "Band hinten oben, x von–bis")
-BAND_Z0 = hp("BAND_Z0", 112.0, "festgelegt", "Unterkante Band an der Wand (darunter 45°-Schräge, druckt ohne Stütze)")
+RINNE = hp("RINNE", (27.0, 4.0, 90.0), "festgelegt",
+           "U-Rinne für das Gurtband auf der Lehnenseite des Bandes: Breite, Tiefe, Abstand der zwei Stränge (Mitte–Mitte). "
+           "Stabilit Gurtband 25 mm PP, Dicke ca. 1–1,5 mm, an den Ecken doppelt (diagonal umgeschlagen)")
+RINNE_Z0 = hp("RINNE_Z0", 100.0, "festgelegt", "Unterkante der waagerechten Rinne (über der 45°-Schräge, volle Tiefe des Bandes)")
+RINNE_R = hp("RINNE_R", 15.0, "festgelegt", "Radius an den Umlenkecken: dort drückt das umgeschlagene Band mit seiner Kante, großer Radius = lange Anlage (Pressung)")
+BAND_X = hp("BAND_X", (2.0, 138.0), "festgelegt", "Band hinten oben, x von–bis (fast volle Breite)")
+BAND_Z0 = hp("BAND_Z0", 80.0, "festgelegt", "Unterkante Band an der Wand (darunter 45°-Schräge, druckt ohne Stütze); Fenster enden bei z 74")
 LEISTE = hp("LEISTE", (20.0, 120.0, 20.0), "festgelegt", "Abstandsleiste hinten unten: x von, x bis, Höhe an der Wand")
 FENSTER = hp("FENSTER", ((36.5, 103.5), 42.0, (42.0, 74.0)), "festgelegt",
              "2 Fenster hinten (USB-C rechts x 107,5–120,5, Lüftung links x 19,5–53,5, Anschlussfeld z 46,5–69,5): Mitten, Breite, z von–bis; Enden voll gerundet → Brücke beim Druck 10 mm")
@@ -90,22 +94,37 @@ def schale_grund():
     return boden + hinten + seiten + lippe
 
 
+def rinne_cs():
+    """Profil (x, z) der U-Rinne: waagerecht quer, an beiden Enden senkrecht nach oben offen. Ecken gerundet."""
+    bw, _, ab = RINNE
+    r = RINNE_R
+    xl, xr = W / 2 - ab / 2, W / 2 + ab / 2
+    z0, z1 = RINNE_Z0, RINNE_Z0 + bw
+    top = Z_TOP + 10
+    ch = (CrossSection.square([xr + bw / 2 - (xl - bw / 2), bw]).translate([xl - bw / 2, z0]) +
+          CrossSection.square([bw, top - z0]).translate([xl - bw / 2, z0]) +
+          CrossSection.square([bw, top - z0]).translate([xr - bw / 2, z0]))
+    ch = ch.offset(-6.0, JoinType.Round).offset(6.0, JoinType.Round)        # äußere Rinnenecken rund (R 6 < halbe Rinnenbreite)
+    gross = CrossSection.square([W + 200, top - z0 + 200]).translate([-100, z0 - 100])
+    mat = (gross - ch).offset(-r, JoinType.Round).offset(r, JoinType.Round)  # Umlenkecken (Material) rund
+    return gross - mat, (xl, xr, z0, z1)
+
+
 def band():
-    """Massives Band hinten oben mit Gurtkanal. Profil (y, z) mit 45° unten, Kanten gerundet, entlang x."""
+    """Massives Band hinten oben mit U-Rinne für das Gurtband (Lehnenseite). Profil (y, z) mit 45° unten, entlang x."""
     x0, x1 = BAND_X
     yb = YA + ABST
     pts = [(YA - 3.0, BAND_Z0 - 3.0), (yb, BAND_Z0 + ABST), (yb, Z_TOP), (YA - 3.0, Z_TOP)]
-    cs = CrossSection([pts]).offset(-2.0, JoinType.Round).offset(2.0, JoinType.Round)
+    cs = CrossSection([pts]).offset(-3.0, JoinType.Round).offset(3.0, JoinType.Round)
     b = ext_yz(cs, x0, x1)
     # an der Wand ungerundet weiter unter 45° (sonst entsteht an der Wand ein kleiner waagerechter Absatz)
-    keil = CrossSection([[(YA - 3.0, BAND_Z0 - 3.0), (YA + 4.0, BAND_Z0 + 4.0), (YA + 4.0, BAND_Z0 + 20.0), (YA - 3.0, BAND_Z0 + 20.0)]])
+    keil = CrossSection([[(YA - 3.0, BAND_Z0 - 3.0 - 0.03), (YA + 4.0, BAND_Z0 + 4.0 - 0.03), (YA + 4.0, BAND_Z0 + 20.0), (YA - 3.0, BAND_Z0 + 20.0)]])
     b = b + ext_yz(keil, x0, x1)
-    # Enden in der Draufsicht gerundet
-    b = b ^ slab(rr(x0, YA - 2, x1, yb + 0.01, 8.0), BAND_Z0 - 1, Z_TOP + 1).translate([0, 0, 0])
-    kb, kt = KANAL
-    kanal_cs = rr(W / 2 - kb / 2, YA - 0.5, W / 2 + kb / 2, YA + kt, 1.2)      # (x, y), senkrecht durch
-    b = b - slab(kanal_cs, BAND_Z0 - 5, Z_TOP + 5)
-    return b, (YA + kt, yb)
+    b = b ^ slab(rr(x0, YA - 2, x1, yb + 0.01, 8.0), BAND_Z0 - 4, Z_TOP + 1)   # Enden in der Draufsicht gerundet
+    _, tief, _ = RINNE
+    rcs, _ = rinne_cs()
+    b = b - ext_xz(rcs, yb - tief, yb + 5)
+    return b, (yb - tief, yb)
 
 
 def leiste():
@@ -192,7 +211,7 @@ def fuzzy_modifier():
     (xa, xb), bw, (z0, z1) = FENSTER
     for xc in (xa, xb):
         haut = haut - ext_xz(rr(xc - bw / 2 - 1.5, z0 - 1.5, xc + bw / 2 + 1.5, z1 + 1.5, (z1 - z0) / 2 + 1.5), YI - 3, YA + 3)
-    haut = haut - box(BAND_X[0] - 2, YA - 3, BAND_Z0 - 3, BAND_X[1] + 2, YA + 30, Z_TOP + 2)
+    haut = haut - box(BAND_X[0] - 2, YA - 3, BAND_Z0 - 6, BAND_X[1] + 2, YA + 30, Z_TOP + 2)
     haut = haut - box(LEISTE[0] - 2, YA - 3, ZB - 2, LEISTE[1] + 2, YA + 30, LEISTE[2] + 3)
     haut = haut - box(-40, -60, ZB - 2, W + 40, 0.5, RAND_H + 3)   # Platte vorne mit Zunge/Nase/Riegel bleibt glatt
     return haut

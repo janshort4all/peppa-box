@@ -1,8 +1,8 @@
-# Halterung fürs Auto (Stand 20.12.2026)
+# Halterung fürs Auto (Stand 21.12.2026)
 
 Die Box hängt im Fond hinten an der Lehne des Vordersitzes, das Gitter zeigt zum Kind. Eine Schale aus PETG in einem Teil,
-einfarbig beige, ohne Schrauben. **An der Box wird nichts befestigt.** Die Schale wird mit einer Gurtband-Schlaufe um die
-Kopfstütze gehängt. Gilt für beide Autos (Peugeot 508 SW II, Mercedes GLC 400 elektrisch); nur die Länge der Schlaufe ist je Auto anders.
+einfarbig beige, ohne Schrauben. **An der Box wird nichts befestigt.** Das Gurtband liegt hinten in einer U-Rinne der Schale,
+geht in zwei Strängen 9 cm auseinander nach oben und wird oben um beide Kopfstützenstangen gelegt und mit einem Klemmschloss geschlossen. Gilt für beide Autos (Peugeot 508 SW II, Mercedes GLC 400 elektrisch); nur die Länge der Schlaufe ist je Auto anders.
 
 Bilder: `halterung_ansicht.png` · Prüfbericht mit allen Rechnungen: `PRUEFBERICHT_HALTERUNG.md` · Modell: `v4/halterung.py`
 
@@ -28,7 +28,7 @@ Bilder: `halterung_ansicht.png` · Prüfbericht mit allen Rechnungen: `PRUEFBERI
 | Teil | Anzahl | Link |
 | --- | --- | --- |
 | Stabilit Gurtband Meterware 25 mm, Polypropylen, blau, 80 kg (vorhanden) | Länge je Auto, siehe unten | [BAUHAUS 10197267](https://www.bauhaus.info/gurtbaender/stabilit-gurtband-meterware/p/10197267) |
-| Stabilit Klemmschloss 25 mm, verzinkter Stahl, 60 kg | 1 (für das zweite Auto umstecken oder ein zweites) | [BAUHAUS 10197906](https://www.bauhaus.info/karabinerhaken/stabilit-klemmschloss/p/10197906) |
+| Stabilit Klemmschloss 25 mm, verzinkter Stahl, 60 kg | 1 je Auto (oder umstecken) | [BAUHAUS 10197906](https://www.bauhaus.info/karabinerhaken/stabilit-klemmschloss/p/10197906) |
 
 Nicht nehmen: Kunststoffschnallen aus demselben Regal (Patentschnalle, Gurtspanner, Hebelschnalle). Dafür ist keine Belastbarkeit angegeben.
 
@@ -89,12 +89,17 @@ An den Schlitzen darf kein Faden hängen bleiben.
 
 ## Gurtband und Länge
 
-- **Länge je Auto:** Kopfstützen-Umfang + 2 × Abstand Kopfstütze bis Oberkante der Schale + 15 cm für das Klemmschloss. Messen Sie den
-  Umfang mit einem Maßband an der Stelle, wo das Band laufen soll (am besten im Spalt zwischen Kopfstütze und Lehne, auf den Stangen).
+- **Weg des Bandes:** Hinten oben auf der Lehnenseite der Schale ist eine U-Rinne. Das Band liegt unten waagerecht quer darin und
+  geht an beiden Enden senkrecht nach oben heraus, als zwei Stränge 9 cm auseinander. Oben läuft es waagerecht um beide
+  Kopfstützenstangen, im Spalt zwischen Kopfstütze und Lehne, und wird dort mit dem Klemmschloss geschlossen. Nach oben laufen die
+  Stränge zu den Stangen leicht auseinander, das ist gewollt.
+- **Einfädeln:** Band einfach in die Rinne legen. An den beiden unteren Ecken schlägt es sich diagonal um, dort sind die Ecken mit
+  R 15 gerundet. Im Auto deckt die Lehne die Rinne ab. Das Band ist dünner als die Rinne tief ist (4 mm), auch doppelt an den Ecken.
+- **Länge je Auto:** 9 cm (Rinne quer) + 2 × Abstand Oberkante der Schale bis zu den Stangen + Weg um beide Stangen + 15 cm für
+  das Klemmschloss. Am einfachsten im Auto mit einer Schnur abmessen. Dabei die Schale so halten, dass die **Oberkante der Box unter
+  der Kinnhöhe des Kindes** liegt.
 - **Enden versiegeln:** Die Schnittenden kurz mit dem Feuerzeug anschmelzen, dann franst das PP-Band nicht aus.
-- **Einfädeln:** ein Ende von oben durch den Kanal hinten an der Schale, unter der Brücke durch und an der Lehnenseite wieder nach oben.
-  Beide Enden um die Kopfstütze legen und mit dem Klemmschloss hinter der Kopfstütze schließen. Damit stellen Sie auch die Höhe ein:
-  **Oberkante der Box unter Kinnhöhe des Kindes.** Das Klemmschloss sitzt hinten an der Kopfstütze, nicht in Reichweite des Kindes.
+- **Gerade ausrichten:** Hängt die Box schief, das Band in der Rinne etwas zur höheren Seite durchziehen.
 
 ## Einsetzen und Herausnehmen (Schale hängt im Auto)
 
@@ -107,8 +112,9 @@ An den Schlitzen darf kein Faden hängen bleiben.
 ## Festigkeit (Kurzfassung, Einzelheiten im Prüfbericht)
 
 Gerechnet mit 1,5 kg Box (noch nicht gewogen), bei 60 °C (geparktes Auto im Sommer, PETG hat dann etwa die halbe Festigkeit) und Kerbfaktor 2.
-Lastfälle: Stand, Schlagloch 3 g, Aufprall von hinten 10 g. Kleinste Sicherheit: 1,6 am Querriegel und 2,0 an der Zunge, beide nur beim
-Aufprall. Gurt 4,5-fach, Klemmschloss 3,4-fach, je Strang beim Aufprall 173 N, im Stand 10 N.
+Lastfälle: Stand, Schlagloch 3 g, Aufprall von hinten 10 g. Kleinste Sicherheit: 1,6 am Querriegel, 2,0 an der Zunge und 2,4 an den
+Umlenkecken der Rinne (Pressung durch die Bandkante), alle nur beim Aufprall. Gurt je Strang beim Aufprall 181 N. Gerechnet mit halber
+Belastbarkeit wegen des diagonalen Umschlags ist das 2,2-fach, das Klemmschloss 3,2-fach. Im Stand 11 N je Strang.
 
 **Grenzen:** Ein selbst gedrucktes Teil ist nicht crashgeprüft. Die Einheit hängt nur oben am Gurt. Bei einem Aufprall von hinten kann
 sie unten zum Kind hin ausschwingen, die Box bleibt dabei in der Schale. Im Hochsommer die Box nicht im geparkten Auto lassen, das gilt

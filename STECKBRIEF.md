@@ -33,7 +33,7 @@ Diese Datei fasst alle Entscheidungen bis hierher zusammen. Sie gehört in das P
 | Verdrahtung | **Komplett verdrahtet, exakt nach Verdrahtungsplan 08.11.** (Jan, 08.11. abends) |
 | Software | **09.11. (6): Stabilität** – Kopfhörer wechseln ohne Raspotify-Neustart (Tonausgabe `ausgabe.py`), Phantom-Berührungen gefiltert, Selbstreparatur mit wachsendem Abstand, Protokoll übersteht Neustarts, Diagnose auf der Eltern-Seite. **Am Pi: Update über die Seite, dann einmal `dienst_einrichten.sh` + Neustart** (Nachtrag 09.11. (6)) |
 | Gummiecken | **Nicht montiert (Jan 20.12.):** Der Boden der Box ist wie ursprünglich, ohne Füße. **09.11.:** vier einzelne Gummiecken aus orangem TPU, **verschraubt** über die Eckschrauben des Bodens (3,0 × 16 durch PETG-Hülse), Form **C** (20/8 mm), ohne Änderung am Gehäuse (Nachträge 09.11.). Im Modell, geprüft. TPU gekauft (TINMORRY 95A Orange, 09.11.). Als Nächstes: Schrauben 3,0 × 16 kaufen, C16 + Hülsen drucken |
-| Halterung Auto | **20.12.: Druckdatei fertig** `v4/out/17_halterung_auto_PETG.stl` + Modifier `17f`, Anleitung `v4/out/HALTERUNG_AUTO.md`. Vor dem Druck: Box-Höhe hinten messen. Gurt Stabilit PP 25 mm blau + Klemmschloss 60 kg (Nachtrag 20.12.2026 (7)) |
+| Halterung Auto | **20.12.: Druckdatei fertig** `v4/out/17_halterung_auto_PETG.stl` + Modifier `17f`, Anleitung `v4/out/HALTERUNG_AUTO.md`. Vor dem Druck: Box-Höhe hinten messen. Gurt Stabilit PP 25 mm blau in U-Rinne, 2 Stränge 9 cm, oben um beide Stangen, Klemmschloss 60 kg (Nachträge 20.12.2026 (7), 21.12.2026) |
 
 ## Hardware (endgültig)
 
@@ -1369,3 +1369,13 @@ Recherche in den offenen Issues und im CHANGELOG von librespot (Stand 17.11.2026
   - Überhänge nur an der Lippe (3,3 mm), an den Fensterbrücken (10 mm) und an Rippenenden.
   - Festigkeit bei 1,5 kg, 60 °C und Kerbfaktor 2: kleinste Sicherheit 1,6 (Querriegel) und 2,0 (Zunge), jeweils beim Aufprall von hinten mit 10 g. Gurt 4,5-fach, Klemmschloss ([BAUHAUS 10197906](https://www.bauhaus.info/karabinerhaken/stabilit-klemmschloss/p/10197906), 60 kg) 3,4-fach.
 - **Offen:** Box wiegen; Box-Höhe hinten links/rechts messen (`SP_OBEN` 0,6 gilt für 139,6–140,4); Riemen links montiert? (Eckumgriff 12 mm dahinter, `Y_WRAP`); Lehnenneigung beider Autos (optionaler Keil); Länge der Gurtschlaufe je Auto (Umfang Kopfstütze messen).
+
+## Nachtrag 21.12.2026 – Halterung: Gurt in U-Rinne, zwei Stränge
+
+- **Frage Jan:** Der Gurt ging als ein Strang aus der Mitte nach oben, muss sich oben aber um beide Kopfstützenstangen legen und spreizt sich zum V (verdreht sich, Kantenlast, Schale kann pendeln). **Entscheidung Jan:** oben einfach um beide Stangen, mit gekaufter Schnalle; an der Schale eine Führung, sodass zwei Stränge mit Abstand hochgehen (Vorschlag 8 cm). Haken an den Stangen abgelehnt.
+- **Umgesetzt (`v4/halterung.py`):** Der Gurtkanal in der Mitte entfällt. Das massive Band hinten oben geht jetzt fast über die ganze Breite (x 2–138, ab z 80 mit 45°-Schräge, Fenster enden bei z 74).
+  - Auf der Lehnenseite eine **U-Rinne**, 27 breit und 4 tief (`RINNE`): unten waagerecht ab z 100, zwei senkrechte Ausgänge **90 mm** auseinander (9 statt 8 cm: Maximum mit Wandmaterial daneben, bremst seitliches Kippen am besten).
+  - Umlenkecken **R 15** (`RINNE_R`), dort liegt das diagonal umgeschlagene Band mit der Kante an. Die äußeren Rinnenecken haben R 6.
+  - Einfädeln durch Einlegen, die Lehne deckt die Rinne ab.
+- **Prüfung bestanden:** Netz dicht, Kollision 0, Einschiebeweg frei. Neue Zeilen: Umlenkecke Schub 2,2 MPa (Sicherheit 9,1) und Pressung durch die Bandkante 8,4 MPa (2,4) beim Aufprall. Gurt je Strang 181 N, mit halber Belastbarkeit wegen des Umschlags 2,2-fach, Klemmschloss 3,2-fach. Neuer Überhang: Decke der Rinne, 4 mm. Volumen 320 cm³.
+- **Beim Bauen gefunden:** Eine Rundung mit R 15 auf die Rinne selbst (27 breit) hätte sie ganz gelöscht. Deshalb jetzt getrennt: R 6 an der Rinne, R 15 nur am Material. Das Profil ist geprüft (Bild der Rinne).

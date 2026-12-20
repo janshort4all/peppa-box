@@ -128,7 +128,7 @@ class Browser(unittest.TestCase):
         self.pg.set_default_timeout(8000)
 
     SEITEN = ("start", "karten", "karten/neu", "einstellungen", "einstellungen/zeiten", "einstellungen/ton", "einstellungen/tasten",
-              "einstellungen/etiketten", "einstellungen/software", "einstellungen/zustand", "hilfe")
+              "einstellungen/etiketten", "einstellungen/speicher", "einstellungen/software", "einstellungen/zustand", "hilfe")
 
     def test_alle_seiten_laden_ohne_fehler(self):
         for seite in self.SEITEN:

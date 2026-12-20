@@ -1,5 +1,6 @@
 // Karten: Liste mit Covern, Etiketten (40 × 40 mm) zum Herunterladen und der Assistent "Karte bespielen".
-import {$, S, TYPEN, abo, coverBild, esc, frage, hochladen, karteLaden, kartenLaden, melden, sicher, symbol, toast} from './kern.js';
+import {$, S, TYPEN, abo, bus, coverBild, esc, frage, hochladen, karteLaden, kartenLaden, melden, sicher, symbol, toast} from './kern.js';
+import * as M from './medien.js';
 
 const schl = uri => uri.split(':').slice(1).join('_');           // spotify:playlist:ABC -> playlist_ABC
 const typName = t => TYPEN[t] || 'Spotify';
@@ -74,6 +75,7 @@ async function ausschnittWaehlen(datei) {
     zeichnen();
   });
 }
+export async function coverHochladen(datei, schluessel) { return bildHochladen(datei, schluessel); }
 async function bildHochladen(datei, schluessel) {
   const ausschnitt = await ausschnittWaehlen(datei);
   if (!ausschnitt) return {ok: null, abgebrochen: true};
@@ -90,9 +92,19 @@ function kachel(k, imFach) {
     k.vorrat ? '<span class="marke vorrat" title="Etikett ohne Karte. Die Karte dazu bespielst du später.">Vorrat, noch keine Karte</span>' : '',
     k.gedruckt ? '<span class="marke gut">Etikett gedruckt</span>' : '<span class="marke warn">Etikett offen</span>',
     k.auf_karte === false ? '<span class="marke" title="Der Link steht nicht auf der Karte, sondern nur in dieser Box.">nur in dieser Box</span>' : '',
+    boxMarke(k),
   ].join('');
   return `<button class="kachel ${imFach ? 'imfach' : ''} ${k.vorrat ? 'vorrat' : ''}" data-uid="${esc(k.uid)}">${coverBild(k.cover, '', k.titel)}
     <div class="t">${esc(k.titel)}</div><div class="marken">${marken}</div></button>`;
+}
+
+/** Kennzeichnung: spielt die Karte ohne Internet (Dateien auf der Box)? */
+function boxMarke(k) {
+  if (k.vorrat || k.quelle === 'spotify' || !k.quelle) return '';
+  const z = k.box ? k.box.zustand : 'leer';
+  if (z === 'bereit') return `<span class="marke gut" title="Spielt Dateien von der Box, auch ohne Internet.">${k.quelle === 'beides' ? 'Spotify + Box' : 'Auf der Box'}</span>`;
+  if (z === 'in_arbeit') return '<span class="marke warn">Dateien in Arbeit</span>';
+  return `<span class="marke warn">${k.quelle === 'box' ? 'Dateien fehlen' : 'Dateien unbrauchbar'}</span>`;
 }
 
 function etikettbox(e, liste) {
@@ -151,6 +163,7 @@ export function liste(w, signal) {
     <h1>Karten</h1>
     <p class="leise">Alle Karten, die die Box kennt. Tippe eine Karte an für Etikett, Name und mehr.</p>
     <a class="btn haupt gross" href="#/karten/neu" style="margin-bottom:14px">${symbol('plus')} Neue Karte bespielen</a>
+    <p class="leise klein" id="offlinezahl" style="margin:-6px 0 12px"></p>
     <section class="k" id="etikettbox"></section>
     <div id="raster"></div>
     <a class="k zeilenlink" href="#/einstellungen/etiketten">${symbol('etikett')}<span class="mt"><b>Etiketten einstellen</b><span class="leise klein">Größe, Ränder, Testbogen</span></span>${symbol('rechts', 'pfeil')}</a>`;
@@ -170,6 +183,8 @@ export function liste(w, signal) {
     $('#etikettbox', w).innerHTML = etikettbox(d.etikett, d.karten);
     bandStart(w, signal);
     if (offen && $('#druckhilfe', w)) $('#druckhilfe', w).open = true;
+    const nOffline = d.karten.filter(k => k.offline).length;
+    $('#offlinezahl', w).innerHTML = nOffline ? `${nOffline} ${nOffline === 1 ? 'Karte spielt' : 'Karten spielen'} auch ohne Internet (Dateien auf der Box). <a href="#/einstellungen/speicher">Speicher</a>` : '';
     const nVorrat = d.karten.filter(k => k.vorrat).length, nKarten = d.karten.length - nVorrat;
     if (!nVorrat) kFilter = 'alle';
     const sichtbar = d.karten.filter(k => kFilter === 'alle' || (kFilter === 'vorrat') === !!k.vorrat);
@@ -219,7 +234,12 @@ function detail(uid, signal) {
     $('[data-a=weg]', d).lastChild.textContent = k.vorrat ? ' Aus dem Vorrat entfernen' : ' Aus der Liste entfernen';
     $('#d-gedruckt', d).checked = k.gedruckt;
     if (document.activeElement !== $('#d-name', d)) $('#d-name', d).value = k.titel;
-    $('#d-info', d).innerHTML = `${esc(typName(k.typ))} · ${k.vorrat ? 'noch keine Karte' : 'Kartennummer ' + esc(k.uid)} · <a href="${esc(k.link)}" target="_blank" rel="noopener">in Spotify öffnen</a>`
+    $('#d-box', d).innerHTML = k.vorrat ? '' : k.box
+      ? `<a class="btn" href="#/karten/inhalt?k=${esc(k.box.id)}" data-a="box">${symbol('musik')} Dateien auf der Box (${k.box.titel_anzahl} Titel, ${esc((M.ZUSTAND[k.box.zustand] || ['', k.box.zustand])[1])})</a>`
+      : k.quelle === 'spotify' ? `<label class="btn" for="d-dateien">${symbol('musik')} Auf die Box laden (für unterwegs)</label>
+          <input type="file" id="d-dateien" multiple accept="${M.ANNEHMEN}" hidden>
+          <p class="leise klein" style="margin:0">Hast du dieses Hörspiel oder Album als Dateien (z. B. von CD)? Dann spielt die Karte sie von der Box, auch ohne WLAN.</p>` : '';
+    $('#d-info', d).innerHTML = `${esc(typName(k.typ))} · ${k.vorrat ? 'noch keine Karte' : 'Kartennummer ' + esc(k.uid)}${k.typ === 'lokal' ? '' : ` · <a href="${esc(k.link)}" target="_blank" rel="noopener">in Spotify öffnen</a>`}`
       + (k.vorrat ? '<br>Etikett drucken und auf eine leere Karte kleben. Danach „Karte dafür bespielen“ tippen und genau diese Karte auflegen. Das Etikett wird ihr dann von allein zugeordnet.' : '')
       + (k.auf_karte === false ? '<br>Der Link steht nicht auf der Karte, sondern nur in dieser Box. Die Karte spielt nur hier.' : '');
   };
@@ -235,6 +255,7 @@ function detail(uid, signal) {
       <label class="zeile" style="border:0;padding:4px 0"><span>Etikett ist gedruckt</span><input type="checkbox" class="schalter" id="d-gedruckt"></label>
       <button class="btn" data-a="cover">${symbol('neu')} Cover neu suchen</button>
       <label class="btn" for="d-bild">${symbol('bild')} Eigenes Bild wählen</label><input type="file" id="d-bild" accept="image/*" hidden>
+      <div class="stapel" id="d-box"></div>
       <button class="btn" data-a="neu">${symbol('karten')} Karte neu bespielen</button>
       <button class="btn gefahr" data-a="weg">${symbol('papierkorb')} Aus der Liste entfernen</button>
     </div>`;
@@ -244,12 +265,13 @@ function detail(uid, signal) {
     const b = e.target.closest('[data-a]'); if (!b) return;
     const k = finden(); if (!k) return;
     const a = b.dataset.a;
-    if (a === 'zu') schliessen();
+    if (a === 'zu' || a === 'box') schliessen();
     if (a === 'cover') { b.disabled = true; melden(await sicher('/api/cover/neu', {uri: k.uri}), 'Cover aktualisiert.'); b.disabled = false; await neu(); }
     if (a === 'neu') { vorbelegt = k.link; schliessen(); location.hash = '#/karten/neu'; }
     if (a === 'weg') {
       if (await frage({titel: k.vorrat ? 'Aus dem Vorrat entfernen?' : 'Aus der Liste entfernen?', text: k.vorrat ? 'Das Etikett wird nicht mehr geführt. Du kannst es jederzeit neu anlegen.' : 'Die Karte selbst bleibt unverändert. Legst du sie wieder auf, erscheint sie wieder in der Liste.', ok: 'Entfernen', art: 'gefahr'})) {
-        melden(await sicher('/api/karten/entfernen', {uid: k.uid})); schliessen(); kartenLaden();
+        const dateien = !!k.box && await frage({titel: 'Dateien auch von der Box löschen?', text: `„${k.box.titel}“ liegt auf der Box (${k.box.titel_anzahl} Titel). Gelöscht wird nur, wenn keine andere Karte die Dateien benutzt.`, ok: 'Ja, löschen', abbrechen: 'Behalten', art: 'gefahr'});
+        melden(await sicher('/api/karten/entfernen', {uid: k.uid, dateien})); schliessen(); kartenLaden();
       }
     }
   });
@@ -262,6 +284,14 @@ function detail(uid, signal) {
   $('#d-gedruckt', d).addEventListener('change', async e => {
     const k = finden(); if (!k) return;
     melden(await sicher('/api/karten/gedruckt', {uids: [k.uid], wert: e.target.checked}), 'Gespeichert.'); kartenLaden();
+  });
+  d.addEventListener('change', async e => {
+    if (e.target.id !== 'd-dateien') return;
+    const k = finden(), f = [...e.target.files]; e.target.value = '';
+    if (!k || !f.length) return;
+    const erg = await M.hochladen(f, {spotify: k.uri});
+    if (!erg.ok) { melden(erg); return; }
+    schliessen(); location.hash = '#/karten/inhalt?k=' + erg.inhalt;
   });
   $('#d-bild', d).addEventListener('change', async e => {
     const k = finden(), f = e.target.files[0]; e.target.value = '';
@@ -279,18 +309,22 @@ function detail(uid, signal) {
 
 // ------------------------------------------------------------ Assistent: Karte bespielen
 
-const STUFEN = ['Link einfügen', 'Karte auflegen', 'Fertig'];
+const STUFEN = ['Link einfügen', 'Karte auflegen', 'Fertig'], STUFEN_DATEIEN = ['Dateien wählen', 'Karte auflegen', 'Fertig'];
 const STUFE_VON = {eingabe: 1, warten: 2, belegt: 2, andere: 2, fehler: 2, fertig: 3};
 
 export function assistent(w, signal) {
-  const W = {phase: 'eingabe', text: vorbelegt || '', info: null, fehler: null, suche: false, nr: 0, auftrag: null, start: 0, erg: null, danach: null, t: Date.now()};
+  const W = {phase: 'eingabe', text: vorbelegt || '', info: null, fehler: null, suche: false, nr: 0, auftrag: null, start: 0, erg: null, danach: null, t: Date.now(),
+             quelle: 'spotify', inhalt: null, box: null};
   vorbelegt = null;
-  w.innerHTML = `<h1>Karte bespielen</h1><p class="leise">In drei Schritten bekommt eine Karte ihre Playlist. Cover und Etikett entstehen von allein.</p>
+  const boxLink = /^https?:\/\/[^/]+\/k\/([0-9a-f]{12})/i.exec(W.text);           // „Karte neu bespielen“ einer Box-Karte
+  const vorInhalt = new URLSearchParams(location.hash.split('?')[1] || '').get('lokal') || (boxLink && boxLink[1].toLowerCase());
+  if (vorInhalt) { W.quelle = 'dateien'; W.inhalt = vorInhalt; W.text = ''; }
+  w.innerHTML = `<h1>Karte bespielen</h1><p class="leise">In drei Schritten bekommt eine Karte ihre Musik: eine Spotify-Playlist oder eigene Dateien. Cover und Etikett entstehen von allein.</p>
     <ol class="stufen" id="stufen"></ol><div id="b"></div>`;
   kartenLaden();
 
   const stufen = () => {
-    $('#stufen', w).innerHTML = STUFEN.map((s, i) => `<li data-n="${i + 1}" class="${STUFE_VON[W.phase] === i + 1 ? 'jetzt' : STUFE_VON[W.phase] > i + 1 ? 'fertig' : ''}">${s}</li>`).join('');
+    $('#stufen', w).innerHTML = (W.quelle === 'dateien' ? STUFEN_DATEIEN : STUFEN).map((s, i) => `<li data-n="${i + 1}" class="${STUFE_VON[W.phase] === i + 1 ? 'jetzt' : STUFE_VON[W.phase] > i + 1 ? 'fertig' : ''}">${s}</li>`).join('');
   };
   const bekannt = uri => (S.karten && S.karten.karten || []).find(k => k.uri === uri) || null;   // Karte oder Vorrat zu dieser Playlist
   const etikettMoeglich = () => !S.karten || !S.karten.etikett || S.karten.etikett.verfuegbar;
@@ -298,9 +332,13 @@ export function assistent(w, signal) {
     ? `<img class="etikettvorschau" src="/etikett/${esc(schl(uri))}.png?t=${W.t}" alt="Etikett: ${esc(titel || '')}" onerror="this.remove()">` : '';
 
   // ---- Schritt 1: Link einfügen, Cover wird von allein gesucht
+  const quellwahl = () => `<div class="quellwahl" role="group" aria-label="Was soll die Karte spielen?">
+      <button data-quelle="spotify" class="${W.quelle === 'spotify' ? 'an' : ''}" aria-pressed="${W.quelle === 'spotify'}">${symbol('link')} Spotify-Link<span>Playlist, Album, Hörbuch</span></button>
+      <button data-quelle="dateien" class="${W.quelle === 'dateien' ? 'an' : ''}" aria-pressed="${W.quelle === 'dateien'}">${symbol('musik')} Eigene Dateien<span>vom Handy oder PC, spielt ohne Internet</span></button></div>`;
   const eingabeZeigen = () => {
     W.phase = 'eingabe'; stufen();
-    $('#b', w).innerHTML = `<section class="k"><h2>Spotify-Link der Playlist</h2>
+    if (W.quelle === 'dateien') { dateienZeigen(); return; }
+    $('#b', w).innerHTML = quellwahl() + `<section class="k"><h2>Spotify-Link der Playlist</h2>
       <p class="leise klein" style="margin-top:0">In Spotify: Playlist öffnen → drei Punkte → <b>Teilen</b> → <b>Link kopieren</b>. Dann hier einfügen.</p>
       <textarea id="link" rows="2" placeholder="https://open.spotify.com/playlist/…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Spotify-Link"></textarea>
       <div class="reihe" style="margin-top:8px">${navigator.clipboard && navigator.clipboard.readText ? `<button class="btn" id="einfuegen">${symbol('einfuegen')} Aus Zwischenablage einfügen</button>` : ''}
@@ -331,6 +369,74 @@ export function assistent(w, signal) {
         <label class="btn klein" for="eigenes">${symbol('bild')} Eigenes Bild wählen</label><input type="file" id="eigenes" accept="image/*" hidden></div>
       ${etikettMoeglich() ? `<div class="trenner" style="margin-top:12px"><div class="leise klein" style="text-align:center">So sieht dein Etikett aus (${S.karten && S.karten.etikett ? S.karten.etikett.groesse_mm : 40} × ${S.karten && S.karten.etikett ? S.karten.etikett.groesse_mm : 40} mm)</div>${zeigeEtikett(i.uri, i.titel)}</div>` : ''}`;
   };
+  // ---- Schritt 1 (eigene Dateien): auswählen, hochladen läuft im Hintergrund, Name und Cover kommen aus den Dateien
+  const dateienZeigen = () => {
+    $('#b', w).innerHTML = quellwahl() + `<section class="k"><h2>Eigene Dateien</h2>
+      <p class="leise klein" style="margin-top:0">Hörbücher, Hörspiele oder Musik als Dateien. Sie kommen auf die Box und spielen dort auch ohne Internet, genau wie eine Spotify-Karte.</p>
+      <div id="boxvorschau"></div></section>
+      <button class="btn haupt gross" id="weiter" ${W.inhalt ? '' : 'disabled'}>Weiter: Karte bespielen</button>
+      <p class="leise klein" style="text-align:center;margin:6px 0 0">Du kannst die Karte schon bespielen, während die Dateien noch hochladen.</p>`;
+    boxZeigen();
+  };
+  let boxSig = null;
+  const boxZeigen = () => {
+    const ziel = $('#boxvorschau', w); if (!ziel) return;
+    const sig = JSON.stringify([W.inhalt, W.box, M.stand(W.inhalt), M.L.fehler]);
+    if (sig === boxSig && ziel.innerHTML) return;
+    boxSig = sig;
+    if (!W.inhalt) { ziel.innerHTML = M.waehler('a-dateien'); return; }
+    const b = W.box;
+    if (!b) { ziel.innerHTML = `<div class="vorschau">${coverBild(null, 'suche')}<div class="leise">Die Box nimmt die Dateien an …</div></div>`; return; }
+    const [art, text] = M.ZUSTAND[b.zustand] || ['', b.zustand];
+    const fokus = document.activeElement && document.activeElement.id;
+    const name = $('#a-name', w) ? $('#a-name', w).value : null;
+    ziel.innerHTML = `<div class="vorschau">${coverBild(b.cover ? b.cover + '&t=' + W.t : null, '', b.titel)}
+        <div><span class="marke ${art}">${esc(text)}</span><div class="titel" style="margin-top:6px">${esc(b.titel)}</div>
+        <div class="leise klein">${b.dateien} ${b.dateien === 1 ? 'Datei' : 'Dateien'}${b.titel_anzahl ? ` · ${b.titel_anzahl} Titel · ${M.zeit(b.dauer_ms)}` : ''}</div></div></div>
+      ${M.standHtml(W.inhalt)}
+      ${b.fehler ? `<div class="hinweis warn">${b.fehler} ${b.fehler === 1 ? 'Datei lässt' : 'Dateien lassen'} sich nicht abspielen. Details unter „Bearbeiten“.</div>` : ''}
+      <label class="klein leise" for="a-name" style="display:block;margin-top:12px">Name (steht auf dem Etikett)</label>
+      <div class="reihe"><input type="text" id="a-name" maxlength="80" placeholder="${esc(b.titel)}" value="${esc(name ?? (b.titel_eigen ? b.titel : ''))}" autocomplete="off"><button class="btn" id="a-namesp">Speichern</button></div>
+      <label class="klein leise" for="a-spotify" style="display:block;margin-top:10px">Cover und Name von Spotify (optional): Link zum Hörbuch oder Album</label>
+      <div class="reihe"><input type="text" id="a-spotify" value="${esc(b.spotify_link || '')}" placeholder="https://open.spotify.com/…" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn" id="a-spsp">Übernehmen</button></div>
+      <div class="reihe" style="margin-top:10px"><label class="btn klein" for="a-bild">${symbol('bild')} Eigenes Bild als Cover</label><input type="file" id="a-bild" accept="image/*" hidden>
+        <a class="btn klein" href="#/karten/inhalt?k=${esc(W.inhalt)}">${symbol('einstellungen')} Bearbeiten (Reihenfolge, Cover)</a></div>
+      ${M.waehler('a-dateien', 'Weitere Dateien hinzufügen', false)}`;
+    if (fokus && $('#' + fokus, w)) $('#' + fokus, w).focus();
+  };
+  const boxLaden = async () => {
+    if (!W.inhalt) return;
+    try {
+      const r = await fetch('/api/medien/inhalt?k=' + encodeURIComponent(W.inhalt), {cache: 'no-store'}), d = await r.json();
+      if (d.ok) W.box = d; else if (!M.stand(W.inhalt).dateien) { W.inhalt = null; W.box = null; toast(d.meldung || 'Diese Dateien gibt es nicht mehr.', 'fehler'); if (W.phase === 'eingabe') dateienZeigen(); }
+    } catch (e) { /* Aussetzer: beim nächsten Mal */ }
+    if (W.phase === 'eingabe' && W.quelle === 'dateien') { boxZeigen(); const wb = $('#weiter', w); if (wb) wb.disabled = !W.inhalt; }
+    fertigStand();
+  };
+  const fertigStand = () => {                                                    // Fertig-Seite: Stand der Dateien live
+    const z = $('#fertigstand', w); if (!z || W.phase !== 'fertig') return;
+    const html = M.standHtml(W.inhalt) || (W.box && W.box.zustand === 'bereit' ? '<div class="hinweis gut">Die Dateien sind auf der Box. Die Karte spielt sie auch ohne Internet.</div>'
+      : '<div class="hinweis">Die Box bereitet die Dateien noch vor. Die Karte spielt, sobald das fertig ist.</div>');
+    if (z.innerHTML !== html) z.innerHTML = html;
+  };
+  const dateienGewaehlt = async f => {
+    const erg = await M.hochladen(f, {inhalt: W.inhalt});
+    if (!erg.ok) { melden(erg); return; }
+    if (erg.uebersprungen) toast(`${erg.uebersprungen} ${erg.uebersprungen === 1 ? 'Datei ist keine Audiodatei und wurde' : 'Dateien sind keine Audiodateien und wurden'} übersprungen.`);
+    W.inhalt = erg.inhalt; W.t = Date.now();
+    await boxLaden();
+  };
+  const boxAendern = async daten => {
+    const erg = await sicher('/api/medien/aendern', {inhalt: W.inhalt, ...daten});
+    melden(erg, 'Gespeichert.');
+    if (erg.ok) { W.box = erg; W.t = Date.now(); boxSig = null; boxZeigen(); setTimeout(boxLaden, 1500); }
+  };
+  M.waehlerAn(w, 'a-dateien', dateienGewaehlt, signal);
+  bus.addEventListener('hochladen', () => { if (W.phase === 'eingabe' && W.quelle === 'dateien') boxZeigen(); fertigStand(); }, {signal});
+  const boxTakt = setInterval(() => { if (document.visibilityState === 'visible' && W.inhalt && (!W.box || W.box.zustand === 'in_arbeit' || M.stand(W.inhalt).offen)) boxLaden(); }, 2000);
+  signal.addEventListener('abort', () => clearInterval(boxTakt));
+  if (W.inhalt) boxLaden();
+
   let tipp = null;
   const pruefen = async (neu = false) => {
     const text = W.text.trim(), n = ++W.nr;
@@ -367,7 +473,7 @@ export function assistent(w, signal) {
     $('#b', w).innerHTML = `<section class="k warten"><div class="fach">${symbol('karten')}</div>
       <h2 id="wtitel"></h2><p class="leise" id="wtext"></p><div class="grosszahl" id="wrest"></div>
       <div class="vorschau" style="grid-template-columns:70px 1fr;text-align:left;max-width:340px;margin:14px auto 0">${coverBild(a.cover, '', a.titel || '')}
-        <div><div class="leise klein">bekommt die Playlist</div><div class="titel" style="font-size:17px">${esc(a.titel || (W.info && W.info.titel) || 'Playlist')}</div></div></div>
+        <div><div class="leise klein">${W.quelle === 'dateien' ? 'bekommt die Dateien' : 'bekommt die Playlist'}</div><div class="titel" style="font-size:17px">${esc(a.titel || (W.info && W.info.titel) || 'Playlist')}</div></div></div>
       ${W.ausVorrat ? `<p class="leise klein" style="margin-top:12px"><b>Nimm die Karte mit dem Etikett „${esc(W.ausVorrat.titel)}“.</b> ${W.ausVorrat.gedruckt ? '' : 'Das Etikett ist noch nicht als gedruckt markiert.'}</p>` : ''}</section>
       <button class="btn gross" id="abbrechen">Abbrechen</button>`;
     wartenAktualisieren(kd);
@@ -400,6 +506,7 @@ export function assistent(w, signal) {
       <h2>Fertig! Die Karte ist bespielt.</h2>
       ${coverBild(a.cover, '', titel)}<div class="titel" style="font-size:19px;font-weight:800">${esc(titel)}</div>
       ${nurBox ? `<div class="hinweis warn" style="text-align:left">${esc(a.meldung || '')}</div>` : '<p class="leise">Der Link steht jetzt auf der Karte.</p>'}
+      ${W.quelle === 'dateien' && W.inhalt ? `<div id="fertigstand" style="text-align:left">${M.standHtml(W.inhalt) || (W.box && W.box.zustand === 'bereit' ? '<div class="hinweis gut">Die Dateien sind auf der Box. Die Karte spielt sie auch ohne Internet.</div>' : '<div class="hinweis">Die Box bereitet die Dateien noch vor. Die Karte spielt, sobald das fertig ist.</div>')}</div>` : ''}
       <p class="leise klein">Zum Ausprobieren: Karte kurz abheben und wieder auflegen.</p></section>
       ${W.ausVorrat && W.ausVorrat.gedruckt ? `<section class="k erfolg"><h2>Etikett schon vorhanden</h2>
         <p class="leise">Das Etikett lag im Vorrat und ist jetzt dieser Karte zugeordnet. Es muss nicht noch einmal gedruckt werden.</p></section>`
@@ -408,7 +515,7 @@ export function assistent(w, signal) {
         <div class="stapel"><a class="btn haupt gross" href="/etikett/${esc(schl(uri))}.png?laden=1" download>${symbol('laden')} Etikett laden</a></div>
         <p class="leise klein">Alle noch nicht gedruckten Etiketten gibt es gesammelt als Bogen unter „Karten“.</p></section>` : ''}
       <div class="stapel"><button class="btn gross" id="nochmal">Noch eine Karte mit dieser Playlist</button>
-        <button class="btn gross" id="neue">Andere Playlist bespielen</button><a class="btn hell gross" href="#/karten">Zu meinen Karten</a></div>`;
+        <button class="btn gross" id="neue">${W.quelle === 'dateien' ? 'Andere Musik bespielen' : 'Andere Playlist bespielen'}</button><a class="btn hell gross" href="#/karten">Zu meinen Karten</a></div>`;
   };
   const fehlerZeigen = () => {
     $('#b', w).innerHTML = `<section class="k"><h2>Das hat nicht geklappt</h2><div class="hinweis fehler">${esc((W.erg && W.erg.meldung) || 'Es ist ein Fehler aufgetreten.')}</div>
@@ -436,21 +543,40 @@ export function assistent(w, signal) {
     W.info = {...W.info, titel: erg.titel}; W.t = Date.now(); pruefungZeigen();
   };
   w.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'titelfeld') { e.preventDefault(); titelSpeichern(); } }, {signal});
+  w.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.target.id === 'a-name' || e.target.id === 'a-spotify')) { e.preventDefault(); $(e.target.id === 'a-name' ? '#a-namesp' : '#a-spsp', w).click(); } }, {signal});
   const bildAusZwischenablage = e => [...((e.clipboardData && e.clipboardData.files) || [])].find(f => f.type.startsWith('image/'));
   document.addEventListener('paste', e => {                       // Screenshot aus der Zwischenablage, egal wo der Fokus steht
     const bild = bildAusZwischenablage(e);
-    if (bild && W.phase === 'eingabe' && !document.querySelector('dialog[open]')) { e.preventDefault(); bildSpeichern(bild); }
+    if (bild && W.phase === 'eingabe' && W.quelle === 'spotify' && !document.querySelector('dialog[open]')) { e.preventDefault(); bildSpeichern(bild); }
   }, {signal});
   w.addEventListener('paste', e => {
     if (e.target.id === 'link' && !bildAusZwischenablage(e)) setTimeout(() => { eingabeAendern(e.target.value); clearTimeout(tipp); pruefen(); }, 0);
   }, {signal});
   w.addEventListener('change', async e => {
+    if (e.target.id === 'a-bild') {
+      const f = e.target.files[0]; e.target.value = '';
+      if (!f || !W.inhalt) return;
+      const erg = await bildHochladen(f, 'lokal_' + W.inhalt);
+      if (!erg.abgebrochen) { melden(erg, 'Eigenes Bild gespeichert.'); W.t = Date.now(); boxSig = null; boxLaden(); }
+      return;
+    }
     if (e.target.id !== 'eigenes') return;
     const f = e.target.files[0]; e.target.value = '';
     if (f) bildSpeichern(f);
   }, {signal});
   w.addEventListener('click', async e => {
+    const qb = e.target.closest('[data-quelle]');
+    if (qb && W.phase === 'eingabe') { W.quelle = qb.dataset.quelle; boxSig = null; eingabeZeigen(); return; }
+    if (e.target.closest('[data-a=weiterladen]')) { M.weiter(); return; }
     const id = (e.target.closest('button') || {}).id;
+    if (id === 'a-namesp') { boxAendern({titel: $('#a-name', w).value}); return; }
+    if (id === 'a-spsp') { boxAendern({spotify: $('#a-spotify', w).value.trim() || null}); return; }
+    if (id === 'weiter' && W.quelle === 'dateien') {
+      if (!W.inhalt) return;
+      const b = W.box || {};
+      W.info = {ok: true, uri: 'peppa:lokal:' + W.inhalt, titel: b.titel, cover: b.cover, schluessel: 'lokal_' + W.inhalt, typ: 'lokal'};
+      bespielen(false); return;
+    }
     if (id === 'einfuegen') {
       try { const t = await navigator.clipboard.readText(); $('#link', w).value = t; eingabeAendern(t); clearTimeout(tipp); pruefen(); }
       catch (x) { toast('Der Browser erlaubt das Einfügen nicht. Bitte den Link ins Feld tippen und „Einfügen“ wählen.', 'fehler'); $('#link', w).focus(); }
@@ -468,7 +594,7 @@ export function assistent(w, signal) {
     if (id === 'ueber') bespielen(true);
     if (id === 'andere') { await sicher('/api/karten/abbrechen', {}); W.phase = 'andere'; zeigen(); }
     if (id === 'nochmal' && W.phase === 'fertig') { W.phase = 'andere'; zeigen(); }
-    if (id === 'neue') { W.text = ''; W.info = null; W.fehler = null; W.phase = 'eingabe'; zeigen(); }
+    if (id === 'neue') { W.text = ''; W.info = null; W.fehler = null; W.inhalt = null; W.box = null; boxSig = null; W.phase = 'eingabe'; zeigen(); }
     if (id === 'nochmalversuchen') { if (W.info) bespielen(false); else { W.phase = 'eingabe'; zeigen(); } }
     if (id === 'zurueck') { W.phase = 'eingabe'; zeigen(); }
   }, {signal});

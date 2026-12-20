@@ -15,6 +15,7 @@ const MENUE = [
   ['ton', 'ton', 'Lautstärke & Klang', 'Höchst- und Startlautstärke, Equalizer, Ansagen'],
   ['tasten', 'bedienung', 'Tasten & Touch', 'Touch-Felder, Drehknopf, Ein-Taste, Kopfhörer'],
   ['etiketten', 'etikett', 'Etiketten', 'Größe und Ränder, Testbogen'],
+  ['speicher', 'musik', 'Speicher', 'Eigene Dateien auf der Box, freier Platz'],
   ['software', 'neu', 'Software-Update', 'Neue Fassung einspielen oder zurück'],
   ['zustand', 'akku', 'Zustand der Box', 'Akku, WLAN, Temperatur, Speicher'],
 ];

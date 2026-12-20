@@ -31,9 +31,11 @@ fi
 # --- Player
 sudo tee /etc/systemd/system/peppa-player.service > /dev/null <<EOF
 [Unit]
-Description=Peppa Box Player (Karten, Spotify)
-After=network-online.target raspotify.service
-Wants=network-online.target
+Description=Peppa Box Player (Karten, Spotify, eigene Dateien)
+# Nicht auf das Netz warten (20.12.2026): ohne WLAN spielen Karten mit eigenen Dateien sofort. Die Spotify-Teile
+# kuemmern sich selbst um das Netz (Selbstreparatur). Auch nicht nach Raspotify ordnen: Raspotify wartet auf das Netz,
+# der Player wuerde sonst mitwarten.
+After=sound.target
 # nie aufgeben, egal wie oft er neu starten muss
 StartLimitIntervalSec=0
 
@@ -357,6 +359,17 @@ if ! python3 -c "import PIL" > /dev/null 2>&1 || ! fc-list 2> /dev/null | grep -
              sudo apt-get install -y --no-install-recommends python3-pil fonts-dejavu-core > /dev/null 2>&1 \
                  || echo "Bildprogramm nicht installiert (Etiketten gehen erst nach 'sudo apt install python3-pil')."; }
 fi
+
+# --- ffmpeg fuer eigene Audiodateien (Hochladen in der Eltern-App, Abspielen ohne Internet). Ohne geht alles
+#     andere weiter; die Eltern-Seite meldet beim Hochladen, dass ffmpeg fehlt.
+if ! command -v ffmpeg > /dev/null 2>&1 || ! command -v ffprobe > /dev/null 2>&1; then
+    echo "Installiere ffmpeg fuer eigene Audiodateien (einige Minuten) ..."
+    sudo apt-get install -y --no-install-recommends ffmpeg > /dev/null 2>&1 \
+        || { sudo apt-get update > /dev/null 2>&1 || true
+             sudo apt-get install -y --no-install-recommends ffmpeg > /dev/null 2>&1 \
+                 || echo "ffmpeg nicht installiert (eigene Dateien gehen erst nach 'sudo apt install ffmpeg')."; }
+fi
+mkdir -p "$HOME/peppa-medien" && chmod 700 "$HOME/peppa-medien"
 
 # --- Lautsprecher (I2S, Software-Lautstaerke, Raspotify-Ausgabe) und Kopfhoerer-Mischer
 sh "$ORDNER/lautsprecher_einrichten.sh" || echo "Lautsprecher-Einrichtung mit Fehler beendet (siehe oben)."

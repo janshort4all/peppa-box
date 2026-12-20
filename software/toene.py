@@ -56,6 +56,7 @@ ANSAGEN = {
     "bereit": "Peppa Box bereit – viel Spaß!",
     "tschuess": "Tschüss, bis bald!",
     "karte_leer": "Auf dieser Karte ist noch keine Musik.",
+    "nicht_fertig": "Diese Karte ist noch nicht fertig. Bitte gleich noch einmal versuchen.",
     "karte_auflegen": "Leg eine Karte auf!",
     "ruhezeit": "Jetzt ist Ruhezeit. Gute Nacht!",
     "moment": "Einen Moment, die Musik kommt gleich.",
@@ -92,6 +93,7 @@ TOENE = {
     "tschuess": [(784, .15), (659, .15), (523, .3)],
     "akku_leer": [(392, .2), (330, .2), (262, .4)],
     "karte_leer": [(330, .15), (0, .08), (330, .15)],
+    "nicht_fertig": [(440, .12), (0, .08), (330, .12)],
     "timer_aus": [(523, .12), (392, .25)],
 }
 
@@ -243,6 +245,8 @@ def quelle_ohne_erzeugen(name):
 MISCH_AUFTRAG = os.environ.get("PEPPA_ANSAGE_AUFTRAG") or "/dev/shm/peppa-box-ansage.json"
 MISCH_PCM = os.environ.get("PEPPA_ANSAGE_PCM") or "/dev/shm/peppa-box-ansage.raw"
 MISCH_STATUS = os.environ.get("PEPPA_AUSGABE_STATUS") or "/dev/shm/peppa-box-ausgabe.json"
+# Tonausgabe für eigene Dateien (lokal.py): eigene Statusdatei, weil die von Raspotify einem anderen Benutzer gehört
+MISCH_STATUS_LOKAL = os.environ.get("PEPPA_AUSGABE_STATUS_LOKAL") or "/dev/shm/peppa-box-ausgabe-lokal.json"
 MISCH_FRISCH_S = 2.5          # so alt darf das Lebenszeichen der Tonausgabe höchstens sein
 MISCH_QUITTUNG_S = 0.6        # so lange auf die Quittung warten, sonst selbst spielen
 MISCH_VORLAUF_S = 0.30        # wie VORLAUF_S in ausgabe.py (Musik senkt sich vorher ab)
@@ -250,11 +254,17 @@ _misch_zaehler = 0
 
 
 def _status():
-    try:
-        with open(MISCH_STATUS, encoding="utf-8") as f:
-            return json.load(f)
-    except (OSError, ValueError):
-        return None
+    """Lebenszeichen der Tonausgabe, die gerade läuft (Spotify oder eigene Dateien; die frischere gewinnt)."""
+    beste = None
+    for pfad in (MISCH_STATUS, MISCH_STATUS_LOKAL):
+        try:
+            with open(pfad, encoding="utf-8") as f:
+                st = json.load(f)
+        except (OSError, ValueError):
+            continue
+        if isinstance(st, dict) and (beste is None or float(st.get("t") or 0) > float(beste.get("t") or 0)):
+            beste = st
+    return beste
 
 
 def musik_fliesst():

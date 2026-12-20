@@ -22,8 +22,10 @@ import time
 import einstellungen
 
 AUFTRAG_S = 120                     # so lange wartet ein Bespielen-Auftrag auf eine Karte
-SCHLUESSEL = re.compile(r"^(playlist|album|show|episode|track|artist)_[A-Za-z0-9]{8,40}$")
-URI = re.compile(r"^spotify:(playlist|album|show|episode|track|artist):([A-Za-z0-9]{8,40})$")
+SCHLUESSEL = re.compile(r"^(playlist|album|show|episode|track|artist|lokal)_[A-Za-z0-9]{8,40}$")
+# Spotify-Adressen und Box-Adressen (eigene Dateien auf der Box, medien.py): peppa:lokal:<kennung>
+URI = re.compile(r"^(?:spotify:(playlist|album|show|episode|track|artist)|peppa:(lokal)):([A-Za-z0-9]{8,40})$")
+BOX_LINK = "http://peppabox.local/k/"
 UID_URL = re.compile(r"^[0-9A-Fa-f]{8,20}$")
 
 
@@ -45,7 +47,14 @@ def uri_pruefen(uri):
     m = URI.match(uri or "")
     if not m:
         raise ValueError("Keine gültige Spotify-Adresse: " + str(uri))
-    return m.group(1), m.group(2)
+    if m.group(2) == "lokal" and not re.match(r"^[0-9a-f]{12}$", m.group(3)):
+        raise ValueError("Keine gültige Box-Adresse: " + str(uri))
+    return m.group(1) or m.group(2), m.group(3)
+
+
+def ist_lokal(uri):
+    """Box-Adresse (eigene Dateien, peppa:lokal:<kennung>)?"""
+    return isinstance(uri, str) and uri.startswith("peppa:lokal:")
 
 
 def schluessel(uri):
@@ -57,11 +66,13 @@ def uri_aus_schluessel(s):
     if not SCHLUESSEL.match(s or ""):
         raise ValueError("Ungültiger Schlüssel")
     typ, nr = s.split("_", 1)
-    return f"spotify:{typ}:{nr}"
+    return f"peppa:lokal:{nr}" if typ == "lokal" else f"spotify:{typ}:{nr}"
 
 
 def uri_zu_link(uri):
     typ, nr = uri_pruefen(uri)
+    if typ == "lokal":
+        return BOX_LINK + nr                        # steht auf der Karte; ein Handy öffnet damit die Eltern-App
     return f"https://open.spotify.com/{typ}/{nr}"
 
 
@@ -180,7 +191,7 @@ def vorrat_liste():
     for sk, e in vorrat_laden().items():
         m = meta_lesen(e["uri"]) or {}
         erg.append({"uid": VORRAT + sk, "id": sk, "uri": e["uri"], "link": uri_zu_link(e["uri"]),
-                    "typ": e["uri"].split(":")[1], "titel": e.get("titel") or m.get("titel") or "Ohne Namen",
+                    "typ": uri_pruefen(e["uri"])[0], "titel": e.get("titel") or m.get("titel") or "Ohne Namen",
                     "eigener_titel": bool(e.get("titel")), "schluessel": sk,
                     "hat_cover": bool(m.get("hat_cover")), "gedruckt": bool(e.get("gedruckt")),
                     "auf_karte": None, "angelegt": e.get("angelegt", 0), "vorrat": True})
@@ -336,7 +347,7 @@ def liste():
     for uid, e in laden().items():
         m = meta_lesen(e["uri"]) or {}
         erg.append({"uid": uid, "id": uid_zu_url(uid), "uri": e["uri"], "link": uri_zu_link(e["uri"]),
-                    "typ": e["uri"].split(":")[1], "titel": e.get("titel") or m.get("titel") or "Ohne Namen",
+                    "typ": uri_pruefen(e["uri"])[0], "titel": e.get("titel") or m.get("titel") or "Ohne Namen",
                     "eigener_titel": bool(e.get("titel")), "schluessel": schluessel(e["uri"]),
                     "hat_cover": bool(m.get("hat_cover")), "gedruckt": bool(e.get("gedruckt")),
                     "auf_karte": e.get("auf_karte"), "angelegt": e.get("angelegt", 0)})

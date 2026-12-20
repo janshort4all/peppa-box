@@ -4,6 +4,8 @@ dieselbe Karte wieder auflegen = weiter, andere Karte = neue Playlist.
 Den Link schreibt die Box selbst auf die Karte (Eltern-Seite -> Karten -> Neue Karte bespielen, hier:
 _auftrag_ausfuehren) oder man schreibt ihn mit einer Handy-App (z. B. NFC Tools: Schreiben -> URL).
 Hat eine Karte keinen lesbaren Link, gilt die Zuordnung Kartennummer -> Playlist aus karten.json (karten.py).
+Eigene Dateien (seit 20.12.2026): Box-Link auf der Karte (http://peppabox.local/k/…) oder eine Spotify-Karte, zu der
+Dateien auf der Box liegen; die Weiche (weiche.py) lässt dann lokal.py spielen statt Spotify.
 
 Im Player laufen (je ein Faden, alle überwacht und bei Ausfall neu gestartet):
   Kartenleser     Hauptschleife, 1 × je Sekunde (rc522.py); liest der Leser wiederholt falsch oder
@@ -47,6 +49,8 @@ import i2c
 import karten
 import klang
 import lautstaerke
+import lokal
+import medien
 import rueckmeldung
 import sitzungswache
 import titelfolge
@@ -54,6 +58,7 @@ import titelliste
 import spotify
 import toene
 from steuerung import LibrespotLast, Steuerung
+from weiche import Weiche
 
 GERAET = "Peppa Box"          # Name in /etc/raspotify/conf (LIBRESPOT_NAME)
 ABFRAGE = 1.0                 # Sekunden zwischen zwei Abfragen des Lesers
@@ -119,15 +124,23 @@ class SpotifyFuerAutomatik:
     gewollt ist, und „repariert“ sie nicht. Ohne bekanntes Gerät wird nichts pausiert (sonst träfe
     die Pause womöglich das Handy der Eltern)."""
 
-    def __init__(self, st, sp=spotify, geraet=None):
-        self.st, self.sp, self.geraet = st, sp, geraet
+    def __init__(self, st, sp=spotify, geraet=None, weiche=None):
+        self.st, self.sp, self.geraet, self.weiche = st, sp, geraet, weiche
+
+    def _lokal(self):
+        return self.weiche is not None and self.weiche.aktiv == "lokal"
 
     def spielt(self, dev):
+        if self._lokal():                       # eigene Dateien: ohne Netz, direkt beim Spieler fragen
+            return self.weiche.lokal.spielt()
         return self.sp.spielt(dev) if dev else False
 
     def pause(self, dev):
         """Gibt (Status, Daten) zurück; Status 0 = nicht gesendet, weil die Gerätekennung fehlt (die
         Automatik versucht es dann weiter; vorher galt das als erledigt, Audit 12.11.2026, Befund 3)."""
+        if self._lokal():
+            self.weiche.lokal.extern_pausiert()
+            return 204, None
         self.st.extern_pausiert()
         if not dev and self.geraet and hasattr(self.sp, "geraet_id"):
             try:
@@ -141,6 +154,9 @@ class SpotifyFuerAutomatik:
     def stopp_erzwingen(self):
         """Letztes Mittel des Schlummer-Timers: Die Pause wirkt nicht, es fließt weiter Ton. Raspotify neu
         starten beendet die Musik sicher; angespielt wird danach nichts (kein Spielen-Wunsch mehr)."""
+        if self._lokal():
+            self.weiche.lokal.stopp()
+            return
         self.st.extern_pausiert()
         self.st.reparatur_anfordern("Schlummer-Timer: Musik lief trotz Pause weiter")
 
@@ -229,19 +245,27 @@ class Player:
         # librespot verliert die Verbindung, ohne es zu melden (Befund 17.11.2026): Protokoll mitlesen
         self.sitzung = sitzungswache.Sitzungswache(self.st.verbindung_verloren, log=log) if sp is spotify else None
         self.titelfolge = titelfolge.Titelfolge(self.st, self.rueck, self.listen, log=log) if self.listen else None
+        # Eigene Dateien auf der Box (lokal.py) und die Weiche zwischen Spotify und Dateien (weiche.py)
+        self.weiche = Weiche(self.st, None, rueck=self.rueck, log=log, sagen=lambda name: self.ansager.sagen(name),
+                             jetzt=jetzt)
+        self.lokal = lokal.LokalSpieler(log=log, sagen=lambda name: self.ansager.sagen(name),
+                                        spotify_frei=self.weiche.spotify_frei,
+                                        spotify_abwuergen=self.weiche.spotify_abwuergen)
+        self.weiche.lokal = self.lokal
         self._spielte = None                    # Karte, die im letzten Durchlauf lief
         self._link_offen = None                 # (Kartennummer, seit wann): Link der Karte wird noch versucht
-        self.auto = automatik.Automatik(SpotifyFuerAutomatik(self.st, sp, GERAET), lautstaerke, einstellungen,
+        self.auto = automatik.Automatik(SpotifyFuerAutomatik(self.st, sp, GERAET, weiche=self.weiche), lautstaerke,
+                                        einstellungen,
                                         log=log, dauer=time.monotonic,
                                         ausschalten=lambda: self.sparzustand("Auto-Aus", None),
-                                        ton=self._tonfluss if sp is spotify else None,
-                                        wartet=self.st.wartezeit)
+                                        ton=self._ton_irgendwo if sp is spotify else None,
+                                        wartet=self.weiche.wartezeit)
         self.regler = bedienung.Regler(lautstaerke, einstellungen, log=log)
         self.akkuwache = akku.Akkuwache(lesen=akku_lesen_gesperrt, ansage=self.ansager.sagen,
                                         ausschalten=self.herunterfahren, log=log)
-        self.ausgang = ausgang.Ausgang(self.st, lautstaerke, einstellungen, rueck=self.rueck, log=log,
+        self.ausgang = ausgang.Ausgang(self.weiche, lautstaerke, einstellungen, rueck=self.rueck, log=log,
                                        klang_da=klang.eingerichtet if sp is spotify else None)
-        self.bed = bedienung.Bedienung(self.st, self.auto, self.regler, einstellungen, sagen=self.ansager.sagen,
+        self.bed = bedienung.Bedienung(self.weiche, self.auto, self.regler, einstellungen, sagen=self.ansager.sagen,
                                        akku_info=lambda: self.akkuwache.status,
                                        herunterfahren=self.herunterfahren, karte=self.karte_info,
                                        log=log, laut=lautstaerke, klick=self.klicker.klick,
@@ -425,7 +449,7 @@ class Player:
                 self._karte_neu(uid, jetzt, erste=False)
         elif self.aktuell and jetzt - self.letzte_sicht > (WEG_NACH_SCHNELL if self._karte_schnell() else WEG_NACH):
             self.log(f"Karte weg ({jetzt - self.letzte_sicht:.1f} s nicht gelesen).")
-            self.st.karte_weg()
+            self.weiche.karte_weg()
             self.aktuell = None
             self._link_offen = None
             self.zustand["link"] = None
@@ -441,7 +465,7 @@ class Player:
         if not link:
             if erste:
                 self._link_offen = (uid, jetzt)
-                self.st.karte_weg()                     # eine vorher spielende Karte ist auf jeden Fall weg
+                self.weiche.karte_weg()                     # eine vorher spielende Karte ist auf jeden Fall weg
                 return
             if jetzt - self._link_offen[1] < LINK_GEDULD_S:
                 return
@@ -453,7 +477,7 @@ class Player:
                 self.log(f"Karte {uid}: Link erst beim wiederholten Lesen gefunden.")
             self._link_offen = None
             try:
-                uri = self.sp.link_zu_uri(link)
+                uri = medien.uri_aus_link(link) or self.sp.link_zu_uri(link)
             except ValueError:
                 self.log(f"Karte {uid}: Link ist kein Spotify-Link: {link}")
                 self.ansager.sagen("karte_leer")
@@ -462,9 +486,9 @@ class Player:
             self.ansager.sagen("ruhezeit")
             uri = None
         if uri:
-            self.st.karte_auf(uri)
+            self.weiche.karte_auf(uri)
         else:
-            self.st.karte_weg()                         # Karte ohne Link ersetzt eine spielende Karte
+            self.weiche.karte_weg()                         # Karte ohne Link ersetzt eine spielende Karte
 
     # ------------------------------------------------------------ Karte bespielen (Auftrag der Eltern-Seite)
 
@@ -474,12 +498,12 @@ class Player:
         nicht beschreiben lässt) und das Ergebnis zurückmelden. Eine Karte mit anderem Link wird nur nach
         ausdrücklicher Bestätigung überschrieben. Spielt nichts ab: die Karte wird gerade neu bespielt."""
         self.aktuell = uid
-        self.st.karte_weg()
+        self.weiche.karte_weg()
         try:
             vorher = self._link_lesen() or karten.link_fuer_uid(uid)
             if vorher and vorher.rstrip("/") != auftrag["link"] and not auftrag.get("ueberschreiben"):
                 try:
-                    vorher_uri = self.sp.link_zu_uri(vorher)
+                    vorher_uri = medien.uri_aus_link(vorher) or self.sp.link_zu_uri(vorher)
                 except ValueError:
                     vorher_uri = None
                 self.log(f"Karte {uid}: trägt schon einen anderen Link, wartet auf Bestätigung zum Überschreiben.")
@@ -513,15 +537,15 @@ class Player:
     # ------------------------------------------------------------ Rückmeldung, wenn Musik auf sich warten lässt
 
     def _warten_ansagen(self):
-        w = self.st.wartezeit()
-        kennung = self.st.wunsch_zeit
+        w = self.weiche.wartezeit()
+        kennung = self.weiche.wunsch_zeit
         if w is None or kennung != self._warte_kennung:
             self._warte_kennung = kennung
             self._moment_gesagt = self._netz_gesagt = False
             self._moment_anzahl, self._moment_zuletzt = 0, None
             if w is None:
                 return
-        if self.rueck.fliesst():                   # Musik ist schon zu hören (Tonausgabe meldet Ton), nur die
+        if self.rueck.fliesst_irgendwo():                   # Musik ist schon zu hören (Tonausgabe meldet Ton), nur die
             self._moment_gesagt = True              # Prüfung bestätigt noch: kein „Einen Moment …“ (Befund 09.11.)
             self._moment_anzahl = MOMENT_MAX
         if w >= MOMENT_NACH_S and not self._moment_gesagt:
@@ -533,7 +557,7 @@ class Player:
             self._moment_anzahl += 1                # wartet weiter (z. B. Raspotify meldet sich erst an): nicht still
             self._moment_zuletzt = w
             self.ansager.sagen("moment")
-        art = self.st.problem_art
+        art = self.weiche.problem_art
         if w >= KEIN_NETZ_NACH_S and not self._netz_gesagt and art in ("netz", "anmeldung"):
             self._netz_gesagt = True
             self.ansager.sagen("anmeldung" if art == "anmeldung" else "kein_internet")
@@ -560,8 +584,8 @@ class Player:
             self.faehrt_runter = True
         sparen = ziel == "sparen"
         self.log(f"{'Sparzustand' if sparen else 'Ausschalten'} ({grund}).")
-        lief = self.st.pausieren()
-        dev = self.st.dev
+        lief = self.weiche.pausieren()
+        dev = self.st.dev if self.weiche.aktiv != "lokal" else None
 
         def pause():
             try:
@@ -639,8 +663,8 @@ class Player:
             pass
         self.ansager.sagen("start")
         lief = lief or bool(getattr(self.bed, "lief_vor_aus", False))
-        if lief and self.st.karte_uri:
-            self.st.karte_auf(self.st.karte_uri)
+        if lief and self.weiche.karte_uri:
+            self.weiche.karte_auf(self.weiche.karte_uri)
         with self._aus_sperre:
             self.faehrt_runter = False
 
@@ -700,6 +724,10 @@ class Player:
         except Exception as e:                      # die Automatik darf die Kartenabfrage nie lahmlegen
             self.log(f"Automatik-Fehler: {e!r} – laufe weiter")
         try:
+            self.weiche.tick()                      # eigene Dateien: Wächter, Spotify-App gestartet?
+        except Exception as e:
+            self.log(f"Weiche: Fehler {e!r}")
+        try:
             self._warten_ansagen()
         except Exception as e:
             self.log(f"Rückmeldung: Fehler {e!r}")
@@ -718,7 +746,7 @@ class Player:
             self._aus_marke = None
             self.log(f"Ausschaltdauer nicht bestimmbar: {e!r}")
         self.zustand.update(self.auto.status)
-        self.zustand.update(self.st.status)
+        self.zustand.update(self.weiche.status)
         self.zustand["karte"] = self.aktuell
         self.zustand["akku"] = self.akkuwache.status
         self.zustand["ausgang"] = self.ausgang.status
@@ -734,6 +762,14 @@ class Player:
         nicht eingerichtet oder der Empfang ihrer Meldungen läuft nicht) – dann wird nichts daraus gefolgert."""
         if not self.rueck.empfang_ok:
             return None
+        return self.rueck.lokal()
+
+    def _ton_irgendwo(self):
+        """Wie _tonfluss, aber Spotify oder eigene Dateien (Automatik: Auto-Aus, Schlummer-Timer)."""
+        if not self.rueck.empfang_ok:
+            return None
+        if self.rueck.lokal_fliesst():
+            return True
         return self.rueck.lokal()
 
     def _karte_zu_ende(self):

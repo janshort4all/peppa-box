@@ -143,6 +143,16 @@ class Syntax(unittest.TestCase):
         with open(os.path.join(HIER, "sparzustand.py")) as f:
             self.assertIn('"start", "--no-block", "peppa-aufwachen.service"', f.read())
 
+    def test_player_wartet_nicht_auf_das_netz(self):
+        """Ohne WLAN müssen Karten mit eigenen Dateien sofort spielen (20.12.2026)."""
+        with open(os.path.join(HIER, "dienst_einrichten.sh")) as f:
+            s = f.read()
+        einheit = s[s.index("/etc/systemd/system/peppa-player.service"):]
+        einheit = einheit[:einheit.index("[Service]")]
+        self.assertNotIn("network-online", einheit)
+        self.assertNotIn("raspotify", einheit.split("\nAfter=")[1].split("\n")[0])
+        self.assertIn("apt-get install -y --no-install-recommends ffmpeg", s)
+
     def test_startton_dienst_und_zeitfresser(self):
         with open(os.path.join(HIER, "dienst_einrichten.sh")) as f:
             s = f.read()

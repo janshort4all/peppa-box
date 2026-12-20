@@ -265,3 +265,32 @@ ul.neu { margin: 8px 0 0; padding-left: 20px; }
 .menue .mt .klein, .zeilenlink .mt .klein { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sym.pfeil { color: var(--leise) !important; width: 18px; height: 18px; }
 .zeilenlink { margin-top: 14px; }
+
+/* ---------- Eigene Dateien auf der Box (medien.js, 20.12.2026) ---------- */
+.ablage { display: grid; gap: 8px; border: 2px dashed var(--rand); border-radius: 16px; padding: 14px; margin-top: 10px; }
+.ablage.drueber { border-color: var(--knopf); background: var(--orange-hell); }
+.hochstand { margin: 12px 0 4px; }
+.hochstand .balken { margin-top: 6px; }
+.coverreihe { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.coverwahl { display: grid; gap: 6px; padding: 8px; border-radius: 14px; border: 2px solid var(--rand); background: none; color: inherit; font: inherit; cursor: pointer; text-align: center; }
+.coverwahl.an { border-color: var(--knopf); background: var(--orange-hell); }
+.titelliste { list-style: none; padding: 0; margin: 0 0 6px; counter-reset: t; }
+.titelliste li { display: flex; align-items: center; gap: 10px; padding: 8px 0; counter-increment: t; }
+.titelliste li + li { border-top: 1px solid var(--rand); }
+.titelliste li::before { content: counter(t); min-width: 22px; color: var(--leise); font-weight: 700; text-align: right; }
+.titelliste .mt { flex: 1; min-width: 0; display: grid; }
+.titelliste .mt b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.titelliste .knoepfe { display: flex; gap: 4px; flex: none; }
+.titelliste .knoepfe .btn { min-width: 38px; padding: 6px 8px; }
+.rot { color: var(--rot); font-weight: 600; }
+.quellwahl { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+.quellwahl button { display: grid; gap: 4px; justify-items: center; padding: 14px 10px; border-radius: 16px; border: 2px solid var(--rand); background: var(--flaeche); color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+.quellwahl button.an { border-color: var(--knopf); background: var(--orange-hell); }
+.quellwahl button span { font-weight: 400; font-size: 13px; color: var(--leise); }
+.cover.klein { width: 54px; flex: none; border-radius: 10px; }
+#hochband { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 25; background: var(--knopf); color: #fff;
+            padding: 8px 14px; border-radius: 999px; font-weight: 700; font-size: 14px; box-shadow: var(--schatten); text-decoration: none; white-space: nowrap; }
+#hochband.versteckt { display: none; }
+#hochband.fehler { background: var(--rot); }
+@media (min-width: 900px) { #hochband { bottom: 20px; } }
+.zeilenlink .mt .marke { align-self: flex-start; }

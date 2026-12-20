@@ -29,6 +29,7 @@ import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import akku
+import aufbereiter
 import automatik
 import bedienung
 import cover
@@ -38,6 +39,7 @@ import etikett
 import karten
 import klang
 import lautstaerke
+import medien
 import netz_ipv4
 import spotify_netz
 import toene
@@ -69,6 +71,7 @@ DATEITYPEN = {".html": "text/html; charset=utf-8", ".js": "text/javascript; char
 BILD_MAX = 8_000_000               # größtes Bild, das die Seite als eigenes Cover annimmt (Bytes)
 COVER_PAUSE_S = 300                # gleiche Adresse: höchstens alle 5 Minuten neu im Netz suchen
 _COVER_LAEUFT, _COVER_VERSUCH, _COVER_SPERRE = set(), {}, threading.Lock()
+AUFBEREITER = aufbereiter.Aufbereiter(log=lambda t: log(t))   # eigene Dateien: übernehmen, prüfen, Lautheit, Cover
 
 
 def log(text):
@@ -452,6 +455,9 @@ def kartendaten(z):
         return None
     treffer = cover.LINK_RE.search(link) if link else None
     uri = f"spotify:{treffer.group(1).lower()}:{treffer.group(2)}" if treffer else None
+    if link and uri is None:
+        uri = medien.uri_aus_link(link)                 # Box-Karte (eigene Dateien)
+        treffer = treffer or uri
     try:
         bekannt = karten.laden().get(uid)
         if uri is None and bekannt:
@@ -468,7 +474,8 @@ def kartendaten(z):
             if cover_im_hintergrund(uri):
                 meta = karten.meta_lesen(uri)
         erg.update(titel=bekannt.get("titel") or (meta or {}).get("titel"), cover=_cover_url(uri, meta),
-                   schluessel=karten.schluessel(uri), typ=uri.split(":")[1])
+                   schluessel=karten.schluessel(uri), typ=karten.uri_pruefen(uri)[0])
+        erg.update(_box_info(uri, medien.alle()))
         return erg
     except Exception as e:                           # die Kartenanzeige darf die Seite nie stören
         log(f"Kartendaten: {e!r}")
@@ -522,16 +529,38 @@ def karten_liste():
     liste = karten.liste()
     vorrat = karten.vorrat_liste()
     liste += vorrat                                     # Vorrat steht mit 'vorrat': True in derselben Liste
+    inhalte = medien.alle()
     for k in liste:
         meta = karten.meta_lesen(k["uri"])
         k["cover"] = _cover_url(k["uri"], meta)
         k["etikett"] = f"/etikett/{k['schluessel']}.png"
+        k.update(_box_info(k["uri"], inhalte))
     offen = _offene_etiketten()
     return {"ok": True, "karten": liste,
             "etikett": {"verfuegbar": etikett.verfuegbar(), "groesse_mm": _etikett_einst()["groesse_mm"],
                         "spalten": spalten, "zeilen": zeilen, "plaetze": plaetze,
                         "offen": len(offen), "naechster_bogen": [k["uid"] for k in offen[:plaetze]],
                         "offene": [k["uid"] for k in offen], "vorrat": len(vorrat)}}
+
+
+def _inhalt_zu(uri, inhalte):
+    """Inhalt mit eigenen Dateien zu einer Kartenadresse (wie medien.fuer_karte, aber aus einer schon gelesenen Liste)."""
+    if medien.ist_lokal(uri):
+        k = medien.kennung_aus_uri(uri)
+        return next((i for i in inhalte if i["id"] == k), None)
+    treffer = [i for i in inhalte if i.get("spotify") == uri and medien.audio(i)]
+    treffer.sort(key=lambda i: (medien.zustand(i) == "bereit", i.get("angelegt", 0)), reverse=True)
+    return treffer[0] if treffer else None
+
+
+def _box_info(uri, inhalte):
+    """Kennzeichnung einer Karte: quelle spotify | box | beides, offline (spielt ohne Internet), box (Überblick)."""
+    i = _inhalt_zu(uri, inhalte)
+    lokal = medien.ist_lokal(uri)
+    if not i:
+        return {"quelle": "box" if lokal else "spotify", "offline": False, "box": None}
+    kurz = medien.kurz(i)
+    return {"quelle": "box" if lokal else "beides", "offline": kurz["zustand"] == "bereit", "box": kurz}
 
 
 def _uid(daten):
@@ -609,10 +638,17 @@ def karten_entfernen(daten):
     except ValueError as e:
         return {"ok": False, "meldung": str(e)}
     vorrat = karten.ist_vorrat(uid)
+    eintrag = karten.laden().get(uid)
     if not karten.entfernen(uid):
         return {"ok": False, "meldung": "Diese Karte kennt die Box nicht."}
     if vorrat:
         return {"ok": True, "meldung": "Aus dem Vorrat entfernt."}
+    if eintrag and daten.get("dateien"):
+        i = _inhalt_zu(eintrag["uri"], medien.alle())
+        andere = [k for k in karten.liste() if i and _inhalt_zu(k["uri"], [i])]
+        if i and not andere:
+            medien.loeschen(i["id"])
+            return {"ok": True, "meldung": "Karte aus der Liste entfernt, die Dateien sind von der Box gelöscht."}
     return {"ok": True, "meldung": "Aus der Liste entfernt. Die Karte selbst bleibt unverändert; "
                                    "liegt sie wieder im Fach, erscheint sie wieder."}
 
@@ -911,6 +947,193 @@ def ansage_spielen(daten):
     return {"ok": ok, "meldung": f"„{toene.ANSAGEN[name]}“" if ok else "Ansage ließ sich nicht abspielen (siehe Meldungen)."}
 
 
+# ---------------------------------------------------------------- Eigene Dateien (medien.py, aufbereiter.py)
+
+def _kennung(daten):
+    k = daten.get("inhalt") if isinstance(daten, dict) else None
+    if not isinstance(k, str) or not medien.KENNUNG.match(k):
+        raise ValueError("Unbekannter Inhalt.")
+    return k
+
+
+def _spotify_uri(text):
+    """Spotify-Link oder -Adresse aus der App -> spotify:<typ>:<id> (ohne Netz); None bei leerem Text."""
+    if not text:
+        return None
+    t = str(text).strip()[:600]
+    m = cover.URI_RE.search(t) or cover.LINK_RE.search(t)
+    if not m:
+        raise ValueError("Das sieht nicht nach einem Spotify-Link aus.")
+    return f"spotify:{m.group(1).lower()}:{m.group(2)}"
+
+
+def medien_ansicht(kennung):
+    i = medien.laden(kennung)
+    if not i:
+        return {"ok": False, "meldung": "Diesen Inhalt gibt es auf der Box nicht mehr."}
+    a = medien.ansicht(i)
+    meta = karten.meta_lesen(a["uri"]) or {}
+    a.update(ok=True, cover=_cover_url(a["uri"], meta), cover_quelle=meta.get("quelle"),
+             schluessel=karten.schluessel(a["uri"]), etikett=f"/etikett/{karten.schluessel(a['uri'])}.png",
+             karten=[k["uid"] for k in karten.liste() if _inhalt_zu(k["uri"], [i])],
+             arbeitet=AUFBEREITER.arbeitet, ffmpeg=aufbereiter.verfuegbar(),
+             datei_cover=f"/medien/cover/{kennung}.jpg?v={i.get('geaendert', 0)}" if aufbereiter._datei_cover(i) else None)
+    if i.get("spotify"):
+        sm = karten.meta_lesen(i["spotify"]) or {}
+        a["spotify_cover"] = _cover_url(i["spotify"], sm)
+        a["spotify_link"] = karten.uri_zu_link(i["spotify"])
+    return a
+
+
+def medien_liste():
+    inhalte = medien.alle()
+    liste = []
+    benutzt = {}
+    for k in karten.liste():
+        i = _inhalt_zu(k["uri"], inhalte)
+        if i:
+            benutzt.setdefault(i["id"], []).append(k["uid"])
+    for i in sorted(inhalte, key=lambda i: -i.get("angelegt", 0)):
+        a = medien.kurz(i)
+        u = medien.uri(i["id"])
+        a.update(bytes=medien.inhalt_bytes(i), cover=_cover_url(u, karten.meta_lesen(u)), karten=benutzt.get(i["id"], []))
+        liste.append(a)
+    return {"ok": True, "inhalte": liste, "speicher": medien.speicher(), "ffmpeg": aufbereiter.verfuegbar(),
+            "arbeitet": AUFBEREITER.arbeitet}
+
+
+def medien_neu(daten):
+    """Hochladen anmelden (neuer Inhalt oder Dateien zu einem vorhandenen dazu)."""
+    try:
+        kennung = _kennung(daten) if daten.get("inhalt") else None
+        sp = _spotify_uri(daten.get("spotify"))
+    except ValueError as e:
+        return {"ok": False, "meldung": str(e)}
+    titel = daten.get("titel") if isinstance(daten.get("titel"), str) else None
+    erg = medien.anmelden(daten.get("dateien"), kennung=kennung, titel=titel, spotify=sp)
+    if erg.get("ok"):
+        if sp:
+            _spotify_merken(erg["inhalt"], sp)
+        AUFBEREITER.anstossen()                          # fertige Dateien (schon auf der Box) gleich übernehmen
+    return erg
+
+
+def _spotify_merken(kennung, sp):
+    """Titel und Cover der Spotify-Adresse für den Inhalt übernehmen (im Hintergrund, braucht Internet)."""
+    def lauf():
+        try:
+            cover.nachschlagen(sp)
+        except Exception as e:
+            log(f"Cover für {sp}: {e!r}")
+        titel = (karten.meta_lesen(sp) or {}).get("titel")
+
+        def fn(i):
+            i["spotify"] = sp
+            if titel:
+                i["spotify_titel"] = titel
+        i = medien.aendern(kennung, fn)
+        if i:
+            aufbereiter.cover_waehlen(i)
+    threading.Thread(target=lauf, daemon=True).start()
+
+
+def medien_aendern(daten):
+    """Titel, Reihenfolge, Datei entfernen, Cover-Quelle, Spotify-Link eines Inhalts ändern."""
+    try:
+        kennung = _kennung(daten)
+        sp = _spotify_uri(daten.get("spotify")) if daten.get("spotify") else None
+    except ValueError as e:
+        return {"ok": False, "meldung": str(e)}
+    if "entfernen" in daten:
+        if not medien.datei_entfernen(kennung, str(daten["entfernen"])):
+            return {"ok": False, "meldung": "Diesen Inhalt gibt es auf der Box nicht mehr."}
+    reihenfolge = daten.get("reihenfolge")
+    if reihenfolge is not None and (not isinstance(reihenfolge, list) or len(reihenfolge) > medien.MAX_DATEIEN):
+        return {"ok": False, "meldung": "Ungültige Reihenfolge."}
+    wahl = daten.get("cover_wahl")
+    if wahl is not None and wahl not in ("auto", "datei", "spotify"):
+        return {"ok": False, "meldung": "Ungültige Wahl."}
+
+    def fn(i):
+        if "titel" in daten:
+            t = " ".join(str(daten.get("titel") or "").split())[:80]
+            i["titel_eigen"] = bool(t)
+            i["titel"] = t or None
+        if reihenfolge is not None:
+            rang = {s: n for n, s in enumerate(reihenfolge)}
+            i["dateien"].sort(key=lambda d: rang.get(d["schluessel"], len(rang)))
+            i["reihenfolge_eigen"] = True
+            for d in i["dateien"]:
+                d["geordnet"] = True
+        if wahl is not None:
+            i["cover_wahl"] = wahl
+            if wahl in ("datei", "spotify"):            # bewusste Wahl ersetzt ein eigenes Bild
+                m = karten.meta_lesen(medien.uri(i["id"]))
+                if m and m.get("eigen"):
+                    karten.meta_schreiben(medien.uri(i["id"]), quelle="auto")
+                    _eigen_zuruecksetzen(medien.uri(i["id"]))
+        if "spotify" in daten:
+            i["spotify"] = sp
+            if not sp:
+                i["spotify_titel"] = None
+    i = medien.aendern(kennung, fn)
+    if not i:
+        return {"ok": False, "meldung": "Diesen Inhalt gibt es auf der Box nicht mehr."}
+    aufbereiter.cover_waehlen(i)
+    if sp:
+        _spotify_merken(kennung, sp)
+    erg = medien_ansicht(kennung)
+    erg["meldung"] = "Gespeichert."
+    return erg
+
+
+def _eigen_zuruecksetzen(u):
+    p = os.path.join(karten.cover_ordner(), karten.schluessel(u) + ".json")
+    try:
+        with open(p, encoding="utf-8") as f:
+            m = json.load(f)
+        m["eigen"] = False
+        with open(p + ".tmp", "w", encoding="utf-8") as f:
+            json.dump(m, f, ensure_ascii=False)
+        os.replace(p + ".tmp", p)
+    except (OSError, ValueError):
+        pass
+
+
+def medien_loeschen(daten):
+    try:
+        kennung = _kennung(daten)
+    except ValueError as e:
+        return {"ok": False, "meldung": str(e)}
+    i = medien.laden(kennung)
+    if not i:
+        return {"ok": True, "meldung": "Schon gelöscht."}
+    nutzer = [k for k in karten.liste() if _inhalt_zu(k["uri"], [i])]
+    box_karten = [k for k in nutzer if medien.ist_lokal(k["uri"])]
+    medien.loeschen(kennung)
+    if box_karten:
+        return {"ok": True, "meldung": f"Gelöscht. {len(box_karten)} Karte(n) spielen jetzt nichts mehr, bis du sie neu bespielst."}
+    if nutzer:
+        return {"ok": True, "meldung": "Gelöscht. Die Karte spielt wieder über Spotify (braucht Internet)."}
+    return {"ok": True, "meldung": "Gelöscht."}
+
+
+def medien_stueck(lesen, laenge, kopf):
+    """Ein Stück einer Datei (Anfragetext roh, Angaben im Kopf). Wiederholungen sind unschädlich."""
+    try:
+        nr = int(kopf.get("X-Peppa-Stueck") or "-1")
+    except ValueError:
+        nr = -1
+    try:
+        erg = medien.stueck_schreiben(str(kopf.get("X-Peppa-Datei") or ""), nr, str(kopf.get("X-Peppa-Pruefsumme") or ""),
+                                      lesen, laenge)
+    except ValueError as e:
+        return {"ok": False, "meldung": str(e)}
+    if erg.get("fertig"):
+        AUFBEREITER.anstossen()
+    return erg
+
+
 AKTIONEN = {"/api/update/pruefen": update_pruefen, "/api/update/starten": update_starten,
             "/api/update/zurueck": zurueck, "/api/musik-neustart": musik_neu,
             "/api/neustart": box_neu, "/api/ausschalten": ausschalten}
@@ -923,10 +1146,15 @@ SCHNELL = {"/api/klang": klang_setzen, "/api/lautstaerke": lautstaerke_setzen, "
            "/api/karten/pruefen": karten_pruefen, "/api/karten/bespielen": karten_bespielen,
            "/api/karten/abbrechen": karten_abbrechen, "/api/karten/umbenennen": karten_umbenennen,
            "/api/karten/entfernen": karten_entfernen, "/api/karten/gedruckt": karten_gedruckt, "/api/karten/vorrat": karten_vorrat,
-           "/api/cover/neu": cover_neu, "/api/cover/titel": cover_titel}
+           "/api/cover/neu": cover_neu, "/api/cover/titel": cover_titel,
+           "/api/medien/neu": medien_neu, "/api/medien/aendern": medien_aendern, "/api/medien/loeschen": medien_loeschen}
 # Aktionen, deren Anfragetext eine Datei ist (kein JSON); die Parameter stehen in der Adresse (?s=...)
 ROH = {"/api/cover/hochladen": cover_hochladen}
-GROESSE = {"/api/cover/hochladen": BILD_MAX}                # sonst gilt 4096 Bytes
+GROESSE = {"/api/cover/hochladen": BILD_MAX,                # sonst gilt 4096 Bytes
+           "/api/medien/neu": 400_000, "/api/medien/aendern": 64_000}
+# Aktionen, die ihren Anfragetext selbst in Teilen lesen (große Dateien nie ganz in den Arbeitsspeicher)
+STROM = {"/api/medien/stueck": medien_stueck}
+STROM_MAX = {"/api/medien/stueck": medien.STUECK}
 
 
 # ---------------------------------------------------------------- Webserver
@@ -1015,6 +1243,26 @@ class Handler(BaseHTTPRequestHandler):
             return self._antwort(200, erg)
         if pfad == "/api/karten":
             return self._antwort(200, karten_liste())
+        if pfad == "/api/medien":
+            return self._antwort(200, medien_liste())
+        if pfad == "/api/medien/inhalt":
+            k = (abfrage.get("k") or [""])[0]
+            if not medien.KENNUNG.match(k):
+                return self._antwort(404, {"ok": False, "meldung": "Unbekannter Inhalt."})
+            return self._antwort(200, medien_ansicht(k))
+        if pfad.startswith("/medien/cover/") and pfad.endswith(".jpg"):    # Cover aus den Dateien (Auswahl in der App)
+            k = pfad[len("/medien/cover/"):-4]
+            i = medien.laden(k) if medien.KENNUNG.match(k) else None
+            bild = aufbereiter._datei_cover(i) if i else None
+            if not bild:
+                return self._antwort(404, {"fehler": "kein Cover"})
+            return self._antwort(200, bild, "image/jpeg")
+        if pfad.startswith("/k/"):                       # Box-Karte mit dem Handy angetippt: Eltern-App öffnen
+            self.send_response(302)
+            self.send_header("Location", "/#/karten")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
         if pfad.startswith(("/cover/", "/etikett/")):
             return self._bild(pfad, abfrage)
         if pfad == "/api/bedienung":                    # Prüfansicht offen: Player liest Rohwerte des Touch-Chips
@@ -1050,6 +1298,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         url = urllib.parse.urlsplit(self.path)
         pfad, abfrage = url.path, urllib.parse.parse_qs(url.query)
+        if pfad in STROM:
+            return self._strom(pfad)
         roh = ROH.get(pfad)
         schnell = pfad in SCHNELL or roh is not None
         aktion = roh or SCHNELL.get(pfad) or AKTIONEN.get(pfad)
@@ -1101,6 +1351,27 @@ class Handler(BaseHTTPRequestHandler):
             if eintrag is not None:
                 eintrag["erg"] = erg
                 eintrag["fertig"].set()
+
+
+    def _strom(self, pfad):
+        """Stück einer Datei: Anfragetext wird in Teilen direkt auf die SD-Karte geschrieben (medien.py)."""
+        if self.headers.get("X-Peppa-Box") != "1":
+            return self._antwort(403, {"ok": False, "meldung": "Nur über die Peppa-Box-Seite."})
+        try:
+            laenge = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            return self._antwort(400, {"ok": False, "meldung": "Ungültige Anfrage."})
+        if laenge <= 0 or laenge > STROM_MAX[pfad]:
+            return self._antwort(413, {"ok": False, "meldung": "Stück zu groß."})
+        try:
+            erg = STROM[pfad](self.rfile.read, laenge, self.headers)
+        except ConnectionError:
+            raise
+        except Exception as e:
+            fehler_melden(pfad, e)
+            erg = {"ok": False, "meldung": f"Interner Fehler: {e!r}"}
+        self._antwort(200, erg)
+
 
 
 # Wiederholte Anfragen (05.12.2026): Geht im WLAN die Antwort verloren, schickt die Seite dieselbe Anfrage mit derselben
@@ -1156,6 +1427,7 @@ def main():
         server.append(port)
     if not server:
         sys.exit("Kein Port frei.")
+    AUFBEREITER.starten()                               # nach Stromausfall: Angefangenes wieder aufnehmen
     name = socket.gethostname()
     log("Eltern-Seite: " + "  ".join(
         f"http://{name}.local" + ("" if p == 80 else f":{p}") for p in server)

@@ -25,8 +25,9 @@ def pfad():
 
 
 class Fortschritt:
-    def __init__(self, datei=None, uhr=time.time, jetzt=time.monotonic, log=print):
+    def __init__(self, datei=None, uhr=time.time, jetzt=time.monotonic, log=print, praefix="spotify:"):
         self.datei = datei or pfad()
+        self.praefix = praefix          # eigene Dateien (lokal.py): "lokal:" und eine eigene Datei
         self.uhr, self.jetzt, self.log = uhr, jetzt, log
         self._sperre = threading.Lock()
         self._daten = self._laden()
@@ -43,7 +44,7 @@ class Fortschritt:
 
     def merken(self, karte, titel, position_ms, sofort=False):
         """Stelle für die Karte merken (Titel-URI, Position in ms)."""
-        if not karte or not titel or not str(titel).startswith("spotify:"):
+        if not karte or not titel or not str(titel).startswith(self.praefix):
             return
         with self._sperre:
             alt = self._daten.get(karte)

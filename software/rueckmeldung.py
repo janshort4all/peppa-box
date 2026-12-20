@@ -10,9 +10,15 @@ eigenen Faden ein und werden zu einem Zustand zusammengefasst:
   spielt         letztes Ereignis von librespot: True (playing), False (paused/stopped/…), None
 Fehler der Ausgabe (Kopfhörer-Ausgang geht nicht) gibt es zusätzlich als Rückruf bei_fehler.
 
+Eigene Dateien (lokal.py, seit 20.12.2026) speisen dieselbe Tonausgabe mit dem Zusatz "quelle": "lokal". Ihr
+Tonfluss zählt getrennt (lokal_fliesst), damit die Spotify-Wächter ihn nicht für Spotify halten; fliesst_irgendwo()
+gilt für beide (Kopfhörer-Umschaltung, Auto-Aus). spotify_ausgabe_aktiv(): hält die Spotify-Tonausgabe gerade den
+Ausgang? (Die Pi-Klinke hat keinen Mischer: erst danach darf die Ausgabe für eigene Dateien starten.)
+
 Uhr und Empfang sind austauschbar (Tests: verarbeiten() direkt aufrufen).
 """
 import json
+import os
 import socket
 import threading
 import time
@@ -53,6 +59,9 @@ class Rueckmeldung:
         self._ende = None                # (Titel-ID, Zeit) des letzten end_of_track
         self._faden = None
         self.empfang_ok = False
+        self.lokal_fluss_zeit = None     # Tonfluss der eigenen Dateien
+        self.lokal_relais_zeit = None
+        self.sp_aktiv = None             # (pid, letzte Nachricht) der laufenden Spotify-Tonausgabe, None = keine
 
     # ------------------------------------------------------------ Empfang
 
@@ -107,9 +116,12 @@ class Rueckmeldung:
 
     def _ausgabe(self, n, t):
         art, ziel = n.get("art"), n.get("ziel")
+        if n.get("quelle") == "lokal":
+            return self._ausgabe_lokal(n, t, art, ziel)
         rueckruf = None
         with self._sperre:
             self.relais_zeit = t
+            self.sp_aktiv = None if art == "ende" else (n.get("pid"), t)
             if ziel in ("lautsprecher", "kopfhoerer"):
                 self.ausgabe_ziel = ziel
             self.ausgabe_pid = n.get("pid", self.ausgabe_pid)
@@ -132,6 +144,48 @@ class Rueckmeldung:
                 self.bei_fehler(*rueckruf)
             except Exception as e:
                 self.log(f"Rückmeldung: Fehlerbehandlung gescheitert: {e!r}")
+
+    def _ausgabe_lokal(self, n, t, art, ziel):
+        rueckruf = None
+        with self._sperre:
+            self.lokal_relais_zeit = t
+            if ziel in ("lautsprecher", "kopfhoerer"):
+                self.ausgabe_ziel = ziel
+            if art == "fluss" and int(n.get("bytes") or 0) > 0:
+                self.lokal_fluss_zeit = t
+            elif art == "wechsel":
+                self.ausgabe_ziel = n.get("nach") or self.ausgabe_ziel
+            elif art in ("fehler", "haengt"):
+                text = n.get("text") or ("aplay hängt" if art == "haengt" else "Fehler")
+                self.fehler = (self.fehler + [f"{ziel} (eigene Dateien): {text}"])[-5:]
+                if art == "fehler":
+                    rueckruf = (ziel, text, n.get("rueckfall"))
+        if art == "fehler":
+            self.log(f"Tonausgabe (eigene Dateien): {ziel} – {n.get('text')}")
+        if rueckruf and self.bei_fehler:
+            try:
+                self.bei_fehler(*rueckruf)
+            except Exception as e:
+                self.log(f"Rückmeldung: Fehlerbehandlung gescheitert: {e!r}")
+
+    def lokal_fliesst(self, alter=FLUSS_ALTER_S):
+        t = self.lokal_fluss_zeit
+        return t is not None and self.jetzt() - t <= alter
+
+    def fliesst_irgendwo(self, alter=FLUSS_ALTER_S):
+        return self.fliesst(alter) or self.lokal_fliesst(alter)
+
+    def spotify_ausgabe_aktiv(self, frisch_s=3.0, lebt=None):
+        """Hält die Spotify-Tonausgabe gerade den Ausgang? Ja, solange sie nach ihrem Start kein „ende“ gemeldet hat
+        und entweder in den letzten frisch_s Sekunden etwas meldete oder ihr Prozess noch lebt."""
+        with self._sperre:
+            a = self.sp_aktiv
+        if a is None:
+            return False
+        if self.jetzt() - a[1] <= frisch_s:
+            return True
+        lebt = lebt or _prozess_lebt
+        return bool(a[0]) and lebt(a[0])
 
     def _ereignis(self, n, t):
         name = n.get("player_event")
@@ -243,4 +297,15 @@ class Rueckmeldung:
                 "ereignis_vor_s": round(t - self.ereignis_zeit, 1) if self.ereignis_zeit else None,
                 "spielt": self.spielt,
                 "verbunden": self.verbunden,
+                "lokal_fliesst": self.lokal_fluss_zeit is not None and t - self.lokal_fluss_zeit <= FLUSS_ALTER_S,
             }
+
+
+def _prozess_lebt(pid):
+    try:
+        os.kill(int(pid), 0)
+    except PermissionError:
+        return True                      # läuft unter Raspotify (anderer Benutzer)
+    except (OSError, ValueError):
+        return False
+    return True

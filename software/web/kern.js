@@ -268,7 +268,7 @@ export function coverBild(url, klasse = '', alt = '') {
   if (url) return `<img class="cover ${klasse}" src="${esc(url)}" alt="${esc(alt)}" loading="lazy">`;
   return `<div class="cover leer ${klasse}" role="img" aria-label="Kein Cover"><img src="/logo.png" alt=""></div>`;
 }
-export const TYPEN = {playlist: 'Playlist', album: 'Album', show: 'Podcast', episode: 'Folge', track: 'Titel', artist: 'Künstler'};
+export const TYPEN = {playlist: 'Playlist', album: 'Album', show: 'Podcast', episode: 'Folge', track: 'Titel', artist: 'Künstler', lokal: 'Eigene Dateien'};
 
 export function datum(iso) {
   const d = new Date(iso);
@@ -295,6 +295,8 @@ export function zustandTexte(z) {
   const p = z.player, sp = z.dienste.raspotify === 'active';
   if (!p.laeuft) erg.musik = {art: 'rot', wert: 'Aus', klein: 'Die Box-Software läuft nicht.'};
   else if (p.problem) erg.musik = {art: 'warn', wert: 'Kümmert sich', klein: String(p.problem)};
+  else if (p.quelle === 'lokal') erg.musik = {art: 'gut', wert: 'Von der Box', klein: 'Die Karte spielt Dateien von der Box, Internet ist dafür nicht nötig.'
+    + (!sp || !p.spotify_bereit ? ' Spotify ist gerade nicht erreichbar.' : '')};
   else if (!sp || !p.spotify_bereit) erg.musik = {art: 'warn', wert: 'Wartet auf Spotify', klein: 'Dauert nach dem Einschalten einen Moment.'};
   else erg.musik = {art: 'gut', wert: 'Bereit', klein: ''};
   const w = z.wlan;

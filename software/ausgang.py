@@ -226,7 +226,8 @@ class Ausgang:
         if self.folgt_bis is None or self.rueck is None:
             return
         folgt = self.rueck.ausgabe_ziel == self.aktuell
-        if folgt or not self.rueck.fliesst():
+        fliesst = getattr(self.rueck, "fliesst_irgendwo", self.rueck.fliesst)   # Spotify oder eigene Dateien
+        if folgt or not fliesst():
             if folgt or t >= self.folgt_bis:
                 self.folgt_bis = None
             return

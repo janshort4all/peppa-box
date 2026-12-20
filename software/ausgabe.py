@@ -53,6 +53,9 @@ import time
 WAHL = os.environ.get("PEPPA_AUSGABE_WAHL") or "/dev/shm/peppa-box-ausgang.json"
 APLAY = os.environ.get("PEPPA_AUSGABE_APLAY") or "/usr/bin/aplay"
 PORT = int(os.environ.get("PEPPA_RUECKMELDUNG_PORT") or 47150)
+# Wer speist den Ton ein? Ohne Angabe Raspotify; der Spieler für eigene Dateien (lokal.py) setzt "lokal". So zählt
+# der Player den Tonfluss getrennt (die Spotify-Wächter dürfen eigene Dateien nicht für Spotify halten).
+QUELLE = os.environ.get("PEPPA_QUELLE") or None
 AUSGAENGE = ("lautsprecher", "kopfhoerer")
 RUECKFALL = "lautsprecher"
 KLANG_GERAET = "lautsprecher_klang"   # Lautsprecher mit Equalizer (asound.conf); geht er nicht: ohne
@@ -99,6 +102,8 @@ class Melder:
             return
         try:
             nachricht = {"q": "ausgabe", "art": art, "pid": os.getpid(), **daten}
+            if QUELLE:
+                nachricht["quelle"] = QUELLE
             self.sock.sendto(json.dumps(nachricht).encode(), self.adresse)
         except (OSError, ValueError):
             pass

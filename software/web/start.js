@@ -29,7 +29,9 @@ function heroHtml(k) {
     <div><div class="leise klein">Jetzt im Kartenfach</div>
       <div class="titel">${esc(d.titel || typ)}</div>
       <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><span class="marke">${esc(typ)}</span>
-        ${d.link_auf_karte ? '' : '<span class="marke warn" title="Der Link steht nicht auf der Karte, sondern nur in dieser Box.">nur in dieser Box</span>'}</div>
+        ${d.link_auf_karte ? '' : '<span class="marke warn" title="Der Link steht nicht auf der Karte, sondern nur in dieser Box.">nur in dieser Box</span>'}
+        ${d.offline ? '<span class="marke gut" title="Spielt Dateien von der Box, auch ohne Internet.">Von der Box, ohne Internet</span>' : ''}
+        ${d.quelle && d.quelle !== 'spotify' && !d.offline ? '<span class="marke warn">Dateien noch nicht fertig</span>' : ''}</div>
       ${d.cover ? '' : '<p class="leise klein">Noch kein Cover. Unter „Karten“ kannst du ein eigenes Bild wählen.</p>'}</div></div>`;
 }
 
@@ -143,7 +145,8 @@ export function start(w, signal) {
     if (x.musik.art !== 'gut') probleme.push([x.musik.art, 'Musik: ' + x.musik.wert + (x.musik.klein ? ' (' + x.musik.klein + ')' : '')]);
     if (x.akku.art === 'rot') probleme.push(['rot', 'Der Akku ist fast leer. Bitte Netzteil anschließen.']);
     else if (x.akku.art === 'warn' && !x.akku.laedt && x.akku.prozent != null) probleme.push(['warn', 'Der Akku wird leer (' + x.akku.wert + ').']);
-    if (x.wlan.art === 'rot') probleme.push(['rot', 'Die Box hat kein WLAN. Ohne WLAN gibt es keine Musik von Spotify.']);
+    if (x.wlan.art === 'rot') probleme.push([z.player.quelle === 'lokal' ? 'warn' : 'rot', 'Die Box hat kein WLAN. Spotify-Karten spielen erst wieder mit WLAN, '
+      + 'Karten mit Dateien auf der Box spielen trotzdem.']);
     else if (x.wlan.art === 'warn') probleme.push(['warn', 'Das WLAN ist schwach. Die Box näher an den Router stellen.']);
     if (x.strom.art === 'rot') probleme.push(['rot', 'Die Stromversorgung ist zu schwach. Bitte Netzteil und Kabel prüfen.']);
     const ampel = probleme.length

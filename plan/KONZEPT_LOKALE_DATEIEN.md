@@ -1,6 +1,6 @@
 # Konzept: Eigene Audiodateien auf der Peppa Box (ohne WLAN abspielbar)
 
-Stand 20.12.2026 · Status: **Konzept, noch nicht umgesetzt** · Entscheidungen von Jan offen (Abschnitt 10)
+Stand 20.12.2026 · Status: **umgesetzt (Stufen 1–3), am Gerät noch nicht geprüft** · alle Entscheidungen wie vorgeschlagen (Jan, 20.12.)
 
 ## 1. Ziel in einem Satz
 
@@ -139,7 +139,7 @@ Für jede Datei nach dem letzten Stück, im Hintergrund mit niedrigster Priorit�
 ### 6.3 Aufbereiten
 
 - **Lautheit:** Messung nach EBU R128 je Inhalt (Albumwert, damit leise Zwischenstücke leise bleiben), gespeicherter Korrekturwert, angewendet beim Abspielen. Zielwert Vorschlag −14 LUFS (Bezugswert von Spotify). **Annahme, am Gerät zu prüfen:** Raspotify gleicht derzeit nicht an (Einstellung nicht gesetzt). Feinabgleich in der App („lokale Karten lauter/leiser“), Entscheidung E2.
-- **Umwandeln nur, wenn nötig (Entscheidung E3):** MP3, AAC/M4A/M4B, Ogg/Opus und FLAC bleiben unverändert (kein Qualitätsverlust, sofort fertig). Exotische Formate (WMA, AIFF, ALAC, sehr große WAV) wandelt die Box in Opus 128 kbit/s um. MP3 ohne Inhaltsverzeichnis (spult ungenau) wird verlustfrei mit Verzeichnis neu verpackt.
+- **Umwandeln nur, wenn nötig (Entscheidung E3):** MP3, AAC/M4A/M4B, Ogg/Opus und FLAC bleiben unverändert (kein Qualitätsverlust, sofort fertig). Alle anderen Formate (WMA, AIFF, ALAC, WAV …) wandelt die Box in Opus 128 kbit/s um. (Umsetzung: MP3 ohne Inhaltsverzeichnis wird nicht neu verpackt; ffmpeg spult dort nach der Bitrate, beim Weiterspielen kann die Stelle bei solchen Dateien um einige Sekunden abweichen.)
 - **Cover:** eingebettetes Bild, sonst mitgeladene `cover.jpg`/`folder.jpg`, sonst Spotify-Link, sonst eigenes Bild, sonst ein schlichtes Titelbild. Gewähltes Cover wie heute für das Etikett (40 × 40 bzw. künftig 60 × 60).
 - Dauer (Vermutung, messen): Lautheit messen ca. 1–3 min je Stunde Ton auf dem Pi 3A+; Umwandeln deutlich länger. Die App zeigt den Stand je Datei.
 
@@ -188,7 +188,7 @@ Für jede Datei nach dem letzten Stück, im Hintergrund mit niedrigster Priorit�
 
 Update: Stufe 1 braucht einmal `dienst_einrichten.sh` (ffmpeg, geänderter Player-Dienst). Stufen 2–3 voraussichtlich nur Update über die App. Keine neue Hardware, nichts am Gehäuse.
 
-## 10. Entscheidungen von Jan
+## 10. Entscheidungen von Jan (20.12.2026: alle wie vorgeschlagen)
 
 | Nr. | Frage | Vorschlag |
 | --- | --- | --- |

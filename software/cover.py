@@ -218,7 +218,7 @@ def suchen(uri, holen=http_holen, api=None, original=None):
 
 def info(uri, extra=None):
     m = karten.meta_lesen(uri) or {}
-    typ = uri.split(":")[1]
+    typ = karten.uri_pruefen(uri)[0]
     return dict({"ok": True, "uri": uri, "link": karten.uri_zu_link(uri), "typ": typ,
                  "schluessel": karten.schluessel(uri), "titel": m.get("titel"),
                  "hat_cover": bool(m.get("hat_cover")), "quelle": m.get("quelle"),
@@ -235,6 +235,8 @@ def aufloesen(text, neu=False, holen=http_holen, api=None):
 
 
 def nachschlagen(uri, neu=False, holen=http_holen, api=None, original=None):
+    if karten.ist_lokal(uri):                              # eigene Dateien: Cover kommt aus der Box (aufbereiter.py)
+        return info(uri)
     m = karten.meta_lesen(uri)
     if m and not neu and m.get("titel") and (m.get("hat_cover") or m.get("eigen")):
         return info(uri)                                   # schon da: ohne Netz

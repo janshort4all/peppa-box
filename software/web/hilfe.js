@@ -6,7 +6,7 @@ const FAQ = [
     <li><span>In Spotify den Link der Playlist kopieren (Playlist öffnen → drei Punkte → Teilen → Link kopieren) und hier einfügen. Titel und Cover werden von allein gesucht.</span></li>
     <li><span>Die Karte auf das Kartenfach der Box legen. Fertig.</span></li></ol>`],
   ['Wie kommen die Etiketten auf die Karten?', `<ol class="schritte"><li><span>Unter <b>Karten</b> den Etikettenbogen (oder ein einzelnes Etikett) herunterladen.</span></li>
-    <li><span>Das Bild aufs Handy oder auf einen Stick legen und am Foto-Automaten im dm als <b>Abzug 10 × 15</b> drucken (zwei Cover pro Abzug; Messlinie unten = 50 mm).</span></li>
+    <li><span>Den Bogen (PDF) zu Hause auf A4 drucken, Größe <b>100 %</b> (nicht „An Seite anpassen“), am besten auf Fotopapier. Die Messlinie unten muss 50 mm lang sein. Wer am dm-Automaten drucken will: <b>Einstellungen → Etiketten → 10 × 15-Fotoabzug</b>.</span></li>
     <li><span>Cover an der grauen Linie auf 60 × 60 mm ausschneiden, in die Schiebeplatte legen, Platte in die Karte schieben bis es klickt.</span></li>
     <li><span>Unter <b>Karten</b> „als gedruckt“ markieren. Für die alte Karte (Freiform-Sticker): <b>Einstellungen → Etiketten</b>.</span></li></ol>`],
   ['Kann ich die Box vom Handy aus steuern?', `<p>Ja. Auf der Startseite unter <b>Musik</b> gibt es dieselben Funktionen wie an der Box: Play/Pause, vorheriger und nächster Titel, 15 Sekunden zurück und vor, Karte von vorn und die Lautstärke. Unter <b>Box</b> geht es in den Sparzustand oder ganz aus. Den Schlummer-Timer (Mond an der Box) stellst du direkt auf die gewünschte Zeit.</p>`],

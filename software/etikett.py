@@ -1,7 +1,7 @@
 """Etiketten für die Karten. Zwei Formate (einstellungen.py, "etikett" → "format"):
 
-  "einschub" (Standard seit 20.12.2026, Karte mit Schiebeplatte): Cover 60 × 60 mm zum Ausschneiden, zwei auf einem
-             normalen 10 × 15-Fotoabzug, mit Schnittlinien und einer 50-mm-Messlinie. Das Bild ist 57 mm groß und läuft bis
+  "einschub" (Standard seit 20.12.2026, Karte mit Schiebeplatte): Cover 60 × 60 mm zum Ausschneiden, mit Schnittlinien
+             und einer 50-mm-Messlinie; "papier": "a4" (Standard, 12 Cover, Druck zu Hause) oder "10x15" (2 Cover, Fotoabzug). Das Bild ist 57 mm groß und läuft bis
              60 mm aus; das Kartenfenster zeigt 55 × 55, der Rand liegt unter der Lippe (Maße: v4/karte_schiebe.py).
   "sticker"  (alte Karte): Freiform-Sticker wie unten beschrieben.
 
@@ -127,16 +127,26 @@ def _namensschild(n, titel):
     return feld.convert("RGB")
 
 
-# ---------------------------------------------------------------- Cover zum Einschieben (10 × 15-Abzug)
+# ---------------------------------------------------------------- Cover zum Einschieben
 EIN_COVER_MM = 60.0          # Schnittmaß (Mulde der Schiebeplatte 61, passt von 59 bis 61)
 EIN_BILD_MM = 57.0           # Bild; darum herum läuft es bis 60 aus (Fenster 55 → 1 mm Luft je Seite beim Verrutschen)
-ABZUG_MM = (101.6, 152.4)    # 4 × 6 Zoll = „10 × 15“, hochkant
-EIN_Y_MM = (5.0, 73.0)       # Oberkanten der beiden Cover (Schnittmarken bis 137, darunter Messlinie)
+# Bögen: Seite (mm, hochkant), linke und obere Kanten der Cover (mm), Höhe der Messlinie. A4 = Druck zu Hause (Standard),
+# Ränder ≥ 9 mm, damit auch Drucker mit breitem unbedrucktem Rand alles drucken; 10 × 15 = Fotoabzug am Automaten.
+BOEGEN = {
+    "a4": {"seite": (210.0, 297.0), "x": (9.0, 75.0, 141.0), "y": (14.0, 80.0, 146.0, 212.0), "linie_y": 286.0},
+    "10x15": {"seite": (101.6, 152.4), "x": (20.8,), "y": (5.0, 73.0), "linie_y": 146.5},
+}
+EIN_Y_MM = BOEGEN["10x15"]["y"]
 LINIE = (90, 90, 90)
 
 
 def einschub(einst):
     return (einst or {}).get("format", "sticker") == "einschub"
+
+
+def papier(einst):
+    p = (einst or {}).get("papier", "a4")
+    return p if p in BOEGEN else "a4"
 
 
 def _cover_einschub(bild_bytes, titel):
@@ -148,26 +158,28 @@ def _cover_einschub(bild_bytes, titel):
     return aus.convert("RGBA")
 
 
-def _abzug(cover, mit_text=True):
-    """Bis zu zwei Cover auf einen 10 × 15-Abzug (hochkant), mit Schnittlinien, Schnittmarken und Messlinie."""
-    if len(cover) > len(EIN_Y_MM):
-        raise ValueError(f"{len(cover)} Cover, aber nur {len(EIN_Y_MM)} passen auf einen 10 × 15-Abzug")
-    bild = Image.new("RGB", (mm_px(ABZUG_MM[0]), mm_px(ABZUG_MM[1])), (255, 255, 255))
+def _abzug(cover, art="a4", mit_text=True):
+    """Cover auf einen Bogen (A4 oder 10 × 15, hochkant), mit Schnittlinien, kurzen Schnittmarken und Messlinie."""
+    b = BOEGEN[art]
+    plaetze = [(x, y) for y in b["y"] for x in b["x"]]
+    if len(cover) > len(plaetze):
+        raise ValueError(f"{len(cover)} Cover, aber nur {len(plaetze)} passen auf einen Bogen ({art})")
+    bild = Image.new("RGB", (mm_px(b["seite"][0]), mm_px(b["seite"][1])), (255, 255, 255))
     z = ImageDraw.Draw(bild)
-    n, x0 = mm_px(EIN_COVER_MM), mm_px((ABZUG_MM[0] - EIN_COVER_MM) / 2)
-    st, mark = max(1, mm_px(0.15)), mm_px(4)
-    for c, ymm in zip(cover, EIN_Y_MM):
-        y0 = mm_px(ymm)
+    n, st, a, e = mm_px(EIN_COVER_MM), max(1, mm_px(0.15)), mm_px(1.0), mm_px(2.8)
+    for c, (xmm, ymm) in zip(cover, plaetze):
+        x0, y0 = mm_px(xmm), mm_px(ymm)
         bild.paste(c.convert("RGB"), (x0, y0))
         z.rectangle([x0, y0, x0 + n - 1, y0 + n - 1], outline=LINIE, width=st)        # Schnittlinie (liegt unter der Lippe)
         for x in (x0, x0 + n - 1):                                                     # Schnittmarken außerhalb
-            z.line([(x, y0 - mark), (x, y0 - mm_px(1))], fill=LINIE, width=st)
-            z.line([(x, y0 + n + mm_px(1)), (x, y0 + n + mark)], fill=LINIE, width=st)
+            z.line([(x, y0 - e), (x, y0 - a)], fill=LINIE, width=st)
+            z.line([(x, y0 + n + a), (x, y0 + n + e)], fill=LINIE, width=st)
         for y in (y0, y0 + n - 1):
-            z.line([(x0 - mark, y), (x0 - mm_px(1), y)], fill=LINIE, width=st)
-            z.line([(x0 + n + mm_px(1), y), (x0 + n + mark, y)], fill=LINIE, width=st)
+            z.line([(x0 - e, y), (x0 - a, y)], fill=LINIE, width=st)
+            z.line([(x0 + n + a, y), (x0 + n + e, y)], fill=LINIE, width=st)
     if mit_text:
-        y, xa, xb = mm_px(146.5), mm_px((ABZUG_MM[0] - 50) / 2), mm_px((ABZUG_MM[0] + 50) / 2)
+        w = b["seite"][0]
+        y, xa, xb = mm_px(b["linie_y"]), mm_px((w - 50) / 2), mm_px((w + 50) / 2)
         z.line([(xa, y), (xb, y)], fill=LINIE, width=max(1, mm_px(0.3)))
         for x in (xa, xb):
             z.line([(x, y - mm_px(1.5)), (x, y + mm_px(1.5))], fill=LINIE, width=max(1, mm_px(0.3)))
@@ -175,6 +187,13 @@ def _abzug(cover, mit_text=True):
         z.text((bild.width / 2, y - mm_px(2.5)), "Messlinie 50 mm · Cover an der Linie auf 60 × 60 mm schneiden",
                font=f, fill=LINIE, anchor="mb")
     return bild
+
+
+def pdf_bytes(bild):
+    """Bogen als PDF in genau der richtigen Seitengröße (300 dpi) – zum Drucken mit 100 % / tatsächlicher Größe."""
+    puffer = io.BytesIO()
+    bild.convert("RGB").save(puffer, "PDF", resolution=float(DPI))
+    return puffer.getvalue()
 
 
 def etikett(bild_bytes, titel, einst):
@@ -186,7 +205,7 @@ def etikett(bild_bytes, titel, einst):
 
 def einzel(bild, einst):
     """Druckfertige Datei für ein einzelnes Etikett: beim Einschieb-Format ein 10 × 15-Abzug mit einem Cover."""
-    return _abzug([bild]) if einschub(einst) else bild
+    return _abzug([bild], papier(einst)) if einschub(einst) else bild
 
 
 def _sticker(bild_bytes, titel, einst):
@@ -217,7 +236,8 @@ def png_bytes(bild):
 def plaetze(einst):
     """Wie viele Etiketten passen auf einen Bogen (Spalten, Zeilen)?"""
     if einschub(einst):
-        return 1, len(EIN_Y_MM)
+        b = BOEGEN[papier(einst)]
+        return len(b["x"]), len(b["y"])
     spalten, zeilen, _ = stickerbogen.raster(einst["groesse_mm"], einst["rand_mm"], einst["abstand_mm"])
     return spalten, zeilen
 
@@ -225,7 +245,7 @@ def plaetze(einst):
 def bogen(etiketten, einst):
     """Etiketten (Bilder) auf einen transparenten Bogen 90 × 140 mm legen. Wirft ValueError, wenn zu viele."""
     if einschub(einst):
-        return _abzug(etiketten)
+        return _abzug(etiketten, papier(einst))
     bild, anzahl = stickerbogen.bogen(etiketten, einst["groesse_mm"], einst["rand_mm"], einst["abstand_mm"])
     return bild
 
@@ -233,7 +253,8 @@ def bogen(etiketten, einst):
 def testbogen(einst):
     """Bogen mit Messskala, damit sich an der Station nachmessen lässt, wie groß und wie genau gedruckt wird."""
     if einschub(einst):
-        return _abzug([stickerbogen.teststicker(EIN_COVER_MM, i + 1) for i in range(len(EIN_Y_MM))])
+        sp, ze = plaetze(einst)
+        return _abzug([stickerbogen.teststicker(EIN_COVER_MM, i + 1) for i in range(sp * ze)], papier(einst))
     _, _, ecken = stickerbogen.raster(einst["groesse_mm"], einst["rand_mm"], einst["abstand_mm"])
     stuecke = [stickerbogen.teststicker(einst["groesse_mm"], i + 1) for i in range(len(ecken))]
     return bogen(stuecke, einst)

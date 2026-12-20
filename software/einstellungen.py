@@ -53,12 +53,13 @@ STANDARD = {
     },
     # Klang des Lautsprechers: Equalizer mit 10 Bändern (31 Hz … 16 kHz), je -24 … +6 dB (klang.py)
     "klang": {"baender": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]},
-    # Etiketten für die Karten. format: "einschub" = Cover 60 × 60 mm zum Ausschneiden, zwei pro 10 × 15-Abzug
+    # Etiketten für die Karten. format: "einschub" = Cover 60 × 60 mm zum Ausschneiden, papier "a4" (12 pro Blatt,
+    # Druck zu Hause) oder "10x15" (2 pro Fotoabzug)
     # (Karte mit Schiebeplatte, seit 20.12.2026); "sticker" = alte Karte, Freiform-Sticker. Die übrigen Werte gelten
     # nur für "sticker" (Bogen 90 × 140 mm): Kantenlänge,
     # Mindestabstand zum Bogenrand und zwischen den Stickern (Annahmen, mit dem Testbogen prüfen),
     # weißer Rand um das Cover (Schnittzugabe) und Eckenradius, alles in Millimetern
-    "etikett": {"format": "einschub", "groesse_mm": 40, "rand_mm": 3, "abstand_mm": 4, "weiss_mm": 0.5, "ecke_mm": 3},
+    "etikett": {"format": "einschub", "papier": "a4", "groesse_mm": 40, "rand_mm": 3, "abstand_mm": 4, "weiss_mm": 0.5, "ecke_mm": 3},
 }
 KLANG_MIN_DB, KLANG_MAX_DB = -24, 6
 
@@ -220,6 +221,11 @@ def bereinigen(neu, basis):
                 if v not in ("einschub", "sticker"):
                     raise ValueError("Etikett-Format: 'einschub' oder 'sticker'")
                 erg["etikett"]["format"] = v
+                continue
+            if k == "papier":
+                if v not in ("a4", "10x15"):
+                    raise ValueError("Etikett-Papier: 'a4' oder '10x15'")
+                erg["etikett"]["papier"] = v
                 continue
             if k not in grenzen:
                 raise ValueError(f"etikett: unbekannter Wert '{k}'")

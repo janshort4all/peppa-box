@@ -119,11 +119,11 @@ function etikettbox(e, liste) {
   const nachUid = new Map(liste.map(k => [k.uid, k]));
   const alle = (e.offene || e.naechster_bogen || []).map(u => nachUid.get(u)).filter(Boolean);
   const slides = Array.from({length: boegen}, (_, i) => alle.slice(i * n, (i + 1) * n)).filter(b => b.length).map((b, i, arr) => {
-    const url = '/etikett/bogen.png?laden=1&s=' + b.map(k => k.schluessel).join(',');
+    const url = '/etikett/bogen.' + (e.format === 'einschub' ? 'pdf' : 'png') + '?laden=1&s=' + b.map(k => k.schluessel).join(',');
     const uids = liste.filter(k => b.some(x => x.uri === k.uri)).map(k => k.uid);   // alle Karten dieser Playlisten
     return `<div class="bogenseite" data-nr="${i}" data-s="${b.map(k => k.schluessel).join(',')}">
       <div class="bogenkopf"><b>${arr.length > 1 ? `Bogen ${i + 1} von ${arr.length}` : 'Bogen'}</b> <span class="leise klein">${b.length} ${b.length === 1 ? 'Etikett' : 'Etiketten'}</span></div>
-      <div class="bogenbild"><img class="etikettvorschau" alt="" data-quelle="${esc(url.replace('?laden=1&', '?'))}" style="width:auto;max-height:200px;background:none"></div>
+      <div class="bogenbild"><img class="etikettvorschau" alt="" data-quelle="${esc(url.replace('?laden=1&', '?').replace('/bogen.pdf', '/bogen.png'))}" style="width:auto;max-height:200px;background:none"></div>
       <div class="reihe"><a class="btn haupt" href="${esc(url)}" download>${symbol('laden')} Bogen laden</a>
         <button class="btn gedruckt" data-uids="${uids.join(',')}">${symbol('haken')} Bogen als gedruckt markieren</button></div></div>`;
   });
@@ -136,8 +136,10 @@ function etikettbox(e, liste) {
     <p style="margin-top:0">${e.offen === 0 ? 'Alle Etiketten sind gedruckt.' : e.offen === 1 ? '<b>1 Etikett</b> ist noch nicht gedruckt.' : `<b>${e.offen} Etiketten</b> sind noch nicht gedruckt${boegen > 1 ? ` (${boegen} Bögen)` : ''}.`}</p>
     ${slides.length ? `<div class="bogenband">${slides.join('')}</div>${wischen}${tipp}` : ''}
     <details id="druckhilfe"><summary>So kommen die ${e.format === 'einschub' ? 'Cover in die Karten' : 'Etiketten auf die Karten'}</summary>
-      ${e.format === 'einschub' ? `<ol class="schritte"><li><span><b>Bogen laden</b> und das Bild aufs Handy oder auf einen Stick legen. Ein Bogen ist ein normaler <b>10 × 15-Abzug</b> mit zwei Covern.</span></li>
-        <li><span>Am Foto-Automaten im dm als <b>Abzug 10 × 15</b> drucken, ohne Ausschnitt oder Zoom zu ändern. Zur Kontrolle: Die Messlinie unten muss 50 mm lang sein.</span></li>
+      ${e.format === 'einschub' && e.papier !== '10x15' ? `<ol class="schritte"><li><span><b>Bogen laden</b> (PDF, ein A4-Blatt mit bis zu 12 Covern).</span></li>
+        <li><span>Zu Hause auf <b>A4</b> drucken, Größe <b>100 %</b> bzw. „Tatsächliche Größe“ – nicht „An Seite anpassen“. Am besten Fotopapier ab etwa 200 g/m², dünnes Papier liegt in der Karte wellig. Zur Kontrolle: Die Messlinie unten muss 50 mm lang sein.</span></li>`
+      : e.format === 'einschub' ? `<ol class="schritte"><li><span><b>Bogen laden</b> und das Bild aufs Handy oder auf einen Stick legen. Ein Bogen ist ein normaler <b>10 × 15-Abzug</b> mit zwei Covern.</span></li>
+        <li><span>Am Foto-Automaten im dm als <b>Abzug 10 × 15</b> drucken, ohne Ausschnitt oder Zoom zu ändern. Zur Kontrolle: Die Messlinie unten muss 50 mm lang sein.</span></li>` : ''}${e.format === 'einschub' ? `
         <li><span>Jedes Cover an der grauen Linie auf <b>60 × 60 mm</b> ausschneiden (59 bis 61 mm passt), in die Mulde der Schiebeplatte legen, Platte einschieben bis es klickt.</span></li>
         <li><span>Hier <b>Bogen als gedruckt markieren</b> tippen. Bleiben Cover übrig, erscheint danach der nächste Bogen.</span></li></ol>`
       : `<ol class="schritte"><li><span><b>Bogen laden</b> und das Bild aufs Handy oder auf einen Stick legen.</span></li>
@@ -516,7 +518,7 @@ export function assistent(w, signal) {
         <p class="leise">Das Etikett lag im Vorrat und ist jetzt dieser Karte zugeordnet. Es muss nicht noch einmal gedruckt werden.</p></section>`
       : etikettMoeglich() ? `<section class="k erfolg"><h2>Etikett (${S.karten && S.karten.etikett ? S.karten.etikett.groesse_mm : 40} × ${S.karten && S.karten.etikett ? S.karten.etikett.groesse_mm : 40} mm)</h2>
         ${zeigeEtikett(uri, titel)}
-        <div class="stapel"><a class="btn haupt gross" href="/etikett/${esc(schl(uri))}.png?laden=1" download>${symbol('laden')} Etikett laden</a></div>
+        <div class="stapel"><a class="btn haupt gross" href="/etikett/${esc(schl(uri))}.${S.karten && S.karten.etikett && S.karten.etikett.format === 'einschub' ? 'pdf' : 'png'}?laden=1" download>${symbol('laden')} Etikett laden</a></div>
         <p class="leise klein">Alle noch nicht gedruckten Etiketten gibt es gesammelt als Bogen unter „Karten“.</p></section>` : ''}
       <div class="stapel"><button class="btn gross" id="nochmal">Noch eine Karte mit dieser Playlist</button>
         <button class="btn gross" id="neue">${W.quelle === 'dateien' ? 'Andere Musik bespielen' : 'Andere Playlist bespielen'}</button><a class="btn hell gross" href="#/karten">Zu meinen Karten</a></div>`;

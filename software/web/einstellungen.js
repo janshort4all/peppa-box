@@ -38,7 +38,7 @@ export function menue(w, signal) {
   });
   abo(signal, 'einst', () => {
     const e = S.einst && S.einst.etikett;
-    if (e) setze('etiketten', e.format === 'einschub' ? 'Cover 60 × 60 mm zum Einschieben (10 × 15-Abzug)'
+    if (e) setze('etiketten', e.format === 'einschub' ? `Cover 60 × 60 mm zum Einschieben (${e.papier === '10x15' ? '10 × 15-Abzug' : 'A4, zu Hause'})`
       : `Sticker ${String(e.groesse_mm).replace('.', ',')} × ${String(e.groesse_mm).replace('.', ',')} mm, Ecken ${String(e.ecke_mm).replace('.', ',')} mm`);
   });
 }
@@ -306,7 +306,9 @@ export function etiketten(w, signal) {
   w.innerHTML = `
     <h1>Etiketten</h1><p class="leise">Wie die Cover für die Karten gedruckt werden.</p>
     <section class="k"><h2>Format</h2><div id="bildhinweis"></div>
-      <label class="wahl"><input type="radio" name="eformat" value="einschub"> <span><b>Cover zum Einschieben</b> – Karte mit Schiebeplatte. 60 × 60 mm, zwei pro 10 × 15-Abzug, ausschneiden.</span></label>
+      <label class="wahl"><input type="radio" name="eformat" value="einschub"> <span><b>Cover zum Einschieben</b> – Karte mit Schiebeplatte. 60 × 60 mm, ausschneiden.</span></label>
+      <div id="papierwahl" style="margin-left:30px"><label class="wahl"><input type="radio" name="epapier" value="a4"> <span>A4-Blatt, Druck zu Hause (12 Cover, PDF)</span></label>
+        <label class="wahl"><input type="radio" name="epapier" value="10x15"> <span>10 × 15-Fotoabzug am Automaten (2 Cover)</span></label></div>
       <label class="wahl"><input type="radio" name="eformat" value="sticker"> <span><b>Freiform-Sticker</b> – alte Karte zum Bekleben. Bogen 90 × 140 mm, Layout unten.</span></label></section>
     <section class="k" id="stickerlayout"><h2>Layout der Sticker</h2>
       ${E_FELDER.map(([k, name, lo, hi, st]) => `<div class="grenze"><div class="kopfzeile"><span>${name}</span><b id="e-${k}w"></b></div><input type="range" id="e-${k}" min="${lo}" max="${hi}" step="${st}"></div>`).join('')}
@@ -314,15 +316,22 @@ export function etiketten(w, signal) {
       <div class="reihe"><button class="btn haupt" id="espeichern">Speichern</button><button class="btn" id="estandard">Auf Standard (40 × 40 mm)</button></div></section>
     <section class="k"><h2>Testbogen</h2>
       <p class="leise klein" style="margin-top:0">Ein Bogen mit Messskala im eingestellten Format. Nur nötig, wenn du nachmessen willst, wie genau der Foto-Automat druckt.</p>
-      <a class="btn haupt" href="/etikett/testbogen.png?laden=1" download>${symbol('laden')} Testbogen laden</a>
+      <a class="btn haupt" id="tlink" href="/etikett/testbogen.png?laden=1" download>${symbol('laden')} Testbogen laden</a>
       <details><summary>Vorschau</summary><img id="testbild" alt="Testbogen" style="max-width:100%;max-height:420px;display:block;margin:8px auto" hidden></details></section>`;
   einstLaden(); kartenLaden();
   let geaendert = false;
   E_FELDER.forEach(([k, , , , , ]) => $('#e-' + k, w).addEventListener('input', () => { geaendert = true; zeigen(); }, {signal}));
   const format = () => (w.querySelector('input[name=eformat]:checked') || {}).value || 'einschub';
   const werte = () => Object.assign(Object.fromEntries(E_FELDER.map(([k]) => [k, +$('#e-' + k, w).value])), {format: format()});
+  const papier = () => (w.querySelector('input[name=epapier]:checked') || {}).value || 'a4';
+  w.querySelectorAll('input[name=epapier]').forEach(r => r.addEventListener('change', async () => {
+    const erg = await einstSpeichern({etikett: {papier: papier()}});
+    if (erg.ok) kartenLaden();
+    melden(erg, papier() === 'a4' ? 'A4-Bogen eingestellt.' : '10 × 15-Abzug eingestellt.');
+  }, {signal}));
   w.querySelectorAll('input[name=eformat]').forEach(r => r.addEventListener('change', async () => {
     $('#stickerlayout', w).hidden = format() !== 'sticker';
+    $('#papierwahl', w).hidden = format() !== 'einschub';
     const erg = await einstSpeichern({etikett: {format: format()}});
     if (erg.ok) kartenLaden();
     melden(erg, format() === 'einschub' ? 'Cover zum Einschieben eingestellt.' : 'Freiform-Sticker eingestellt.');
@@ -339,6 +348,10 @@ export function etiketten(w, signal) {
     const f = S.einst.etikett.format || 'sticker';
     w.querySelectorAll('input[name=eformat]').forEach(r => { r.checked = r.value === f; });
     $('#stickerlayout', w).hidden = f !== 'sticker';
+    $('#papierwahl', w).hidden = f !== 'einschub';
+    const p = S.einst.etikett.papier || 'a4';
+    w.querySelectorAll('input[name=epapier]').forEach(r => { r.checked = r.value === p; });
+    $('#tlink', w).href = '/etikett/testbogen.' + (f === 'einschub' ? 'pdf' : 'png') + '?laden=1';
   });
   abo(signal, 'karten', () => {
     const e = S.karten && S.karten.etikett;

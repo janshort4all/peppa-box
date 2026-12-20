@@ -270,7 +270,7 @@ class Seite(unittest.TestCase):
         erg = self.holen("/api/karten")
         self.assertEqual([k["uid"] for k in erg["karten"]], ["04:DD:EE:FF", "04:AA:BB:CC"])     # neueste zuerst
         self.assertEqual(erg["etikett"]["offen"], 2)
-        self.assertEqual((erg["etikett"]["spalten"], erg["etikett"]["zeilen"], erg["etikett"]["plaetze"]), (1, 2, 2))
+        self.assertEqual((erg["etikett"]["spalten"], erg["etikett"]["zeilen"], erg["etikett"]["plaetze"]), (3, 4, 12))
         self.assertEqual(erg["etikett"]["naechster_bogen"], ["04:AA:BB:CC", "04:DD:EE:FF"])     # älteste zuerst
         self.assertTrue(self.senden("/api/karten/umbenennen", {"uid": "04:AA:BB:CC", "titel": "  Schlaflieder "})[1]["ok"])
         self.assertTrue(self.senden("/api/karten/umbenennen", {"uid": "04aabbcc", "titel": "Lieder"})[1]["ok"])    # Kurzform
@@ -304,7 +304,10 @@ class Seite(unittest.TestCase):
         self.assertEqual(b.getpixel((0, 0))[3], 255, "Cover läuft bis in die Ecke (wird auf 60 mm geschnitten)")
         self.assertEqual(b.getpixel((236, 236))[3], 255)
         s, kopf, abzug = self.datei("/etikett/playlist_37i9dQZF1DXcBWIGoYBM5M.png?laden=1")
-        self.assertEqual(Image.open(io.BytesIO(abzug)).size, (1200, 1800))      # zum Drucken: 10 × 15-Abzug
+        self.assertEqual(Image.open(io.BytesIO(abzug)).size, (2480, 3508))      # zum Drucken: A4-Bogen
+        s, kopf_pdf, pdf = self.datei("/etikett/playlist_37i9dQZF1DXcBWIGoYBM5M.pdf?laden=1")
+        self.assertTrue(pdf.startswith(b"%PDF"))
+        self.assertEqual(kopf_pdf["Content-Disposition"], 'attachment; filename="etikett-kinderlieder.pdf"')
         self.assertEqual(kopf["Content-Disposition"], 'attachment; filename="etikett-kinderlieder.png"')
 
     def test_etikett_ohne_cover_wird_namensschild(self):
@@ -319,10 +322,10 @@ class Seite(unittest.TestCase):
         karten.eintragen("04:AA:BB:CC", self.PL, jetzt=1)
         s, kopf, daten = self.datei("/etikett/bogen.png?laden=1")
         b = Image.open(io.BytesIO(daten))
-        self.assertEqual(b.size, (1200, 1800))                                # 10 × 15-Abzug bei 300 dpi
+        self.assertEqual(b.size, (2480, 3508))                                # A4 bei 300 dpi
         self.assertRegex(kopf["Content-Disposition"], r'^attachment; filename="peppa-box-bogen-\d{4}-\d{2}-\d{2}-\d+-etiketten-[0-9a-f]{6}\.png"$')
         s, kopf, daten = self.datei("/etikett/testbogen.png")
-        self.assertEqual(Image.open(io.BytesIO(daten)).size, (1200, 1800))
+        self.assertEqual(Image.open(io.BytesIO(daten)).size, (2480, 3508))
 
     def test_bogen_ohne_karten_und_unsinn(self):
         for pfad in ("/etikett/bogen.png", "/etikett/playlist_x.png", "/etikett/../zustand.png", "/etikett/a/b.png",

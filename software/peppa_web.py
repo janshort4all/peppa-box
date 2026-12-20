@@ -538,6 +538,7 @@ def karten_liste():
     offen = _offene_etiketten()
     return {"ok": True, "karten": liste,
             "etikett": {"verfuegbar": etikett.verfuegbar(), "format": _etikett_einst().get("format", "sticker"),
+                        "papier": etikett.papier(_etikett_einst()),
                         "groesse_mm": etikett.EIN_COVER_MM if etikett.einschub(_etikett_einst()) else _etikett_einst()["groesse_mm"],
                         "spalten": spalten, "zeilen": zeilen, "plaetze": plaetze,
                         "offen": len(offen), "naechster_bogen": [k["uid"] for k in offen[:plaetze]],
@@ -718,11 +719,13 @@ def _dateiname(text, vorlage="etikett"):
     return (t[:40] or vorlage).lower()
 
 
-def etikett_antwort(name, abfrage):
-    """PNG für /etikett/<name>.png; Rückgabe (Bytes, Dateiname). Wirft ValueError bei unbekanntem Namen."""
+def etikett_antwort(name, abfrage, art="png"):
+    """Bild für /etikett/<name>.png oder .pdf; Rückgabe (Bytes, Dateiname). Wirft ValueError bei unbekanntem Namen.
+    PDF hat genau die Seitengröße des Bogens (A4 bzw. 10 × 15) und ist zum Drucken mit 100 % gedacht."""
     einst = _etikett_einst()
+    kodieren = etikett.pdf_bytes if art == "pdf" else etikett.png_bytes
     if name == "testbogen":
-        return etikett.png_bytes(etikett.testbogen(einst)), "peppa-box-testbogen.png"
+        return kodieren(etikett.testbogen(einst)), f"peppa-box-testbogen.{art}"
     if name == "bogen":
         gewuenscht = [s for s in (abfrage.get("s") or [""])[0].split(",") if s]
         if gewuenscht:
@@ -736,14 +739,14 @@ def etikett_antwort(name, abfrage):
         bilder = [etikett.etikett(karten.cover_bytes(u), _titel_zu_uri(u), einst) for u in uris]
         # Eindeutiger Name je Bogen (Datum, Anzahl, Kurzkennung aus den Playlists), damit sich Bögen beim Laden nie überschreiben
         kenn = hashlib.sha1(",".join(sorted(uris)).encode()).hexdigest()[:6]
-        return (etikett.png_bytes(etikett.bogen(bilder, einst)),
-                f"peppa-box-bogen-{time.strftime('%Y-%m-%d')}-{len(uris)}-etiketten-{kenn}.png")
+        return (kodieren(etikett.bogen(bilder, einst)),
+                f"peppa-box-bogen-{time.strftime('%Y-%m-%d')}-{len(uris)}-etiketten-{kenn}.{art}")
     uri = karten.uri_aus_schluessel(name)
     titel = _titel_zu_uri(uri)
     bild = etikett.etikett(karten.cover_bytes(uri), titel, einst)
-    if (abfrage.get("laden") or [""])[0] == "1":            # Herunterladen: druckfertig (Einschieb-Format: 10 × 15-Abzug)
+    if art == "pdf" or (abfrage.get("laden") or [""])[0] == "1":   # zum Drucken: ganzer Bogen mit einem Cover
         bild = etikett.einzel(bild, einst)
-    return etikett.png_bytes(bild), f"etikett-{_dateiname(titel)}.png"
+    return kodieren(bild), f"etikett-{_dateiname(titel)}.{art}"
 
 
 # ---------------------------------------------------------------- Aktionen
@@ -1205,13 +1208,13 @@ class Handler(BaseHTTPRequestHandler):
                 if daten is None:
                     return self._antwort(404, {"fehler": "kein Cover"})
                 return self._antwort(200, daten, "image/jpeg", cache=True)
-            if art == "etikett" and endung == "png":
+            if art == "etikett" and endung in ("png", "pdf"):
                 if not etikett.verfuegbar():
                     return self._antwort(503, {"ok": False, "meldung": "Zum Erstellen der Etiketten fehlt auf der Box das "
                                                "Bildprogramm (Pillow). Einmal am Pi 'sh ~/peppa-box/software/dienst_einrichten.sh' ausführen."})
-                png, name = etikett_antwort(stamm, abfrage)
+                daten, name = etikett_antwort(stamm, abfrage, endung)
                 laden = (abfrage.get("laden") or [""])[0] == "1"
-                return self._antwort(200, png, "image/png", datei=name if laden else None)
+                return self._antwort(200, daten, "application/pdf" if endung == "pdf" else "image/png", datei=name if laden else None)
         except ValueError as e:
             return self._antwort(404, {"ok": False, "meldung": str(e)})
         except Exception as e:

@@ -39,7 +39,9 @@ class Hochladen(unittest.TestCase):
     def setUp(self):
         test_web.Seite.setUp(self)
         self.auf = peppa_web.AUFBEREITER
-        self.auf.anstossen = lambda: None                     # im Test von Hand: schritt()
+        p = mock.patch.object(self.auf, "anstossen", lambda: None)     # im Test von Hand: schritt()
+        p.start()
+        self.addCleanup(p.stop)
 
     def alles(self):
         while self.auf.schritt():

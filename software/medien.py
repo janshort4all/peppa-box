@@ -257,6 +257,7 @@ def titelliste(inhalt):
     """Was gespielt wird, in Reihenfolge. Kapitel einer langen Datei (z. B. .m4b) werden einzelne Titel.
     [{"datei": "<sha>.<endung>", "name", "start_ms", "ende_ms" (None = bis zum Ende), "dauer_ms", "kennung"}]"""
     erg = []
+    namen = _titelnamen(inhalt)
     for d in audio(inhalt):
         if d.get("zustand") != "ok" or not d.get("datei"):
             continue
@@ -266,10 +267,10 @@ def titelliste(inhalt):
                 s, e = int(k["start_ms"]), int(k["ende_ms"])
                 if e - s < 1000:
                     continue
-                erg.append({"datei": d["datei"], "name": k.get("titel") or d.get("anzeige") or d["name"],
+                erg.append({"datei": d["datei"], "name": k.get("titel") or namen.get(d["schluessel"]) or d["name"],
                             "start_ms": s, "ende_ms": e, "dauer_ms": e - s, "kennung": f"{d['datei']}#{s}"})
         else:
-            erg.append({"datei": d["datei"], "name": d.get("anzeige") or _stamm(d["name"]), "start_ms": 0,
+            erg.append({"datei": d["datei"], "name": namen.get(d["schluessel"]) or _stamm(d["name"]), "start_ms": 0,
                         "ende_ms": None, "dauer_ms": int(d.get("dauer_ms") or 0), "kennung": f"{d['datei']}#0"})
     return erg
 
@@ -285,22 +286,65 @@ def dateipfad(datei):
     return os.path.join(dateien_ordner(), datei)
 
 
+# Ordnernamen, die nichts über den Inhalt sagen (Windows, Android, Download-Programme)
+ALLGEMEINE_ORDNER = {"music", "musik", "download", "downloads", "audio", "mp3", "hörbuch", "hörbücher", "hoerbuch",
+                     "hörspiel", "hörspiele", "neuer ordner", "new folder", "documents", "dokumente", "cd", "cd1", "cd 1"}
+
+
+def _gemeinsamer_anfang(namen):
+    """„Pettersson und Findus - Morgen, Findus - Teil 1“, „… - Teil 2“ -> „Pettersson und Findus - Morgen, Findus“."""
+    if len(namen) < 2:
+        return None
+    anfang = os.path.commonprefix(namen)
+    anfang = re.sub(r"[\s\-_.,:;(\[#]*(teil|folge|kapitel|track|titel|cd|part|chapter|episode|nr\.?)?[\s\-_.#]*\d*$", "",
+                    anfang, flags=re.I).strip(" -_.,:;([")
+    return anfang if len(anfang) >= 4 else None
+
+
 def anzeige_titel(inhalt):
-    """Selbst eingegeben > von Spotify > Album aus den Dateien > Ordnername > erste Datei."""
+    """Selbst eingegeben > von Spotify > Album aus den Dateien > gleicher Titel in allen Dateien > gemeinsamer Anfang der
+    Dateinamen > Ordnername (nicht „Music“, „Download“ …) > erste Datei."""
     if inhalt.get("titel_eigen") and inhalt.get("titel"):
         return inhalt["titel"]
     if inhalt.get("spotify_titel"):
         return inhalt["spotify_titel"]
-    alben = [d.get("tags", {}).get("album") for d in audio(inhalt) if d.get("tags", {}).get("album")]
+    a = audio(inhalt)
+    alben = [d.get("tags", {}).get("album") for d in a if d.get("tags", {}).get("album")]
     if alben:
         return max(set(alben), key=alben.count)[:80]
-    ordner = {d["name"].split("/")[0] for d in inhalt.get("dateien", []) if "/" in d.get("name", "")}
+    titel = {d.get("tags", {}).get("title") for d in a if d.get("zustand") == "ok"}
+    if len(a) >= 2 and len(titel) == 1 and None not in titel:      # alle Teile tragen denselben Titel = Name des Hörbuchs
+        return titel.pop()[:80]
+    anfang = _gemeinsamer_anfang([_stamm(d["name"]) for d in a])
+    if anfang:
+        return anfang[:80]
+    ordner = {d["name"].split("/")[-2] for d in inhalt.get("dateien", []) if "/" in d.get("name", "")}
     if len(ordner) == 1:
-        return ordner.pop()[:80]
-    a = audio(inhalt)
+        o = ordner.pop()
+        if o.strip().lower() not in ALLGEMEINE_ORDNER:
+            return o[:80]
     if a:
         return _stamm(a[0]["name"])[:80]
     return inhalt.get("titel") or "Eigene Dateien"
+
+
+def _titelnamen(inhalt):
+    """Name je Datei in der Titelliste: Titel aus den Angaben, außer alle Dateien tragen denselben (dann wären 36 Zeilen
+    gleich) – dann der Dateiname ohne den gemeinsamen Anfang („Teil 1“, „Teil 2“ …)."""
+    a = [d for d in audio(inhalt) if d.get("zustand") == "ok"]
+    titel = [d.get("anzeige") for d in a if d.get("anzeige")]
+    doppelt = len(titel) >= 2 and len(set(titel)) < len(titel)
+    staemme = [_stamm(d["name"]) for d in audio(inhalt)]
+    anfang = re.sub(r"\d+$", "", os.path.commonprefix(staemme)) if len(staemme) >= 2 else ""   # „Teil 1“ in „Teil 10…19“
+    erg = {}
+    for d in audio(inhalt):
+        stamm = _stamm(d["name"])
+        kurz = stamm[len(anfang):].strip(" -_.,") if anfang and len(stamm) > len(anfang) else stamm
+        if anfang and re.match(r"^\d+$", kurz):                     # nur noch die Zahl übrig: Wort davor dazu
+            wort = re.search(r"(teil|folge|kapitel|track|titel|part|cd)\s*$", anfang, re.I)
+            kurz = f"{wort.group(1)} {kurz}" if wort else stamm
+        erg[d["schluessel"]] = kurz if doppelt or not d.get("anzeige") else d["anzeige"]
+    return erg
 
 
 def _nummer(text):
@@ -672,11 +716,12 @@ def kurz(inhalt):
 def ansicht(inhalt):
     """Alles zu einem Inhalt für die Eltern-Seite."""
     erg = kurz(inhalt)
+    namen = _titelnamen(inhalt)
     erg.update(titel_eigen=bool(inhalt.get("titel_eigen")), cover_wahl=inhalt.get("cover_wahl", "auto"),
                gain_db=inhalt.get("gain_db"), lufs=inhalt.get("lufs"), bytes=inhalt_bytes(inhalt),
                reihenfolge_eigen=bool(inhalt.get("reihenfolge_eigen")),
                uri=uri(inhalt["id"]), link=link(inhalt["id"]),
-               liste=[{"schluessel": d["schluessel"], "name": d.get("anzeige") or _stamm(d["name"]),
+               liste=[{"schluessel": d["schluessel"], "name": namen.get(d["schluessel"]) or _stamm(d["name"]),
                        "datei": os.path.basename(d["name"]), "art": d.get("art", "audio"),
                        "zustand": d.get("zustand"), "meldung": d.get("meldung"), "dauer_ms": d.get("dauer_ms"),
                        "groesse": d.get("groesse"), "kapitel": len(d.get("kapitel") or []),

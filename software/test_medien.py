@@ -200,6 +200,33 @@ class Grundlagen(unittest.TestCase):
         self.alles()
         self.assertEqual(medien.zustand(medien.laden(k)), "fehler")
 
+    def test_hoerbuch_aus_vielen_teilen_im_ordner(self):
+        """Ordner „Music“ mit „Pettersson und Findus - Morgen, Findus, wird's was geben - Teil 1 … 12.mp3“, ohne
+        Titelnummer und Album, alle mit demselben Titel in den Angaben (wie bei vielen Hörbuch-Downloads)."""
+        k = None
+        for n in (12, 2, 10, 1, 3, 11):                                        # Reihenfolge beim Auswählen egal
+            name = f"Pettersson und Findus - Morgen, Findus, wird's was geben - Teil {n}.mp3"
+            pfad = erzeugen(os.path.join(self.tmp.name, name), "-f", "lavfi", "-i", f"sine=f={200 + n * 20}:d=1.5",
+                            "-c:a", "libmp3lame", "-b:a", "32k", "-metadata", "title=Morgen, Findus, wird's was geben")
+            k = hochladen(pfad, name="Music/" + name, kennung=k)["inhalt"]
+        self.alles()
+        i = medien.laden(k)
+        self.assertEqual(i["titel"], "Morgen, Findus, wird's was geben")       # nicht „Music“
+        tl = medien.titelliste(i)
+        self.assertEqual([t["name"] for t in tl], ["Teil 1", "Teil 2", "Teil 3", "Teil 10", "Teil 11", "Teil 12"])
+        self.assertEqual([d["name"] for d in medien.ansicht(i)["liste"]][:2], ["Teil 1", "Teil 2"])
+
+    def test_teile_ab_zehn_und_ohne_titelangabe(self):
+        k = None
+        for n in (10, 11, 12):
+            name = f"Hörbuch - Folge {n}.mp3"
+            pfad = erzeugen(os.path.join(self.tmp.name, name), "-f", "lavfi", "-i", "sine=f=300:d=1.2", "-c:a", "libmp3lame")
+            k = hochladen(pfad, name="Download/" + name, kennung=k)["inhalt"]
+        self.alles()
+        i = medien.laden(k)
+        self.assertEqual(i["titel"], "Hörbuch")
+        self.assertEqual([t["name"] for t in medien.titelliste(i)], ["Folge 10", "Folge 11", "Folge 12"])
+
     def test_kapitel_werden_titel(self):
         k = hochladen(self.m4b)["inhalt"]
         self.alles()

@@ -47,13 +47,14 @@ LIPPE_T = hp("LIPPE_T", 3.0, "festgelegt", "Dicke der Lippe über der hinteren O
 LIPPE_Y = hp("LIPPE_Y", 137.5, "festgelegt", "Lippe reicht innen bis y (Box-Rückwand oben 137–140): 3,3 mm Überhang beim Druck, 2,5 mm Auflage auf dem Wandrand")
 LIPPE_ECK = hp("LIPPE_ECK", 2.5, "festgelegt", "an den Ecken greift die Lippe so weit über die Kontur")
 ABST = hp("ABST", 14.0, "festgelegt", "Abstand Rückwand ↔ Lehne (Band oben und Leiste unten gleich tief: Schale liegt parallel zur Lehne)")
-RINNE = hp("RINNE", (27.0, 4.0, 90.0), "festgelegt",
-           "U-Rinne für das Gurtband auf der Lehnenseite des Bandes: Breite, Tiefe, Abstand der zwei Stränge (Mitte–Mitte). "
-           "Stabilit Gurtband 25 mm PP, Dicke ca. 1–1,5 mm, an den Ecken doppelt (diagonal umgeschlagen)")
-RINNE_Z0 = hp("RINNE_Z0", 100.0, "festgelegt", "Unterkante der waagerechten Rinne (über der 45°-Schräge, volle Tiefe des Bandes)")
-RINNE_R = hp("RINNE_R", 15.0, "festgelegt", "Radius an den Umlenkecken: dort drückt das umgeschlagene Band mit seiner Kante, großer Radius = lange Anlage (Pressung)")
+KANAL = hp("KANAL", (28.0, 4.0), "festgelegt", "Gurtkanal hinter jedem Steg: Breite × Tiefe (Stabilit Gurtband 25 mm, PP, Dicke ca. 1–1,5 mm)")
+STEG_X = hp("STEG_X", (25.0, 115.0), "festgelegt",
+            "Mitten der zwei Stege/Kanäle (90 mm auseinander). Das Band läuft je Steg mit der Fläche darunter durch (Schlaufe), "
+            "die seitliche Verbindung läuft oben um die Kopfstützenstangen")
+STEG_Z = hp("STEG_Z", 120.0, "festgelegt", "Höhe der Stegunterkante am Kanal; darunter Dachform 2 × 45° bis zur Spitze 5 mm tiefer")
+STEG_R = hp("STEG_R", 2.5, "festgelegt", "Radius an allen Stegkanten, über die das Band läuft")
 BAND_X = hp("BAND_X", (2.0, 138.0), "festgelegt", "Band hinten oben, x von–bis (fast volle Breite)")
-BAND_Z0 = hp("BAND_Z0", 80.0, "festgelegt", "Unterkante Band an der Wand (darunter 45°-Schräge, druckt ohne Stütze); Fenster enden bei z 74")
+BAND_Z0 = hp("BAND_Z0", 108.0, "festgelegt", "Unterkante Band an der Wand (darunter 45°-Schräge, druckt ohne Stütze)")
 LEISTE = hp("LEISTE", (20.0, 120.0, 20.0), "festgelegt", "Abstandsleiste hinten unten: x von, x bis, Höhe an der Wand")
 FENSTER = hp("FENSTER", ((36.5, 103.5), 42.0, (42.0, 74.0)), "festgelegt",
              "2 Fenster hinten (USB-C rechts x 107,5–120,5, Lüftung links x 19,5–53,5, Anschlussfeld z 46,5–69,5): Mitten, Breite, z von–bis; Enden voll gerundet → Brücke beim Druck 10 mm")
@@ -94,37 +95,28 @@ def schale_grund():
     return boden + hinten + seiten + lippe
 
 
-def rinne_cs():
-    """Profil (x, z) der U-Rinne: waagerecht quer, an beiden Enden senkrecht nach oben offen. Ecken gerundet."""
-    bw, _, ab = RINNE
-    r = RINNE_R
-    xl, xr = W / 2 - ab / 2, W / 2 + ab / 2
-    z0, z1 = RINNE_Z0, RINNE_Z0 + bw
-    top = Z_TOP + 10
-    ch = (CrossSection.square([xr + bw / 2 - (xl - bw / 2), bw]).translate([xl - bw / 2, z0]) +
-          CrossSection.square([bw, top - z0]).translate([xl - bw / 2, z0]) +
-          CrossSection.square([bw, top - z0]).translate([xr - bw / 2, z0]))
-    ch = ch.offset(-6.0, JoinType.Round).offset(6.0, JoinType.Round)        # äußere Rinnenecken rund (R 6 < halbe Rinnenbreite)
-    gross = CrossSection.square([W + 200, top - z0 + 200]).translate([-100, z0 - 100])
-    mat = (gross - ch).offset(-r, JoinType.Round).offset(r, JoinType.Round)  # Umlenkecken (Material) rund
-    return gross - mat, (xl, xr, z0, z1)
-
-
 def band():
-    """Massives Band hinten oben mit U-Rinne für das Gurtband (Lehnenseite). Profil (y, z) mit 45° unten, entlang x."""
+    """Massives Band hinten oben, fast volle Breite, mit zwei senkrechten Kanälen hinter je einem Steg.
+    Unterseite der Stege als Dach (2 × 45°): das Band läuft darunter mit der Fläche um 45° + 90° + 45° herum,
+    alle Kanten gerundet, druckt ohne Stütze. Profil (y, z), Extrusion entlang x."""
     x0, x1 = BAND_X
     yb = YA + ABST
     pts = [(YA - 3.0, BAND_Z0 - 3.0), (yb, BAND_Z0 + ABST), (yb, Z_TOP), (YA - 3.0, Z_TOP)]
     cs = CrossSection([pts]).offset(-3.0, JoinType.Round).offset(3.0, JoinType.Round)
     b = ext_yz(cs, x0, x1)
-    # an der Wand ungerundet weiter unter 45° (sonst entsteht an der Wand ein kleiner waagerechter Absatz)
     keil = CrossSection([[(YA - 3.0, BAND_Z0 - 3.0 - 0.03), (YA + 4.0, BAND_Z0 + 4.0 - 0.03), (YA + 4.0, BAND_Z0 + 20.0), (YA - 3.0, BAND_Z0 + 20.0)]])
     b = b + ext_yz(keil, x0, x1)
-    b = b ^ slab(rr(x0, YA - 2, x1, yb + 0.01, 8.0), BAND_Z0 - 4, Z_TOP + 1)   # Enden in der Draufsicht gerundet
-    _, tief, _ = RINNE
-    rcs, _ = rinne_cs()
-    b = b - ext_xz(rcs, yb - tief, yb + 5)
-    return b, (yb - tief, yb)
+    b = b ^ slab(rr(x0, YA - 2, x1, yb + 0.01, 8.0), BAND_Z0 - 4, Z_TOP + 1)
+    kb, kt = KANAL
+    y_s = YA + kt                                   # Stegseite des Kanals
+    d = yb - y_s                                    # Stegtiefe
+    z_e = STEG_Z
+    steg = CrossSection([[(y_s, z_e), (y_s + d / 2, z_e - d / 2), (yb, z_e), (yb, Z_TOP), (y_s, Z_TOP)]])
+    steg = steg.offset(-STEG_R, JoinType.Round).offset(STEG_R, JoinType.Round)
+    for xc in STEG_X:
+        b = b - box(xc - kb / 2, YA - 0.5, BAND_Z0 - 10, xc + kb / 2, yb + 5, Z_TOP + 5)
+        b = b + ext_yz(steg, xc - kb / 2 - 0.02, xc + kb / 2 + 0.02)
+    return b, (y_s, yb)
 
 
 def leiste():

@@ -33,7 +33,7 @@ Diese Datei fasst alle Entscheidungen bis hierher zusammen. Sie gehört in das P
 | Verdrahtung | **Komplett verdrahtet, exakt nach Verdrahtungsplan 08.11.** (Jan, 08.11. abends) |
 | Software | **09.11. (6): Stabilität** – Kopfhörer wechseln ohne Raspotify-Neustart (Tonausgabe `ausgabe.py`), Phantom-Berührungen gefiltert, Selbstreparatur mit wachsendem Abstand, Protokoll übersteht Neustarts, Diagnose auf der Eltern-Seite. **Am Pi: Update über die Seite, dann einmal `dienst_einrichten.sh` + Neustart** (Nachtrag 09.11. (6)) |
 | Gummiecken | **Nicht montiert (Jan 20.12.):** Der Boden der Box ist wie ursprünglich, ohne Füße. **09.11.:** vier einzelne Gummiecken aus orangem TPU, **verschraubt** über die Eckschrauben des Bodens (3,0 × 16 durch PETG-Hülse), Form **C** (20/8 mm), ohne Änderung am Gehäuse (Nachträge 09.11.). Im Modell, geprüft. TPU gekauft (TINMORRY 95A Orange, 09.11.). Als Nächstes: Schrauben 3,0 × 16 kaufen, C16 + Hülsen drucken |
-| Halterung Auto | **20.12.: Druckdatei fertig** `v4/out/17_halterung_auto_PETG.stl` + Modifier `17f`, Anleitung `v4/out/HALTERUNG_AUTO.md`. Vor dem Druck: Box-Höhe hinten messen. Gurt Stabilit PP 25 mm blau in U-Rinne, 2 Stränge 9 cm, oben um beide Stangen, Klemmschloss 60 kg (Nachträge 20.12.2026 (7), 21.12.2026) |
+| Halterung Auto | **20.12.: Druckdatei fertig** `v4/out/17_halterung_auto_PETG.stl` + Modifier `17f`, Anleitung `v4/out/HALTERUNG_AUTO.md`. Vor dem Druck: Box-Höhe hinten messen. Gurt Stabilit PP 25 mm blau, je eine Schlaufe unter 2 Stegen 9 cm auseinander, oben Ring um beide Stangen, ein Klemmschloss 60 kg (Nachträge 20.12.2026 (7), 21.12.2026 (2)) |
 
 ## Hardware (endgültig)
 
@@ -1379,3 +1379,13 @@ Recherche in den offenen Issues und im CHANGELOG von librespot (Stand 17.11.2026
   - Einfädeln durch Einlegen, die Lehne deckt die Rinne ab.
 - **Prüfung bestanden:** Netz dicht, Kollision 0, Einschiebeweg frei. Neue Zeilen: Umlenkecke Schub 2,2 MPa (Sicherheit 9,1) und Pressung durch die Bandkante 8,4 MPa (2,4) beim Aufprall. Gurt je Strang 181 N, mit halber Belastbarkeit wegen des Umschlags 2,2-fach, Klemmschloss 3,2-fach. Neuer Überhang: Decke der Rinne, 4 mm. Volumen 320 cm³.
 - **Beim Bauen gefunden:** Eine Rundung mit R 15 auf die Rinne selbst (27 breit) hätte sie ganz gelöscht. Deshalb jetzt getrennt: R 6 an der Rinne, R 15 nur am Material. Das Profil ist geprüft (Bild der Rinne).
+
+## Nachtrag 21.12.2026 (2) – Halterung: U-Rinne verworfen, zwei Stege
+
+- **Jan:** Die U-Rinne funktioniert physikalisch nicht. **Richtig.** Ein flaches Band lässt sich nicht in seiner eigenen Ebene um eine Ecke führen. Unter Zug nimmt es den kürzesten Weg, an den Ecken drückt nur die Bandkante, und die 4 mm tiefe, zur Lehne offene Rinne kann es nicht halten. Es verdreht sich und rollt heraus, gehalten hätte nur der Druck der Lehne. Die Rechnung im Prüfbericht hatte vorausgesetzt, dass das Band in der Rinne bleibt, das war der Fehler.
+- **Regel für später:** Ein Band nur dort umlenken, wo es **mit der Fläche** um einen Steg läuft, also um eine Achse parallel zur Bandbreite. Richtungswechsel in der Bandebene nur dort, wo eine breite Fläche gegenhält (hier oben auf der Lehne an den Stangen).
+- **Neu (`v4/halterung.py`):** zwei Stege (`STEG_X` 25 / 115, also 90 mm), je mit senkrechtem Kanal 28 × 4 an der Wand (`KANAL`).
+  - Unterseite der Stege als Dach 2 × 45° mit R 2,5 (`STEG_Z` 120, `STEG_R`): Das Band läuft darunter um 45° + 90° + 45°, ohne Stütze druckbar (Spitze = 28-mm-Brücke).
+  - Ein Band, ein Klemmschloss: links unter dem Steg durch, oben vor den Stangen nach rechts, rechts unter dem Steg durch, oben hinter den Stangen zurück. Ring um beide Stangen, vier Stränge.
+  - Das massive Band hinten oben bleibt fast über die ganze Breite, ab z 108 mit 45°-Schräge. Volumen 276 cm³.
+- **Prüfung bestanden:** Netz dicht, Kollision 0, Einschiebeweg frei. Stege mit Sicherheit über 20 beim Aufprall. Gurt je Strang 88 N, mit halber Belastbarkeit für den Umschlag oben 4,4-fach. Klemmschloss 6,7-fach. Kleinste Sicherheit insgesamt weiter 1,6 am Querriegel vorn.

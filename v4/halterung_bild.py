@@ -18,15 +18,19 @@ SCHALE = (222, 208, 184)
 
 
 def gurt():
-    """Gurtband in der U-Rinne (Darstellung): waagerecht quer, zwei Stränge nach oben."""
-    bw, tief, ab = H.RINNE
-    _, (xl, xr, z0, z1) = H.rinne_cs()
+    """Gurtband (Darstellung): je Steg eine Schlaufe – im Kanal herunter, unter dem Steg durch, an der Lehnenseite hoch."""
+    kb, kt = H.KANAL
     yb = H.YA + H.ABST
-    y0, y1 = yb - 2.6, yb - 1.4
-    quer = M.box(xl - 12.5, y0, z0 + 1, xr + 12.5, y1, z0 + 26)
-    li = M.box(xl - 12.5, y0, z0 + 1, xl + 12.5, y1, H.Z_TOP + 60)
-    re = M.box(xr - 12.5, y0, z0 + 1, xr + 12.5, y1, H.Z_TOP + 60)
-    return quer + li + re
+    z_sp = H.STEG_Z - (yb - H.YA - kt) / 2 - 1.5
+    g = Manifold()
+    for xc in H.STEG_X:
+        x0, x1 = xc - 12.5, xc + 12.5
+        innen = M.box(x0, H.YA + 1.2, z_sp, x1, H.YA + 2.4, H.Z_TOP + 60)
+        aussen = M.box(x0, yb + 0.2, H.STEG_Z, x1, yb + 1.4, H.Z_TOP + 60)
+        unten = Manifold.hull(M.box(x0, H.YA + 1.2, z_sp, x1, H.YA + 2.4, z_sp + 1.2) +
+                              M.box(x0, yb + 0.2, H.STEG_Z - 1.2, x1, yb + 1.4, H.STEG_Z))
+        g = g + innen + aussen + unten
+    return g
 
 
 def main():
@@ -42,7 +46,7 @@ def main():
     a = render(alle, 14, -34, size=760, scale=1.9, center=(70, 68, 85))
     b = render(alle, 16, 148, size=520, scale=1.4, center=(70, 75, 95), light=(0.5, 0.7, 0.8))
     c = render([(h, SCHALE, None)], 24, -34, size=520, scale=1.5, center=(70, 70, 65))
-    cut = M.box(-50, -60, -20, M.W / 2, 220, 260)
+    cut = M.box(-50, -60, -20, H.STEG_X[0], 220, 260)
     sch = [(m ^ cut, col, tg) for (m, col, tg) in box] + [(h ^ cut, SCHALE, None), (gurt() ^ cut, BLAU, None)]
     d = render(sch, 2, -90, size=620, scale=1.65, center=(70, 70, 75), light=(0.7, -0.3, 0.6))
     W_, H_ = 1400, 1300
@@ -51,10 +55,10 @@ def main():
     dr = ImageDraw.Draw(cv)
     ft, fs = ImageFont.truetype(FONTB, 30), ImageFont.truetype(FONT, 19)
     dr.text((30, 18), "Peppa Box – Halterung fürs Auto (17_halterung_auto_PETG.stl)", fill=(50, 44, 38), font=ft)
-    dr.text((830, 70), "von hinten: Gurtband in der U-Rinne, 2 Stränge", fill=(110, 100, 90), font=fs)
+    dr.text((830, 70), "von hinten: je Steg eine Gurtschlaufe", fill=(110, 100, 90), font=fs)
     dr.text((40, 810), "Schale allein", fill=(110, 100, 90), font=fs)
-    dr.text((740, 610), "Schnitt durch die Mitte (x 70)", fill=(110, 100, 90), font=fs)
-    notiz = ["Lippe hinten oben", "U-Rinne für das Gurtband", "Rückwand, 2 Fenster", "Federzunge + Nase",
+    dr.text((740, 610), "Schnitt durch den linken Steg: Gurtschlaufe", fill=(110, 100, 90), font=fs)
+    notiz = ["Lippe hinten oben", "2 Stege für das Gurtband", "Rückwand, 2 Fenster", "Federzunge + Nase",
              "Querriegel vorne", "Abstandsleiste unten"]
     for i, n in enumerate(notiz):
         dr.text((480, 880 + 30 * i), "– " + n, fill=(70, 62, 54), font=fs)

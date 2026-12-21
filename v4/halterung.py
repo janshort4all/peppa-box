@@ -7,10 +7,16 @@ Halt der Box nur über die Form:
   Boden (unten), Rückwand und Eckumgriffe hinten (hinten/seitlich), Seitenränder (seitlich),
   Lippe über der hinteren Oberkante (oben hinten), Nase der Federzunge vorne (vorne, 6 mm hohe senkrechte Fläche).
   Kippen nach vorn verlangt, dass die Box vorne über die Nase steigt – das verhindert die Lippe hinten.
-Einsetzen: Box auf Bodenhöhe von vorn einschieben, sie drückt die Zunge über die Rampe nach unten, Zunge schnappt vor der Box hoch.
-Herausnehmen: Rampe vorne mit dem Daumen nach unten drücken, Box nach vorn ziehen. Schale muss dabei hängen
-(oder vorne über eine Tischkante ragen), weil die Zunge nach unten federt.
-Gurtband (25 mm) liegt hinten oben in einer U-Rinne (Lehnenseite): unten waagerecht quer, zwei Stränge 90 mm auseinander nach oben,\noben um beide Kopfstützenstangen, Schnalle (Klemmschloss) an den Stangen. An den zwei Umlenkecken ist das Band diagonal umgeschlagen.
+Rastung: Die Nase trägt innen eine 45°-Spitze, die in die Fuge vorn unten an der Box greift (Fase der Boden-Oberkante,
+  darüber die waagerechte Korpus-Unterkante). Drückt die Box nach vorn, schiebt die Fase die Spitze nach oben: Die Nase
+  kann unter Last nicht absinken (sie müsste dafür die Box zurückschieben). Ohne Spitze würde die Last 6–7 mm über der
+  Zungenachse die Zunge nach unten biegen, lange bevor der Querriegel anliegt.
+Einsetzen: Box auf Bodenhöhe von vorn bis an die Rückwand einschieben, sie drückt die Zunge über die Rampe nach unten,
+  die Zunge schnappt vor der Box hoch.
+Herausnehmen: Box mit den Fingern 1 mm nach hinten drücken (löst die Spitze aus der Fuge), Nase mit dem Daumen ganz nach
+  unten drücken, Box nach vorn ziehen. Die Schale muss dabei hängen (die Zunge federt nach unten).
+Gurtband (25 mm): beide Enden doppelt umgeschlagen in je einer Gurttasche hinten oben, je zwei Schrauben 3 × 16 quer;
+  oben läuft das Band einmal vor den Kopfstützenstangen entlang.
 
 Ausgaben (v4/out):
   17_halterung_auto_PETG.stl                  Druckteil, Druckausrichtung = Einbaulage (Boden auf der Platte)
@@ -61,8 +67,20 @@ BAND_Z0 = hp("BAND_Z0", 100.0, "festgelegt", "Unterkante Band an der Wand (darun
 LEISTE = hp("LEISTE", (20.0, 120.0, 20.0), "festgelegt", "Abstandsleiste hinten unten: x von, x bis, Höhe an der Wand")
 FENSTER = hp("FENSTER", ((36.5, 103.5), 42.0, (42.0, 74.0)), "festgelegt",
              "2 Fenster hinten (USB-C rechts x 107,5–120,5, Lüftung links x 19,5–53,5, Anschlussfeld z 46,5–69,5): Mitten, Breite, z von–bis; Enden voll gerundet → Brücke beim Druck 10 mm")
-ZUNGE = hp("ZUNGE", (40.0, 70.0, 3.5, 1.5), "festgelegt", "Federzunge: Breite, Länge ab Nase bis Wurzel, Dicke, Schlitzbreite. Sie federt nur; die Kraft nach vorn nimmt der Querriegel")
-RIEGEL = hp("RIEGEL", (10.0, 0.5), "festgelegt", "Querriegel vor der Nase auf Bodenhöhe: Tiefe, Luft zur Nase. Nimmt die Kraft, wenn die Box nach vorn drückt")
+ZUNGE = hp("ZUNGE", (50.0, 70.0, 3.5, 1.5), "festgelegt", "Federzunge: Breite, Länge ab Nase bis Wurzel, Dicke, Schlitzbreite. "
+           "Trägt beim Aufprall die ganze Kraft nach vorn auf Zug, dazu das Moment aus 6–7 mm Hebel über der Achse (Breite 50 dafür)")
+ZUNGE_HALS = hp("ZUNGE_HALS", dict(t=4.5, l=20.0, rampe=10.0, r=1.0), "festgelegt",
+                "Zunge direkt hinter der Nase verstärkt: Dicke 4,5 (Oberseite 0,5 unter der Box) auf 20 mm, dann Rampe 10 mm "
+                "auf die Federdicke; innen Ausrundung R 1 zwischen Nasenfläche und Zunge. Dort sitzt das größte Moment beim Aufprall; "
+                "beim Daumendruck ist das Moment dort fast null, die Federkraft steigt nur um ca. 3 %")
+RIEGEL = hp("RIEGEL", (10.0, 0.5), "festgelegt", "Querriegel vor der Nase auf Bodenhöhe (vordere Kante der Bodenplatte): Tiefe, Luft zur Nase. "
+            "Trägt nicht: Die Spitze hält die Nase oben, dabei kippt die Nase vom Riegel weg")
+NASE_SPITZE = hp("NASE_SPITZE", dict(z_oben=3.6, anlage=0.6), "festgelegt",
+                 "45°-Spitze innen an der Nase, greift in die Fuge vorn unten an der Box (Fase der Boden-Oberkante 45° × 0,8 von "
+                 "z 3,2 bis 4,0, darüber Korpus-Unterkante waagerecht; am gedruckten Korpus vorn x 9–131). Untere Fläche parallel "
+                 "zur Fase: Die Box liegt nach 0,6 mm an der Spitze an (an der ebenen Nasenfläche erst nach 0,8). Oberseite z 3,6: "
+                 "0,4 Luft zur Korpus-Unterkante für Toleranzen (Zunge leicht verzogen, Boden dünner); unter Last schiebt die Fase "
+                 "die Spitze bis an die Korpus-Unterkante hoch. Spitze 0,6 über die Nasenfläche hinaus")
 NASE = hp("NASE", (6.0, 2.0, 35.0), "festgelegt", "Nase: Höhe über der Standfläche, Plateau vor der Box, Rampenwinkel")
 RIPPE = hp("RIPPE", 0.5, "festgelegt", "Andrückrippen innen (Halbkreis R 1,5), stehen so weit vor: Restluft 0,3, nimmt Klappern")
 FASE_UNTEN = hp("FASE_UNTEN", 0.8, "festgelegt", "Fase an der Bodenunterkante (Elefantenfuß)")
@@ -182,6 +200,18 @@ def zunge_teile():
     pts = [(y_nase, ZB), (y_nase, h), (y_p, h), (y_f, 0.0), (y_f, ZB)]
     cs = CrossSection([pts]).offset(-0.6, JoinType.Round).offset(0.6, JoinType.Round)
     nase = ext_yz(cs, xa, xb)
+    zo, an = NASE_SPITZE["z_oben"], NASE_SPITZE["anlage"]
+    c = (M.BASE_T - M.EDGE_V) + an                # untere Fläche der Spitze: z = y + c (parallel zur Fase der Box)
+    spitze = CrossSection([[(y_nase - 0.3, y_nase - 0.3 + c), (zo - c, zo), (y_nase - 0.3, zo)]])
+    nase = nase + ext_yz(spitze, xa, xb)
+    hk = ZUNGE_HALS
+    zk, z1 = ZB + hk["t"], ZB + t
+    y1, y2 = y_nase + hk["l"], y_nase + hk["l"] + hk["rampe"]
+    hals = CrossSection([[(y_nase - 0.1, ZB), (y2, ZB), (y2, z1), (y1, zk), (y_nase - 0.1, zk)]])
+    r = hk["r"]
+    kehle = (CrossSection.square([r + 0.1, r + 0.1]).translate([y_nase - 0.1, zk - 0.1]) -
+             CrossSection.circle(r, 64).translate([y_nase + r, zk + r]))
+    nase = nase + ext_yz(hals + kehle, xa, xb)
     o = SP + WAND
     rp = R + o
     pl = rr(-o, y_r0, W + o, W / 2, rp)

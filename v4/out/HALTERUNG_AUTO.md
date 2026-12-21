@@ -12,14 +12,19 @@ Bilder: `halterung_ansicht.png` · Prüfbericht mit allen Rechnungen: `PRUEFBERI
 | --- | --- |
 | `17_halterung_auto_PETG.stl` | Druckteil. Lage = Einbaulage, **Boden auf der Platte, nicht drehen** |
 | `17f_modifier_halterung_FUZZY_aussenhaut.stl` | Modifier „Fuzzy Skin: Kontur“, nur die Sichtflächen außen (wie beim Korpus). Gleiche Koordinaten wie das Druckteil |
+| `halterung_rastung_schnitt.png` | Schnitt durch Nase, Spitze und Zunge in der Mitte |
 
 ## So hält die Box (nur über die Form)
 
 - **Unten:** Boden 5 mm. **Hinten und an den hinteren Ecken:** Rückwand und Eckumgriffe in voller Höhe.
 - **Seitlich:** Ränder 8 mm hoch, dazu die Eckumgriffe. Drehknopf und Klinke bleiben frei.
 - **Oben hinten:** Eine Lippe greift 2,5 mm über die hintere Oberkante der Box. Deckel, Ein-Taste und Kartenschlitz bleiben frei.
-- **Vorne:** Eine Federzunge mit Nase steht 6 mm hoch vor der Box, also unter dem Gitter. Drückt die Box nach vorn, liegt die Nase an einem
-  festen Querriegel an. Die Zunge federt nur und trägt keine Kraft.
+- **Vorne:** Eine Federzunge mit Nase steht 6 mm hoch vor der Box, also unter dem Gitter. Innen an der Nase sitzt eine kleine
+  45°-Spitze. Sie greift in die Fuge vorn unten an der Box, also in die Fase an der Oberkante des Bodens unter der waagerechten
+  Korpus-Unterkante. Drückt die Box nach vorn, schiebt diese Fase die Spitze nach oben. Die Nase kann deshalb unter Last nicht nach
+  unten wegfedern; dafür müsste sie die Box zurückschieben. Ohne die Spitze würde die Zunge schon ab etwa 6 g so weit nachgeben, dass
+  die Box über die Nase rutscht (Einzelheiten im Prüfbericht). Die Zunge ist 50 mm breit und direkt hinter der Nase auf 4,5 mm verstärkt.
+  Sie trägt die Kraft auf Zug. Der Querriegel vorn ist nur noch die Kante der Bodenplatte und trägt nicht.
 - Kippen nach vorn geht nicht, weil dafür die hintere Oberkante steigen müsste und die Lippe das verhindert. Abheben vorn geht nicht,
   weil dafür die vordere Unterkante nach vorn wandern müsste und die Nase im Weg ist. Kleine Rippen innen nehmen das Klappern.
 
@@ -84,8 +89,9 @@ Vor dem Start die Vorschau prüfen. Die beiden 1,5 mm breiten Schlitze neben der
 müssen in **jeder** Schicht offen sein. Ein durchgehender Strich dort heißt: Der Slicer hat den Spalt geschlossen, dann nicht drucken und melden.
 Platte vorher mit Spülmittel reinigen, Haube während des Drucks zu, nach dem Druck auf der Platte abkühlen lassen.
 
-**Nach dem Druck:** Rand entfernen. Die Nase mit dem Daumen etwa 7 mm nach unten drücken, sie muss frei federn und von selbst zurückgehen.
-An den Schlitzen darf kein Faden hängen bleiben.
+**Nach dem Druck:** Rand entfernen. Die Nase mit dem Daumen etwa 7 mm nach unten drücken (etwa 20 N), sie muss frei federn und von
+selbst zurückgehen. An den Schlitzen darf kein Faden hängen bleiben. Die kleine Spitze innen an der Nase nicht abfeilen oder entgraten,
+sie ist Teil der Rastung.
 
 ## Gurtband und Länge
 
@@ -109,17 +115,21 @@ An den Schlitzen darf kein Faden hängen bleiben.
 
 ## Einsetzen und Herausnehmen (Schale hängt im Auto)
 
-- **Einsetzen:** Box auf Bodenhöhe von vorn einschieben. Sie drückt die Nase über die Rampe nach unten. Weiter schieben, bis sie hinten
-  anliegt und unter der Lippe sitzt. Die Nase schnappt vor der Box hoch.
-- **Herausnehmen:** Nase vorn mit dem Daumen ganz nach unten drücken und die Box nach vorn herausziehen.
+- **Einsetzen:** Box auf Bodenhöhe von vorn einschieben, **bis sie hinten anliegt** und unter der Lippe sitzt. Sie drückt die Nase über
+  die Rampe nach unten, die Nase schnappt vor der Box hoch. Danach rutscht die Box bei geneigter Lehne von selbst 1 mm nach vorn an die
+  Spitze, das ist gewollt.
+- **Herausnehmen:** Mit den Fingern die Box an der Vorderseite 1 mm nach hinten drücken, dann die Nase mit dem Daumen ganz nach unten
+  drücken (etwa 20 N) und die Box nach vorn herausziehen. Ohne das Zurückdrücken klemmt die Spitze in der Fuge, dann braucht der Daumen
+  etwa 40 N. Das ist Absicht: Unter Zug nach vorn bleibt die Box eingerastet.
 - Auf dem Tisch geht das nur, wenn die Schale vorne über die Tischkante ragt, weil die Zunge nach unten federt.
 - **Laden im Auto:** Das Fenster hinten gibt USB-C frei. Wegen der Lehne nur mit **gewinkeltem** USB-C-Stecker.
 
 ## Festigkeit (Kurzfassung, Einzelheiten im Prüfbericht)
 
 Gerechnet mit 1,5 kg Box (noch nicht gewogen), bei 60 °C (geparktes Auto im Sommer, PETG hat dann etwa die halbe Festigkeit) und Kerbfaktor 2.
-Banddicke 1,5 mm (Annahme). Lastfälle: Stand, Schlagloch 3 g, Aufprall von hinten 10 g. Kleinste Sicherheit: 1,6 am Querriegel und 1,7 an der
-Lochleibung in der Außenwand der Gurttasche, beide nur beim Aufprall. Gurt: zwei Stränge, je Strang beim Aufprall 178 N. Das ungelochte Band
+Banddicke 1,5 mm (Annahme). Lastfälle: Stand, Schlagloch 3 g, Aufprall von hinten 10 g. Kleinste Sicherheit: 1,6 an der Zunge direkt
+hinter der Nase und 1,7 an der Lochleibung in der Außenwand der Gurttasche, beide nur beim Aufprall. Die Zunge ist dabei so gerechnet,
+als drücke die ganze Kraft oben an der Spitze; tatsächlich geht der größte Teil tiefer über die ebene Fläche der Nase. Gurt: zwei Stränge, je Strang beim Aufprall 178 N. Das ungelochte Band
 hat damit 4,4-fache Reserve, mit halber Belastbarkeit am Umschlag oben 2,2. An den Schraubenlöchern ist das Band nicht berechenbar, dafür die
 Zugprobe oben. Im Stand trägt jeder Strang nur 10 N.
 

@@ -36,6 +36,42 @@ def box_teile():
             "Drehknopf": M.drehknopf(), "Ein-Taste": M.taste(), "Karte": M.karte_world()}
 
 
+def zungen_lauf():
+    """Federzunge als Kragbalken mit veränderlicher Dicke (Hals hinter der Nase), x = 0 an der Nasenfläche, x = L Wurzel.
+    Lasten an der Nase: Zugkraft F in Höhe z_F (Moment F·(z_F − Achse)), senkrechte Kraft P nach oben."""
+    b, L, t, s = H.ZUNGE
+    hk = H.ZUNGE_HALS
+    x = np.linspace(0.0, L, 2801)
+    tt = np.where(x <= hk["l"], hk["t"], np.where(x <= hk["l"] + hk["rampe"],
+                                                 hk["t"] + (t - hk["t"]) * (x - hk["l"]) / hk["rampe"], t))
+    z_ax = H.ZB + tt / 2
+    I = b * tt ** 3 / 12
+
+    def integ(f):
+        return float(np.sum((f[1:] + f[:-1]) / 2 * np.diff(x)))
+
+    def drehung(F, z_F, P, E):
+        k = (F * (z_F - z_ax) - P * x) / (E * I)               # Krümmung, positiv = Spitze nach unten
+        return integ(k), integ(k * x)                          # Drehung der Nase, Absinken der Nase
+
+    def p_halten(F, z_F):                                      # senkrechte Kraft, damit die Nase nicht absinkt
+        return integ(F * (z_F - z_ax) * x / I) / integ(x ** 2 / I)
+
+    def spannung(F, z_F, x0):
+        P = p_halten(F, z_F)
+        i = int(np.argmin(np.abs(x - x0)))
+        Mx = abs(F * (z_F - z_ax[i]) - P * x[i])
+        return Mx / (b * tt[i] ** 2 / 6) + F / (b * tt[i])
+
+    def daumen(d, E=2000.0):                                   # Kraft an der Nase für d mm nach unten, Dehnung an der Wurzel
+        P = d / integ(x ** 2 / (E * I))
+        eps = P * L * (t / 2) / (E * b * t ** 3 / 12)
+        return P, eps
+
+    return dict(drehung=drehung, p_halten=lambda F, z_F: p_halten(F, z_F), spannung=spannung, daumen=daumen,
+                z_ax0=float(z_ax[0]), p_noetig=lambda z_F: p_halten(1.0, z_F))
+
+
 def main():
     zeilen = ["# Prüfbericht Halterung fürs Auto", "", "Erzeugt von `v4/halterung_check.py`. Alle Maße in mm.", ""]
     ok_all = True
@@ -75,21 +111,40 @@ def main():
     ok_all &= not schlecht
     gedrueckt = H.NASE[0] - 6.3
     z(f"- Nase gedrückt (Spitze −6,3 mm): Oberkante z {gedrueckt:.1f} unter der Box-Unterseite z 0 {'✓' if gedrueckt < 0 else '✗'}")
-    b_, L_, t_, s_ = H.ZUNGE
-    eps = 1.5 * t_ * 6.3 / L_ ** 2
-    I = b_ * t_ ** 3 / 12
-    F = 3 * 2000 * I * 6.3 / L_ ** 3
-    z(f"- Dehnung in der Zunge beim Drücken {eps * 100:.2f} % (PETG dauerfest bis ca. 1,5 %), Daumenkraft ≈ {F:.0f} N")
+    zl = zungen_lauf()
+    F, eps = zl["daumen"](6.3)
+    z(f"- Dehnung in der Zunge beim Drücken {eps * 100:.2f} % (PETG dauerfest bis ca. 1,5 %), Daumenkraft ≈ {F:.0f} N "
+      f"(bei 60 °C ≈ {F / 2:.0f} N)")
+    z(f"- Spitze gedrückt: Oberseite z {H.NASE_SPITZE['z_oben'] - 6.3:.1f} unter der Box-Unterseite {'✓' if H.NASE_SPITZE['z_oben'] < 6.3 else '✗'}")
     ok_all &= eps < 0.015
 
     z("")
     z("## 4 Halt in jeder Richtung (Luft zwischen Box und Anschlag)")
     z(f"- nach oben: Lippe hinten {H.SP_OBEN:.1f} über der Oberkante, greift {M.W - H.LIPPE_Y:.1f} über den Wandrand (Wand oben 3,0)")
-    z(f"- nach vorn: Nase {H.SP:.1f} vor der Box, senkrechte Fläche {H.NASE[0]:.1f} hoch (Gitter beginnt über z 11,4)")
+    z(f"- nach vorn: Nase {H.SP:.1f} vor der Box, senkrechte Fläche {H.NASE[0]:.1f} hoch (Gitter beginnt über z 11,4); "
+      f"45°-Spitze innen, Box liegt nach {H.NASE_SPITZE['anlage']:.1f} mm an ihr an")
+    an = H.NASE_SPITZE["anlage"]
+    kb = teile["Korpus"] + teile["Boden"]
+    v_vor = (h ^ kb.translate([0, -an + 0.02, 0])).volume()
+    v_an = (h ^ kb.translate([0, -an - 0.05, 0])).volume()
+    v_hin = (h ^ kb.translate([0, H.SP - H.RIPPE - 0.02, 0])).volume()
+    z(f"  - Box {an - 0.02:.2f} vor: {v_vor:.3f} mm³ (frei) {'✓' if v_vor < 1e-3 else '✗'}; {an + 0.05:.2f} vor: {v_an:.2f} mm³ "
+      f"(Spitze sitzt in der Fase) {'✓' if v_an > 1e-3 else '✗'}; ganz hinten an den Rippen: {v_hin:.3f} mm³ {'✓' if v_hin < 1e-3 else '✗'}")
+    ok_all &= v_vor < 1e-3 and v_an > 1e-3 and v_hin < 1e-3
     z(f"- nach hinten: Rückwand {H.SP:.1f}, Rippen {H.RIPPE:.1f} → Restluft {H.SP - H.RIPPE:.1f}")
     z(f"- seitlich: Ränder {H.RAND_H:.0f} hoch, Eckumgriffe ab y {H.Y_WRAP:.0f}, Rippen → Restluft {H.SP - H.RIPPE:.1f}")
     z("- Kippen nach vorn (um die vordere Unterkante): hintere Oberkante steigt → Lippe. Kippen nach hinten: Rückwand. "
       "Abheben vorne (um die Lippe): vordere Unterkante läuft nach vorn → Nase. Seitlich kippen: Eckumgriffe + Lippe.")
+    zl4 = zungen_lauf()
+    Fd, _ = zl4["daumen"](6.3)
+    al = math.radians(25.0)
+    m4 = 1.5 * 9.81
+    R_box = m4 * (math.sin(al) + 0.35 * math.cos(al))
+    keil = R_box * math.tan(math.radians(45.0) + math.atan(0.35))
+    z(f"- Lösen: Bei geneigter Lehne (25°) rutscht die Box im Stand nach vorn und liegt an der Spitze. Wer dann nur auf die Nase "
+      f"drückt, muss über die Fase die Box zurückschieben: ≈ {Fd:.0f} + {keil:.0f} = {Fd + keil:.0f} N mit dem Daumen. Wer die Box "
+      f"vorher mit den Fingern 1 mm nach hinten drückt (≈ {R_box:.0f} N), braucht nur ≈ {Fd:.0f} N. Spiel vorn–hinten "
+      f"{H.SP - H.RIPPE + an:.1f} mm.")
     abst_knopf = H.Y_WRAP - 101.0
     z(f"- Drehknopf (y 67–101) bis Eckumgriff: {abst_knopf:.0f} mm ✓; Klinke (z 24, Mutter ab z 20) über dem Rand (z {H.RAND_H:.0f}) ✓")
     z(f"- Riemenpunkt links (y 104, z 118) bis Eckumgriff: {H.Y_WRAP - 104:.0f} mm – **offen: Riemen montiert? Kopf-Ø/Breite?**")
@@ -180,18 +235,39 @@ def main():
     steg = (xa_ - bw / 2 + H.SP) + (xb_ - xa_ - bw) + (W + H.SP - (xb_ + bw / 2))
     A_steg = steg * H.WAND + 2 * H.WAND * fl
     rows.append(("Aufprall hinten 10 g", "Rückwand auf Höhe der Fenster (Zug)", 2 * T_crash / A_steg, "quer (z)", 20.0))
-    # Nase / Riegel / Zunge beim Aufprall hinten: Box drückt nach vorn auf die Nase, die Nase auf den Riegel
+    # Nase / Zunge beim Aufprall hinten: Box drückt nach vorn auf die Nase. Die Zunge wird gezogen (Wurzel hinter der Nase).
     Fv = 10 * m_box * g
-    bz, Lz, tz, sz = H.ZUNGE
-    tief, _ = H.RIEGEL
-    span = bz + 2 * sz
-    Wr = H.BODEN * tief ** 2 / 6
-    rows.append(("Aufprall hinten 10 g", "Querriegel vor der Nase", 2 * (Fv * span / 12) / Wr, "in der Schicht", 40.0))
-    Wz = bz * tz ** 2 / 6
-    Mz = Fv * (H.NASE[0] / 2 + H.BODEN / 2)          # Kraftpaar Box (z 0..6) ↔ Riegel (z −5..0)
-    rows.append(("Aufprall hinten 10 g", "Zunge (nur Biegung aus dem Kraftpaar)", Mz / Wz, "in der Schicht", 40.0))
-    zeilen_knick.append(f"Zunge trägt keine Längskraft (Nase liegt mit {H.RIEGEL[1]:.1f} mm Luft am Querriegel an) → kein Knicken. "
-                        f"Pressung Box ↔ Nase {Fv / (bz * (H.NASE[0] - 0.8)):.1f} MPa, Nase ↔ Riegel {Fv / (bz * H.BODEN):.1f} MPa.")
+    zl = zungen_lauf()
+    sp = H.NASE_SPITZE
+    z_sp = sp["z_oben"]                                    # Kraft an der Spitze (oben angesetzt = ungünstig)
+    # ohne Spitze: Box drückt auf die ebene Fläche (z 0,8..6), Zunge biegt sich nach unten, bis der Riegel anliegt
+    e_f = (0.8 + H.NASE[0]) / 2
+    th1, d1 = zl["drehung"](1.0, e_f, 0.0, 1000.0)       # je N, 60 °C
+    th_c = H.RIEGEL[1] / (0.0 - zl["z_ax0"])
+    F_c = th_c / th1
+    zeilen_knick.append(
+        f"**Rastung unter Last (Aufprall hinten, Box drückt nach vorn).** Die Zunge wird gezogen (ihre Wurzel liegt hinter der Nase). "
+        f"Die Box drückt aber {e_f - zl['z_ax0']:.1f} mm über der Zungenachse; dieses Moment biegt die Zunge nach unten wie ein Daumen. "
+        f"Ohne Gegenmaßnahme läge die Nase erst nach {th_c * 180 / math.pi:.0f}° Drehung am Querriegel an und wäre dann um "
+        f"{F_c * d1:.1f} mm abgesunken – bei 60 °C schon ab {F_c:.0f} N ({F_c / (m_box * g):.1f} g), bei 23 °C ab {2 * F_c:.0f} N. "
+        f"Der Querriegel kann das nicht verhindern, und Reibung (nötig μ ≥ {zl['p_noetig'](e_f):.2f}) ist kein verlässlicher Halt. "
+        f"**Deshalb die 45°-Spitze:** Ihre Unterseite liegt parallel zur Fase der Boden-Oberkante. Drückt die Box nach vorn, liegt "
+        f"sie nach {sp['anlage']:.1f} mm an der Spitze an (an der ebenen Nasenfläche erst nach {H.SP:.1f} mm). Um abzusinken, müsste die "
+        f"Nase die Box über die Fase zurückschieben – gegen die Last. Das ist Formschluss, unabhängig von der Reibung "
+        f"(gilt bis μ = 0,75 auf der Fase). Die Fase schiebt die Spitze dabei um bis zu 0,2 mm hoch, dann liegt die Box auch an der "
+        f"ebenen Fläche an; die Hauptlast geht dann tiefer (z ≈ 2) über die ebene Fläche, die Spitze hält die Nase nur oben. "
+        f"Gerechnet wird trotzdem so, als säße die ganze Kraft oben an der Spitze (z {z_sp:.1f}). "
+        f"Bis zur Korpus-Unterkante bleiben 0,2 mm, also Spiel für Toleranzen. Der Querriegel trägt nicht mehr: Die Nase kippt "
+        f"unter Last vom Riegel weg.")
+    for nm, x, kt in (("Zunge direkt hinter der Nase (Zug + Biegung, Kerbfaktor 2)", 0.0, 2.0),
+                      ("Zunge am Ende des verstärkten Halses (Kerbfaktor 2)", H.ZUNGE_HALS["l"] + H.ZUNGE_HALS["rampe"], 2.0),
+                      ("Zunge an der Wurzel (Kerbfaktor 2)", H.ZUNGE[1], 2.0)):
+        rows.append(("Aufprall hinten 10 g", nm, kt * zl["spannung"](Fv, z_sp, x), "in der Schicht", 40.0))
+    b_sp = H.ZUNGE[0]
+    h_sp = z_sp - (-H.SP + (M.BASE_T - M.EDGE_V) + sp["anlage"])
+    rows.append(("Aufprall hinten 10 g", f"Spitze: Abscheren am Ansatz ({b_sp:.0f} × {h_sp:.1f})", Fv / (b_sp * h_sp), "in der Schicht (Schub)", 20.0))
+    a_fase = b_sp * (z_sp - (M.BASE_T - M.EDGE_V)) * math.sqrt(2)
+    rows.append(("Aufprall hinten 10 g", "Spitze ↔ Fase der Box: Pressung (ohne Reibung)", Fv * math.sqrt(2) / a_fase, "Druck", 50.0))
     # Lippe: Box will nach vorn kippen, Lippe hält hinten nieder
     F_l = Fv * 70.0 / M.HB
     L_l = (W - 2 * R) + 2 * R * math.pi / 2

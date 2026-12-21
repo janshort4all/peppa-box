@@ -1,4 +1,5 @@
-"""Bilder zur Halterung fürs Auto: out/halterung_ansicht.png (Ansichten + Schnitt durch die Mitte)."""
+"""Bilder zur Halterung fürs Auto: out/halterung_ansicht.png (Ansichten + Schnitt durch die Gurttasche),
+out/halterung_rastung_schnitt.png (Schnitt durch Nase und Spitze in der Mitte)."""
 import os, sys, numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from manifold3d import Manifold
@@ -63,7 +64,7 @@ def main():
     dr.text((830, 70), "von hinten: Gurtenden verschraubt (Köpfe zur Lehne)", fill=(110, 100, 90), font=fs)
     dr.text((40, 810), "Schale allein", fill=(110, 100, 90), font=fs)
     dr.text((740, 610), "Schnitt durch die linke Gurttasche", fill=(110, 100, 90), font=fs)
-    notiz = ["Lippe hinten oben", "2 Gurttaschen, je 2 Schrauben", "Rückwand, 2 Fenster", "Federzunge + Nase",
+    notiz = ["Lippe hinten oben", "2 Gurttaschen, je 2 Schrauben", "Rückwand, 2 Fenster", "Federzunge + Nase mit 45°-Spitze",
              "Querriegel vorne", "Abstandsleiste unten"]
     for i, n in enumerate(notiz):
         dr.text((480, 880 + 30 * i), "– " + n, fill=(70, 62, 54), font=fs)
@@ -72,5 +73,64 @@ def main():
     print(p)
 
 
+def rastung_schnitt():
+    """Schnitt x = 70 durch Nase, Spitze und Zunge; Box an der Spitze anliegend."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.path import Path
+    from matplotlib.patches import PathPatch
+    plt.rcParams["font.family"] = "DejaVu Sans"
+    bt = K.box_teile()
+    h = H.halterung()
+    an = H.NASE_SPITZE["anlage"]
+
+    def schnitt(ax, m, fc, ec, dy=0.0):
+        t = H.netz(m.translate([0, dy, 0]))
+        sec = t.section(plane_origin=[70, 0, 0], plane_normal=[1, 0, 0])
+        v, c = [], []
+        for e in sec.discrete:
+            v += e[:, 1:3].tolist()
+            c += [Path.MOVETO] + [Path.LINETO] * (len(e) - 2) + [Path.CLOSEPOLY]
+        ax.add_patch(PathPatch(Path(v, c), fc=fc, ec=ec, lw=0.8))
+
+    fig, (a1, a2) = plt.subplots(1, 2, figsize=(15, 6.2), gridspec_kw=dict(width_ratios=[1.55, 1]))
+    sch = tuple(np.array(SCHALE) / 255)
+    kor, bod = (0.93, 0.89, 0.80), (0.80, 0.84, 0.76)
+    for ax, lim in ((a1, (-24, 34, -7, 10)), (a2, (-3.2, 2.6, -1.2, 5.2))):
+        schnitt(ax, bt["Korpus"], kor, (0.35, 0.3, 0.25), -an)
+        schnitt(ax, bt["Boden"], bod, (0.3, 0.35, 0.28), -an)
+        schnitt(ax, h, sch, (0.45, 0.36, 0.25))
+        ax.set_xlim(lim[0], lim[1]); ax.set_ylim(lim[2], lim[3]); ax.set_aspect("equal")
+        ax.set_xticks([]); ax.set_yticks([])
+        for sp_ in ax.spines.values():
+            sp_.set_color((0.8, 0.78, 0.74))
+    kw = dict(fontsize=10.5, color=(0.25, 0.22, 0.2))
+    pf = dict(arrowstyle="-", color=(0.45, 0.42, 0.4), lw=0.7)
+    a1.set_title("Schnitt durch die Mitte (x 70): Box liegt vorn an der Spitze an", fontsize=12.5, loc="left")
+    a1.annotate("Querriegel (vordere Kante)", (-17, -2.5), (-23, -6.3), arrowprops=pf, **kw)
+    a1.annotate("Rampe 35° (hier drücken)", (-7, 2.9), (-22, 7.5), arrowprops=pf, **kw)
+    a1.annotate("Nase 6 mm", (-1.8, 5.6), (-9, 8.8), arrowprops=pf, **kw)
+    a1.annotate("Hals 4,5 mm (20 mm lang)", (8, -2.5), (2, -6.3), arrowprops=pf, **kw)
+    a1.annotate("Federzunge 3,5 mm", (31, -3.3), (19, -6.3), arrowprops=pf, **kw)
+    a1.text(12, 1.6, "Boden der Box", **kw)
+    a1.text(3.0, 7.4, "Korpus (Box)", **kw)
+    a1.annotate("Fuge vorn unten an der Box", (0.0, 3.8), (15, 8.6), arrowprops=pf, **kw)
+    a2.set_title("Detail: 45°-Spitze in der Fuge", fontsize=12.5, loc="left")
+    a2.annotate("Spitze 45° (Nase)", (-0.6, 3.35), (-3.0, 4.75), arrowprops=pf, **kw)
+    a2.annotate("Fase am Boden 0,8", (0.0, 3.6), (0.5, 2.3), arrowprops=pf, **kw)
+    a2.annotate("Korpus-Unterkante", (1.0, 4.0), (0.3, 4.75), arrowprops=pf, **kw)
+    a2.text(-0.62, 3.72, "0,4", fontsize=9, color=(0.35, 0.3, 0.25))
+    a2.annotate("ebene Fläche: 0,2 Luft", (-0.75, 1.8), (-3.0, 1.0), arrowprops=pf, **kw)
+    a2.annotate("Ausrundung R 1", (-0.6, -0.35), (-3.0, -0.9), arrowprops=pf, **kw)
+    a2.annotate("", (-0.95, 4.05), (-0.4, 3.5), arrowprops=dict(arrowstyle="-|>", color=(0.75, 0.25, 0.1), lw=1.8))
+    a2.text(-3.0, 2.55, "Box drückt nach vorn:\ndie Fase schiebt\ndie Spitze hoch", fontsize=10, color=(0.75, 0.25, 0.1))
+    fig.tight_layout()
+    p = os.path.join(OUT, "halterung_rastung_schnitt.png")
+    fig.savefig(p, dpi=110)
+    print(p)
+
+
 if __name__ == "__main__":
     main()
+    rastung_schnitt()

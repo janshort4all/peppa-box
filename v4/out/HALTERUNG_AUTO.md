@@ -11,7 +11,7 @@ Bilder: `halterung_ansicht.png` · Prüfbericht mit allen Rechnungen: `PRUEFBERI
 | Datei | Zweck |
 | --- | --- |
 | `17_halterung_auto_PETG.stl` | Druckteil. Lage = Einbaulage, **Boden auf der Platte, nicht drehen** |
-| `17f_modifier_halterung_FUZZY_aussenhaut.stl` | Modifier „Fuzzy Skin: Kontur“, nur die Sichtflächen außen (wie beim Korpus). Gleiche Koordinaten wie das Druckteil |
+| `17f_modifier_halterung_FUZZY_aussenhaut.stl` | **Nicht verwendet** (Jan 21.12.: ohne Fuzzy drucken). Modifier „Fuzzy Skin: Kontur“ für die Sichtflächen außen, falls später gewünscht |
 | `halterung_rastung_schnitt.png` | Schnitt durch Nase, Spitze und Zunge in der Mitte |
 | `halterung_usb_schnitt.png` | Schnitt durch die USB-C-Buchse mit gestecktem Ladekabel und Lehne |
 
@@ -58,7 +58,7 @@ Ausgangspunkt: Drucker „Elegoo Centauri Carbon 2 0.4 nozzle“, Filament „El
 Druckbetttyp „Texturierte PEI-Platte“. Im Prozess-Bereich die erweiterten Einstellungen einschalten. In Klammern steht der Profilwert vorher, soweit bekannt.
 Alle Abweichungen vom Profil stehen in dieser Tabelle, Bezüge auf andere Teile gibt es nicht.
 
-**Laden:** `17_halterung_auto_PETG.stl` öffnen, nicht drehen. Rechtsklick → Teil hinzufügen → Modifizierer laden → `17f_…` (setzt sich deckungsgleich).
+**Laden:** `17_halterung_auto_PETG.stl` öffnen, nicht drehen. Gedruckt wird **ohne Fuzzy Skin**, den Modifizierer `17f_…` nicht laden.
 
 | Reiter → Gruppe | Einstellung | Wert |
 | --- | --- | --- |
@@ -76,13 +76,9 @@ Alle Abweichungen vom Profil stehen in dieser Tabelle, Bezüge auf andere Teile 
 | Geschwindigkeit → erste Schicht | Erste Schicht | 30 mm/s (50) |
 | Geschwindigkeit → restliche Schichten | Außenwand / Innere Wand | 60 (160) / 120 (200) mm/s |
 | Geschwindigkeit → Beschleunigung | Außenwand | 2000 (5000) mm/s² |
-| Geschwindigkeit → Überhang-Geschwindigkeit | Verlangsamen bei Überhängen | **aus** (an). Sonst springt die Fuzzy-Außenwand im Tempo |
+| Geschwindigkeit → Überhang-Geschwindigkeit | Verlangsamen bei Überhängen | an (bleibt). Hilft an der Lippe und den Fensterbrücken |
 | Sonstiges → Umrandung | Randtyp / Randbreite / Lücke | **Nur Außenrand / 6 mm / 0**. Großer flacher Boden, gegen Abheben der Ecken |
-| Sonstiges → Fuzzy Skin | Fuzzy Skin | Nur lackiert |
-| | Generierungsmodus / Rauschtyp | Verschiebung / Klassisch |
-| | Punktabstand / Stärke | 0,30 / 0,20 |
-| | Fuzzy Skin auf die erste Schicht anwenden | aus |
-| Modifizierer `17f` → Sonstiges | Fuzzy Skin | **Kontur**. Nur außen; Innenflächen, Lippe, Fensterkanten, Zunge und Gurttaschen bleiben glatt |
+| Sonstiges → Fuzzy Skin | Fuzzy Skin | **Keine** (bleibt). Glatte Außenflächen |
 | Filament → Kühlung | Lüftergeschwindigkeit (beide Zeilen) | 20 % / 20 % (10 / 40) |
 | | Kühlung für Überhänge und Brücken erzwingen | an (bleibt) |
 | | Überhänge und externe Brücken Lüftergeschwindigkeit | 50 % (90) |

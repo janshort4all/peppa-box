@@ -1457,3 +1457,8 @@ Recherche in den offenen Issues und im CHANGELOG von librespot (Stand 17.11.2026
 - **Neue Bilder:** `v4/out/halterung_usb_schnitt.png`; die Ansicht von hinten zeigt jetzt das Kabel.
 - **Offen:** Jan misst die Kabeldicke direkt hinter dem Knickschutz und die Gehäuselänge bis dahin, wo das Kabel frei ist, danach `STECKER` anpassen. Außerdem an beiden Lehnen mit dem Lineal prüfen, ob sie sich zwischen Abstandsstück und Leiste mehr als 2 mm vorwölben.
 - **Bedienung:** Kabel erst einstecken, wenn die Box in der Schale sitzt (Schale unten etwas von der Lehne wegziehen), und vor dem Herausnehmen der Box abziehen.
+
+## Nachtrag 21.12.2026 (8) – Halterung ohne Fuzzy Skin
+
+- **Entscheidung Jan:** Die Halterung wird ohne Fuzzy Skin gedruckt. Anleitung angepasst: Modifier `17f_…` nicht laden, Fuzzy Skin „Keine“, „Verlangsamen bei Überhängen“ bleibt an. Das Abschalten hatte nur der Fuzzy-Außenwand gedient. An der Funktion ändert sich nichts, weil Passflächen, Zunge, Spitze und Gurttaschen ohnehin glatt waren. `fuzzy_modifier()` und die Datei `17f` bleiben für später erhalten.
+

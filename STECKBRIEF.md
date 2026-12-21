@@ -33,7 +33,7 @@ Diese Datei fasst alle Entscheidungen bis hierher zusammen. Sie gehört in das P
 | Verdrahtung | **Komplett verdrahtet, exakt nach Verdrahtungsplan 08.11.** (Jan, 08.11. abends) |
 | Software | **09.11. (6): Stabilität** – Kopfhörer wechseln ohne Raspotify-Neustart (Tonausgabe `ausgabe.py`), Phantom-Berührungen gefiltert, Selbstreparatur mit wachsendem Abstand, Protokoll übersteht Neustarts, Diagnose auf der Eltern-Seite. **Am Pi: Update über die Seite, dann einmal `dienst_einrichten.sh` + Neustart** (Nachtrag 09.11. (6)) |
 | Gummiecken | **Nicht montiert (Jan 20.12.):** Der Boden der Box ist wie ursprünglich, ohne Füße. **09.11.:** vier einzelne Gummiecken aus orangem TPU, **verschraubt** über die Eckschrauben des Bodens (3,0 × 16 durch PETG-Hülse), Form **C** (20/8 mm), ohne Änderung am Gehäuse (Nachträge 09.11.). Im Modell, geprüft. TPU gekauft (TINMORRY 95A Orange, 09.11.). Als Nächstes: Schrauben 3,0 × 16 kaufen, C16 + Hülsen drucken |
-| Halterung Auto | **20.12.: Druckdatei fertig** `v4/out/17_halterung_auto_PETG.stl` + Modifier `17f`, Anleitung `v4/out/HALTERUNG_AUTO.md`. Vor dem Druck: Box-Höhe hinten messen. Gurt Stabilit PP 25 mm blau, je eine Schlaufe unter 2 Stegen 9 cm auseinander, oben Ring um beide Stangen, ein Klemmschloss 60 kg. **Eingebaute Spannschnallen verworfen, Dateien zurück auf die Stege** (Nachträge 20.12.2026 (7), 21.12.2026 (2)–(4)) |
+| Halterung Auto | **20.12.: Druckdatei fertig** `v4/out/17_halterung_auto_PETG.stl` + Modifier `17f`, Anleitung `v4/out/HALTERUNG_AUTO.md`. Vor dem Druck: Box-Höhe hinten messen. Gurt Stabilit PP 25 mm blau (1,5 mm angenommen), beide Enden doppelt in 2 Gurttaschen 9 cm auseinander, je 2 Senkschrauben 3 × 16 brüniert quer (BAUHAUS 10800499), oben einmal vor den Stangen (Nachträge 20.12.2026 (7), 21.12.2026 (2)–(5)) |
 
 ## Hardware (endgültig)
 
@@ -1416,3 +1416,19 @@ Recherche in den offenen Issues und im CHANGELOG von librespot (Stand 17.11.2026
 - **Regel für später:** Bei jedem Gurtweg die Lagen in Reihenfolge aufzeichnen (welche Lage liegt an welcher Stelle über welcher) und nur Kräfte ansetzen, die aus dieser Lage folgen. Eine Klemmung ohne bewegliches Teil nur annehmen, wenn eine Lage nachweislich zwischen Steg und gespannter Lage liegt.
 - **Dateien zurückgesetzt** auf Stand `0279ef5` (zwei Stege, Gurt mit der Fläche darunter durch, Ring um beide Stangen, ein Klemmschloss oben). Diese Fassung ist physikalisch in Ordnung und darf gedruckt werden, nach der Messung der Box-Höhe. `halterung_schnalle_schnitt.png` gelöscht.
 - **Offen, Entscheidung Jan:** Einstellen an der Schale statt oben wäre nur mit einer **beweglichen**, gekauften Schnalle möglich, die an einem gedruckten Zapfen an der Schale hängt und kippen kann. Dafür braucht es die Maße der Schnalle. Sonst bleibt es bei der Stegfassung.
+
+## Nachtrag 21.12.2026 (5) – Halterung: Gurtenden verschraubt
+
+- **Wunsch Jan:** Gurt einfach in den Träger einschrauben. Das Ende steckt verdeckt in einem Schlitz, von außen geht eine Schraube durch ein Loch erst in den Gurt und dann in den Kunststoff dahinter.
+- **Umgesetzt:** zwei Gurttaschen (`TASCHE_X` 25 / 115) im massiven Band hinten oben, das ab z 100 mit 45°-Schräge ansetzt.
+  - Schlitz von oben 28 × 3,8 × 30 mm. Das Gurtende wird doppelt umgeschlagen eingeschoben, die Falz unten, also kein Ausfransen und zwei Lagen je Schraube.
+  - Außenwand zur Lehne 5 mm (bei 4 mm war die Lochleibung beim Aufprall mit 1,3 zu knapp). Einführkante R 2,5.
+  - Je Tasche 2 Senkschrauben 3 × 16 (`SCHRAUBE`, BAUHAUS 10800499 Spanplattenschraube brüniert, 20 Stück 2,70 €), 9 und 22 mm unter der Oberkante.
+  - Durchgang 3,2 mit Senkung Ø 6,2 / 90° auf der Lehnenseite, Kernloch 2,5 hinter dem Gurt mit 7,2 mm Gewinde. Die Spitze bleibt 1,5 mm vor der Innenseite der Rückwand.
+  - Lagenfolge im Schlitz von außen: tragender Strang bis zur Falz, dann das umgeschlagene Ende, beide durchschraubt. Die Schraube trägt zweischnittig (Außenwand und Kunststoff dahinter), nur auf Abscheren.
+  - Oben läuft das Band einmal vor den Stangen. Kein Klemmschloss; die Länge wird je Auto zugeschnitten.
+- **Prüfung bestanden:**
+  - Netz dicht, Kollision 0, Einschiebeweg frei.
+  - Lochleibung Außenwand 5,9 MPa (Sicherheit 1,7), hinter dem Gurt 4,1 MPa (2,4), Ausreißen nach oben 8,3-fach.
+  - Kleinste Sicherheit insgesamt weiter 1,6 am Querriegel vorn.
+- **Offen gelassen mit Begründung:** Wie viel das PP-Gewebe an einem Schraubenloch trägt, gibt kein Hersteller an, das lässt sich nicht rechnen. Nachweis am fertigen Teil: einmal mit etwa 20 kg ziehen. Das ist kein Probedruck.

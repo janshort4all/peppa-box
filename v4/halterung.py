@@ -47,14 +47,17 @@ LIPPE_T = hp("LIPPE_T", 3.0, "festgelegt", "Dicke der Lippe über der hinteren O
 LIPPE_Y = hp("LIPPE_Y", 137.5, "festgelegt", "Lippe reicht innen bis y (Box-Rückwand oben 137–140): 3,3 mm Überhang beim Druck, 2,5 mm Auflage auf dem Wandrand")
 LIPPE_ECK = hp("LIPPE_ECK", 2.5, "festgelegt", "an den Ecken greift die Lippe so weit über die Kontur")
 ABST = hp("ABST", 14.0, "festgelegt", "Abstand Rückwand ↔ Lehne (Band oben und Leiste unten gleich tief: Schale liegt parallel zur Lehne)")
-KANAL = hp("KANAL", (28.0, 4.0), "festgelegt", "Gurtkanal hinter jedem Steg: Breite × Tiefe (Stabilit Gurtband 25 mm, PP, Dicke ca. 1–1,5 mm)")
-STEG_X = hp("STEG_X", (25.0, 115.0), "festgelegt",
-            "Mitten der zwei Stege/Kanäle (90 mm auseinander). Das Band läuft je Steg mit der Fläche darunter durch (Schlaufe), "
-            "die seitliche Verbindung läuft oben um die Kopfstützenstangen")
-STEG_Z = hp("STEG_Z", 120.0, "festgelegt", "Höhe der Stegunterkante am Kanal; darunter Dachform 2 × 45° bis zur Spitze 5 mm tiefer")
-STEG_R = hp("STEG_R", 2.5, "festgelegt", "Radius an allen Stegkanten, über die das Band läuft")
+GURT_D = hp("GURT_D", 1.5, "Annahme Jan", "Dicke Stabilit Gurtband 25 mm PP (BAUHAUS nennt keine Dicke; aus 24 g/m geschätzt 1–1,8 mm)")
+TASCHE_X = hp("TASCHE_X", (25.0, 115.0), "festgelegt", "Mitten der zwei Gurttaschen (90 mm auseinander)")
+TASCHE = hp("TASCHE", dict(b=28.0, s=3.8, aw=5.0, tief=30.0, r=2.5), "festgelegt",
+            "Gurttasche je Seite: senkrechter Schlitz von oben ins Band, Breite b, Weite s (Gurtende doppelt umgeschlagen: 2 × 1,5 + 0,8 Luft), "
+            "Außenwand aw zur Lehne, Tiefe tief ab Oberkante, Radius r an der Einführkante")
+SCHRAUBE = hp("SCHRAUBE", dict(d=3.0, l=16.0, kopf=6.0, kern=2.5, durch=3.2, z_ab_oben=(9.0, 22.0)), "festgelegt",
+              "Senkschraube 3 × 16 (BAUHAUS 10800499, brüniert), je Tasche 2 untereinander, von der Lehnenseite durch Außenwand, "
+              "beide Gurtlagen und in den Kunststoff dahinter. Durchgang 3,2 in der Außenwand, Kernloch 2,5 dahinter, Senkung Ø 6,2 / 90°. "
+              "Kopf Ø 6 wie bei Jans Senkschrauben 3 × 12 gemessen")
 BAND_X = hp("BAND_X", (2.0, 138.0), "festgelegt", "Band hinten oben, x von–bis (fast volle Breite)")
-BAND_Z0 = hp("BAND_Z0", 108.0, "festgelegt", "Unterkante Band an der Wand (darunter 45°-Schräge, druckt ohne Stütze)")
+BAND_Z0 = hp("BAND_Z0", 100.0, "festgelegt", "Unterkante Band an der Wand (darunter 45°-Schräge, druckt ohne Stütze); Taschenboden liegt 3 mm über der Schräge")
 LEISTE = hp("LEISTE", (20.0, 120.0, 20.0), "festgelegt", "Abstandsleiste hinten unten: x von, x bis, Höhe an der Wand")
 FENSTER = hp("FENSTER", ((36.5, 103.5), 42.0, (42.0, 74.0)), "festgelegt",
              "2 Fenster hinten (USB-C rechts x 107,5–120,5, Lüftung links x 19,5–53,5, Anschlussfeld z 46,5–69,5): Mitten, Breite, z von–bis; Enden voll gerundet → Brücke beim Druck 10 mm")
@@ -95,28 +98,46 @@ def schale_grund():
     return boden + hinten + seiten + lippe
 
 
-def band():
-    """Massives Band hinten oben, fast volle Breite, mit zwei senkrechten Kanälen hinter je einem Steg.
-    Unterseite der Stege als Dach (2 × 45°): das Band läuft darunter mit der Fläche um 45° + 90° + 45° herum,
-    alle Kanten gerundet, druckt ohne Stütze. Profil (y, z), Extrusion entlang x."""
-    x0, x1 = BAND_X
+def tasche_y():
+    """y-Lage der Gurttasche: (Taschenwand innen, Taschenwand außen, Außenfläche Band)."""
     yb = YA + ABST
+    y1 = yb - TASCHE["aw"]
+    y0 = y1 - TASCHE["s"]
+    return y0, y1, yb
+
+
+def band():
+    """Massives Band hinten oben, fast volle Breite, mit zwei Gurttaschen. Gurtende doppelt umgeschlagen von oben
+    in den Schlitz, je zwei Senkschrauben quer von der Lehnenseite durch Außenwand, beide Gurtlagen und dahinter in den Kunststoff.
+    Lagen im Schlitz (von außen nach innen): tragender Strang bis zur Falz unten, dann das umgeschlagene Ende."""
+    x0, x1 = BAND_X
+    y0, y1, yb = tasche_y()
     pts = [(YA - 3.0, BAND_Z0 - 3.0), (yb, BAND_Z0 + ABST), (yb, Z_TOP), (YA - 3.0, Z_TOP)]
     cs = CrossSection([pts]).offset(-3.0, JoinType.Round).offset(3.0, JoinType.Round)
     b = ext_yz(cs, x0, x1)
     keil = CrossSection([[(YA - 3.0, BAND_Z0 - 3.0 - 0.03), (YA + 4.0, BAND_Z0 + 4.0 - 0.03), (YA + 4.0, BAND_Z0 + 20.0), (YA - 3.0, BAND_Z0 + 20.0)]])
     b = b + ext_yz(keil, x0, x1)
     b = b ^ slab(rr(x0, YA - 2, x1, yb + 0.01, 8.0), BAND_Z0 - 4, Z_TOP + 1)
-    kb, kt = KANAL
-    y_s = YA + kt                                   # Stegseite des Kanals
-    d = yb - y_s                                    # Stegtiefe
-    z_e = STEG_Z
-    steg = CrossSection([[(y_s, z_e), (y_s + d / 2, z_e - d / 2), (yb, z_e), (yb, Z_TOP), (y_s, Z_TOP)]])
-    steg = steg.offset(-STEG_R, JoinType.Round).offset(STEG_R, JoinType.Round)
-    for xc in STEG_X:
-        b = b - box(xc - kb / 2, YA - 0.5, BAND_Z0 - 10, xc + kb / 2, yb + 5, Z_TOP + 5)
-        b = b + ext_yz(steg, xc - kb / 2 - 0.02, xc + kb / 2 + 0.02)
-    return b, (y_s, yb)
+    k, sc = TASCHE, SCHRAUBE
+    zb = Z_TOP - k["tief"]
+    for xc in TASCHE_X:
+        xa, xe = xc - k["b"] / 2, xc + k["b"] / 2
+        b = b - slab(rr(xa, y0, xe, y1, 0.8), zb, Z_TOP + 5)
+        # Einführkante oben gerundet (Viertelkreis an beiden Schlitzkanten): abziehen, was außerhalb des Radius liegt
+        r = k["r"]
+        for yk, sgn in ((y0, -1), (y1, 1)):
+            ecke = box(xa, min(yk, yk + sgn * r), Z_TOP - r, xe, max(yk, yk + sgn * r), Z_TOP + 1)
+            b = b - (ecke - cyl_x(xa - 1, xe + 1, yk + sgn * r, Z_TOP - r, r))
+        for dz in sc["z_ab_oben"]:
+            z = Z_TOP - dz
+            b = b - cyl_y(y1 - 0.5, yb + 1, xc, z, sc["durch"] / 2)                       # Durchgang Außenwand
+            # Senkung 90°: Kegel von Ø 6,2 an der Außenfläche bis Ø 3,2
+            h = ((sc["kopf"] + 0.2) - sc["durch"]) / 2
+            kegel = Manifold.cylinder(h + 0.02, sc["durch"] / 2, (sc["kopf"] + 0.2) / 2 + 0.02, 48)   # entlang +z
+            b = b - kegel.rotate([-90, 0, 0]).translate([xc, yb - h, z])
+            spitze = yb - sc["l"]                                                            # Schraubenspitze
+            b = b - cyl_y(spitze - 0.5, y0 + 0.01, xc, z, sc["kern"] / 2)                  # Kernloch hinter dem Gurt
+    return b, (y0, y1, yb)
 
 
 def leiste():

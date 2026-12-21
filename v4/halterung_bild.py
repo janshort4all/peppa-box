@@ -18,19 +18,24 @@ SCHALE = (222, 208, 184)
 
 
 def gurt():
-    """Gurtband (Darstellung): je Steg eine Schlaufe – im Kanal herunter, unter dem Steg durch, an der Lehnenseite hoch."""
-    kb, kt = H.KANAL
-    yb = H.YA + H.ABST
-    z_sp = H.STEG_Z - (yb - H.YA - kt) / 2 - 1.5
+    """Gurtband (Darstellung): Ende doppelt von oben in die Gurttasche, Strang nach oben."""
+    y0, y1, yb = H.tasche_y()
+    zb = H.Z_TOP - H.TASCHE["tief"]
     g = Manifold()
-    for xc in H.STEG_X:
+    for xc in H.TASCHE_X:
         x0, x1 = xc - 12.5, xc + 12.5
-        innen = M.box(x0, H.YA + 1.2, z_sp, x1, H.YA + 2.4, H.Z_TOP + 60)
-        aussen = M.box(x0, yb + 0.2, H.STEG_Z, x1, yb + 1.4, H.Z_TOP + 60)
-        unten = Manifold.hull(M.box(x0, H.YA + 1.2, z_sp, x1, H.YA + 2.4, z_sp + 1.2) +
-                              M.box(x0, yb + 0.2, H.STEG_Z - 1.2, x1, yb + 1.4, H.STEG_Z))
-        g = g + innen + aussen + unten
+        g = g + M.box(x0, y1 - 1.6, zb + 1, x1, y1 - 0.2, H.Z_TOP + 60) + M.box(x0, y0 + 0.2, zb + 1, x1, y0 + 1.6, H.Z_TOP - 4)
     return g
+
+
+def schrauben():
+    y0, y1, yb = H.tasche_y()
+    sc = H.SCHRAUBE
+    k = Manifold()
+    for xc in H.TASCHE_X:
+        for dz in sc["z_ab_oben"]:
+            k = k + M.cyl_y(yb - 0.6, yb - 0.05, xc, H.Z_TOP - dz, sc["kopf"] / 2)
+    return k
 
 
 def main():
@@ -42,11 +47,11 @@ def main():
     lid_o, lid_b = M.deckel()
     box += [(lid_o, ORANGE, None), (lid_b, BEIGE, None)]
     g = (gurt(), BLAU, None)
-    alle = box + [(h, SCHALE, None), g]
+    alle = box + [(h, SCHALE, None), g, (schrauben(), (25, 25, 27), None)]
     a = render(alle, 14, -34, size=760, scale=1.9, center=(70, 68, 85))
     b = render(alle, 16, 148, size=520, scale=1.4, center=(70, 75, 95), light=(0.5, 0.7, 0.8))
     c = render([(h, SCHALE, None)], 24, -34, size=520, scale=1.5, center=(70, 70, 65))
-    cut = M.box(-50, -60, -20, H.STEG_X[0], 220, 260)
+    cut = M.box(-50, -60, -20, H.TASCHE_X[0], 220, 260)
     sch = [(m ^ cut, col, tg) for (m, col, tg) in box] + [(h ^ cut, SCHALE, None), (gurt() ^ cut, BLAU, None)]
     d = render(sch, 2, -90, size=620, scale=1.65, center=(70, 70, 75), light=(0.7, -0.3, 0.6))
     W_, H_ = 1400, 1300
@@ -55,10 +60,10 @@ def main():
     dr = ImageDraw.Draw(cv)
     ft, fs = ImageFont.truetype(FONTB, 30), ImageFont.truetype(FONT, 19)
     dr.text((30, 18), "Peppa Box – Halterung fürs Auto (17_halterung_auto_PETG.stl)", fill=(50, 44, 38), font=ft)
-    dr.text((830, 70), "von hinten: je Steg eine Gurtschlaufe", fill=(110, 100, 90), font=fs)
+    dr.text((830, 70), "von hinten: Gurtenden verschraubt (Köpfe zur Lehne)", fill=(110, 100, 90), font=fs)
     dr.text((40, 810), "Schale allein", fill=(110, 100, 90), font=fs)
-    dr.text((740, 610), "Schnitt durch den linken Steg: Gurtschlaufe", fill=(110, 100, 90), font=fs)
-    notiz = ["Lippe hinten oben", "2 Stege für das Gurtband", "Rückwand, 2 Fenster", "Federzunge + Nase",
+    dr.text((740, 610), "Schnitt durch die linke Gurttasche", fill=(110, 100, 90), font=fs)
+    notiz = ["Lippe hinten oben", "2 Gurttaschen, je 2 Schrauben", "Rückwand, 2 Fenster", "Federzunge + Nase",
              "Querriegel vorne", "Abstandsleiste unten"]
     for i, n in enumerate(notiz):
         dr.text((480, 880 + 30 * i), "– " + n, fill=(70, 62, 54), font=fs)

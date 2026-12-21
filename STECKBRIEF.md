@@ -33,7 +33,7 @@ Diese Datei fasst alle Entscheidungen bis hierher zusammen. Sie gehört in das P
 | Verdrahtung | **Komplett verdrahtet, exakt nach Verdrahtungsplan 08.11.** (Jan, 08.11. abends) |
 | Software | **09.11. (6): Stabilität** – Kopfhörer wechseln ohne Raspotify-Neustart (Tonausgabe `ausgabe.py`), Phantom-Berührungen gefiltert, Selbstreparatur mit wachsendem Abstand, Protokoll übersteht Neustarts, Diagnose auf der Eltern-Seite. **Am Pi: Update über die Seite, dann einmal `dienst_einrichten.sh` + Neustart** (Nachtrag 09.11. (6)) |
 | Gummiecken | **Nicht montiert (Jan 20.12.):** Der Boden der Box ist wie ursprünglich, ohne Füße. **09.11.:** vier einzelne Gummiecken aus orangem TPU, **verschraubt** über die Eckschrauben des Bodens (3,0 × 16 durch PETG-Hülse), Form **C** (20/8 mm), ohne Änderung am Gehäuse (Nachträge 09.11.). Im Modell, geprüft. TPU gekauft (TINMORRY 95A Orange, 09.11.). Als Nächstes: Schrauben 3,0 × 16 kaufen, C16 + Hülsen drucken |
-| Halterung Auto | **20.12.: Druckdatei fertig** `v4/out/17_halterung_auto_PETG.stl` + Modifier `17f`, Anleitung `v4/out/HALTERUNG_AUTO.md`. Vor dem Druck: Box-Höhe hinten messen. Gurt Stabilit PP 25 mm blau (Dicke 1,5 mm angenommen), beide Enden in 2 eingebauten Spannschnallen 9 cm auseinander, oben einmal vor den Stangen, kein Klemmschloss (Nachträge 20.12.2026 (7), 21.12.2026 (2) und (3)) |
+| Halterung Auto | **20.12.: Druckdatei fertig** `v4/out/17_halterung_auto_PETG.stl` + Modifier `17f`, Anleitung `v4/out/HALTERUNG_AUTO.md`. Vor dem Druck: Box-Höhe hinten messen. Gurt Stabilit PP 25 mm blau, je eine Schlaufe unter 2 Stegen 9 cm auseinander, oben Ring um beide Stangen, ein Klemmschloss 60 kg. **Eingebaute Spannschnallen verworfen, Dateien zurück auf die Stege** (Nachträge 20.12.2026 (7), 21.12.2026 (2)–(4)) |
 
 ## Hardware (endgültig)
 
@@ -113,7 +113,7 @@ In einem neuen Chat die Zip anhängen und sagen: „Entpacke nach /home/claude/m
 | `v4/ecken_bild.py` | Bilder Gummiecken: Ansicht, Schnitt durch Fuge und Wulst, Formvarianten (`out/gummiecken_*.png`) |
 | `v4/halterung.py` | Halterung fürs Auto (Rückenschale), Parameter `HP` mit Status, Export STL + Fuzzy-Modifier |
 | `v4/halterung_check.py` | Prüfungen Halterung: Kollision, Einschiebeweg, Halt, Überhänge, Festigkeit → `out/PRUEFBERICHT_HALTERUNG.md` |
-| `v4/halterung_bild.py` | Bilder `out/halterung_ansicht.png` und `out/halterung_schnalle_schnitt.png` |
+| `v4/halterung_bild.py` | Bild `out/halterung_ansicht.png` |
 | `v4/gitter/` | Logo-Vorlage (`peppa_box_logo.png`), Vektorisierung (`logo.py`), Bild zum Gitter (`render_gitter.py` → `out/gitter_ansicht.png`) |
 | `plan/gen_plan5.py` | erzeugt `verdrahtungsplan.html` (nach Baugruppen, Aufdrucke des Aufsatzes) |
 | `plan/einkaufsliste.html` | Einkaufsliste (Daten stehen im Skriptteil) |
@@ -1406,3 +1406,13 @@ Recherche in den offenen Issues und im CHANGELOG von librespot (Stand 17.11.2026
   - Selbsthemmung bei Reibungszahl 0,25: Faktor 2,3, Grenze etwa 0,17. Deshalb einmal kräftig von Hand ziehen (etwa 20 kg, mehr als 18 kg je Strang beim Aufprall). Weil die Klemmung mit der Last wächst, gilt das auch für den Aufprall.
   - Neue Überhänge: Unterseiten der Stege als 28-mm-Brücken.
 - **Offen wie bisher:** Box-Höhe hinten messen, Box wiegen, Riemen links. Neu: Banddicke bei Gelegenheit messen (10 Lagen falten, durch 10 teilen). Liegt sie deutlich unter 1,2 oder über 1,8 mm, die Schlitze anpassen.
+
+## Nachtrag 21.12.2026 (4) – Eingebaute Spannschnalle funktioniert nicht, zurück auf die Stege
+
+- **Jan:** „So rutscht das Band durch, so funktioniert eine Spannschnalle nicht.“ **Richtig.**
+  1. Die angenommene Klemmung kann es nicht geben: Das lose Ende läuft außen über die Öffnung des oberen Schlitzes. Der tragende Strang kann deshalb nicht *unter* dem losen Ende in den Schlitz laufen, er müsste durch das Band hindurch. Tatsächlich liegt das lose Ende außen auf dem Strang, nichts drückt es an, also rutscht es.
+  2. Eine Spannschnalle (Leiterschnalle) hält, weil sie unter Last **kippt** und der Mittelsteg das Band gegen die Rahmenkante klemmt. Gelöst wird sie über die Lasche. Fest in die Schale gedruckt kann sie nicht kippen, also klemmt sie nicht.
+  3. Der Prüfbericht hatte die Klemmung als Formel vorausgesetzt, statt den Gurtweg Schritt für Schritt auf Lage und Reihenfolge der Bandlagen zu prüfen.
+- **Regel für später:** Bei jedem Gurtweg die Lagen in Reihenfolge aufzeichnen (welche Lage liegt an welcher Stelle über welcher) und nur Kräfte ansetzen, die aus dieser Lage folgen. Eine Klemmung ohne bewegliches Teil nur annehmen, wenn eine Lage nachweislich zwischen Steg und gespannter Lage liegt.
+- **Dateien zurückgesetzt** auf Stand `0279ef5` (zwei Stege, Gurt mit der Fläche darunter durch, Ring um beide Stangen, ein Klemmschloss oben). Diese Fassung ist physikalisch in Ordnung und darf gedruckt werden, nach der Messung der Box-Höhe. `halterung_schnalle_schnitt.png` gelöscht.
+- **Offen, Entscheidung Jan:** Einstellen an der Schale statt oben wäre nur mit einer **beweglichen**, gekauften Schnalle möglich, die an einem gedruckten Zapfen an der Schale hängt und kippen kann. Dafür braucht es die Maße der Schnalle. Sonst bleibt es bei der Stegfassung.

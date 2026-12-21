@@ -47,14 +47,14 @@ LIPPE_T = hp("LIPPE_T", 3.0, "festgelegt", "Dicke der Lippe über der hinteren O
 LIPPE_Y = hp("LIPPE_Y", 137.5, "festgelegt", "Lippe reicht innen bis y (Box-Rückwand oben 137–140): 3,3 mm Überhang beim Druck, 2,5 mm Auflage auf dem Wandrand")
 LIPPE_ECK = hp("LIPPE_ECK", 2.5, "festgelegt", "an den Ecken greift die Lippe so weit über die Kontur")
 ABST = hp("ABST", 14.0, "festgelegt", "Abstand Rückwand ↔ Lehne (Band oben und Leiste unten gleich tief: Schale liegt parallel zur Lehne)")
-KANAL = hp("KANAL", (28.0, 4.0), "festgelegt", "Gurtkanal hinter jedem Steg: Breite × Tiefe (Stabilit Gurtband 25 mm, PP, Dicke ca. 1–1,5 mm)")
-STEG_X = hp("STEG_X", (25.0, 115.0), "festgelegt",
-            "Mitten der zwei Stege/Kanäle (90 mm auseinander). Das Band läuft je Steg mit der Fläche darunter durch (Schlaufe), "
-            "die seitliche Verbindung läuft oben um die Kopfstützenstangen")
-STEG_Z = hp("STEG_Z", 120.0, "festgelegt", "Höhe der Stegunterkante am Kanal; darunter Dachform 2 × 45° bis zur Spitze 5 mm tiefer")
-STEG_R = hp("STEG_R", 2.5, "festgelegt", "Radius an allen Stegkanten, über die das Band läuft")
+GURT_D = hp("GURT_D", 1.5, "Annahme Jan", "Dicke Stabilit Gurtband 25 mm PP (BAUHAUS nennt keine Dicke; aus 24 g/m geschätzt 1–1,8 mm). Bestimmt die Schlitze")
+SCHNALLE_X = hp("SCHNALLE_X", (25.0, 115.0), "festgelegt", "Mitten der zwei eingebauten Schnallen (90 mm auseinander)")
+SCHNALLE = hp("SCHNALLE", dict(b=28.0, T=8.0, S=4.0, M=10.0, c=6.0, r=1.5), "festgelegt",
+              "Eingebaute Spannschnalle je Seite, von oben: oberer Steg T (volle Tiefe), Schlitz S (4 mm = 2,7 × Banddicke), "
+              "Mittelsteg M, darunter offen. Hinter M ein Spalt c zur Rückwand, nach unten offen: zum Einfädeln wird das Ende in den "
+              "oberen Schlitz geschoben und kommt unten heraus. b = Breite in x, r = Kantenradius")
 BAND_X = hp("BAND_X", (2.0, 138.0), "festgelegt", "Band hinten oben, x von–bis (fast volle Breite)")
-BAND_Z0 = hp("BAND_Z0", 108.0, "festgelegt", "Unterkante Band an der Wand (darunter 45°-Schräge, druckt ohne Stütze)")
+BAND_Z0 = hp("BAND_Z0", 100.0, "festgelegt", "Unterkante Band an der Wand (darunter 45°-Schräge, druckt ohne Stütze); volle Tiefe ab z 114, unterer Schlitz ab z 117,6")
 LEISTE = hp("LEISTE", (20.0, 120.0, 20.0), "festgelegt", "Abstandsleiste hinten unten: x von, x bis, Höhe an der Wand")
 FENSTER = hp("FENSTER", ((36.5, 103.5), 42.0, (42.0, 74.0)), "festgelegt",
              "2 Fenster hinten (USB-C rechts x 107,5–120,5, Lüftung links x 19,5–53,5, Anschlussfeld z 46,5–69,5): Mitten, Breite, z von–bis; Enden voll gerundet → Brücke beim Druck 10 mm")
@@ -95,10 +95,23 @@ def schale_grund():
     return boden + hinten + seiten + lippe
 
 
+def schnalle_z():
+    """Höhen der Schnallenteile: (z_T0 Unterkante oberer Steg, z_M1 Oberkante Mittelsteg, z_M0 Unterkante Mittelsteg, z_B Boden unterer Schlitz)."""
+    k = SCHNALLE
+    zT0 = Z_TOP - k["T"]
+    zM1 = zT0 - k["S"]
+    zM0 = zM1 - k["M"]
+    zB = zM0 - k["S"]
+    return zT0, zM1, zM0, zB
+
+
 def band():
-    """Massives Band hinten oben, fast volle Breite, mit zwei senkrechten Kanälen hinter je einem Steg.
-    Unterseite der Stege als Dach (2 × 45°): das Band läuft darunter mit der Fläche um 45° + 90° + 45° herum,
-    alle Kanten gerundet, druckt ohne Stütze. Profil (y, z), Extrusion entlang x."""
+    """Massives Band hinten oben, fast volle Breite, mit zwei eingebauten Spannschnallen.
+    Gurtweg je Schnalle (Schnitt y–z): tragender Strang kommt außen (Lehnenseite) von oben, läuft um die untere Außenkante
+    des oberen Stegs T durch den oberen Schlitz nach innen, hinter dem Mittelsteg M herunter, durch den unteren Schlitz
+    unter M nach außen, außen an M wieder hoch und als loses Ende unter dem tragenden Strang an T entlang nach oben.
+    Unter M ist alles offen: Einfädeln = Ende in den oberen Schlitz schieben, es kommt unten heraus, außen hochziehen.
+    Der tragende Strang drückt das lose Ende an der Kante von T an: Klemmung wächst mit der Last."""
     x0, x1 = BAND_X
     yb = YA + ABST
     pts = [(YA - 3.0, BAND_Z0 - 3.0), (yb, BAND_Z0 + ABST), (yb, Z_TOP), (YA - 3.0, Z_TOP)]
@@ -107,16 +120,16 @@ def band():
     keil = CrossSection([[(YA - 3.0, BAND_Z0 - 3.0 - 0.03), (YA + 4.0, BAND_Z0 + 4.0 - 0.03), (YA + 4.0, BAND_Z0 + 20.0), (YA - 3.0, BAND_Z0 + 20.0)]])
     b = b + ext_yz(keil, x0, x1)
     b = b ^ slab(rr(x0, YA - 2, x1, yb + 0.01, 8.0), BAND_Z0 - 4, Z_TOP + 1)
-    kb, kt = KANAL
-    y_s = YA + kt                                   # Stegseite des Kanals
-    d = yb - y_s                                    # Stegtiefe
-    z_e = STEG_Z
-    steg = CrossSection([[(y_s, z_e), (y_s + d / 2, z_e - d / 2), (yb, z_e), (yb, Z_TOP), (y_s, Z_TOP)]])
-    steg = steg.offset(-STEG_R, JoinType.Round).offset(STEG_R, JoinType.Round)
-    for xc in STEG_X:
-        b = b - box(xc - kb / 2, YA - 0.5, BAND_Z0 - 10, xc + kb / 2, yb + 5, Z_TOP + 5)
-        b = b + ext_yz(steg, xc - kb / 2 - 0.02, xc + kb / 2 + 0.02)
-    return b, (y_s, yb)
+    k = SCHNALLE
+    zT0, zM1, zM0, zB = schnalle_z()
+    r = k["r"]
+    t_cs = CrossSection([[(YA - 3.0, zT0), (yb, zT0), (yb, Z_TOP), (YA - 3.0, Z_TOP)]]).offset(-r, JoinType.Round).offset(r, JoinType.Round)
+    m_cs = CrossSection([[(YA + k["c"], zM0), (yb, zM0), (yb, zM1), (YA + k["c"], zM1)]]).offset(-r, JoinType.Round).offset(r, JoinType.Round)
+    for xc in SCHNALLE_X:
+        xa, xe = xc - k["b"] / 2, xc + k["b"] / 2
+        b = b - box(xa, YA - 0.5, BAND_Z0 - 10, xe, yb + 5, Z_TOP + 5)      # unter dem Mittelsteg offen (Einfädeln)
+        b = b + ext_yz(t_cs, xa - 0.02, xe + 0.02) + ext_yz(m_cs, xa - 0.02, xe + 0.02)
+    return b, (YA + k["c"], yb)
 
 
 def leiste():

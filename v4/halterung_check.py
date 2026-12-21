@@ -109,12 +109,12 @@ def main():
         for nm, sel in (("Lippe (Überhang 3,3)", cz[:, 2] > H.Z_OBEN - 1),
                         ("Fenster oben (Brücke)", (cz[:, 2] > 60) & (cz[:, 2] < 80) & (cz[:, 1] > H.YI - 1) & (cz[:, 1] < H.YA + 1)),
                         ("Zungentasche / Nase", (cz[:, 1] < H.ZUNGE[1]) & (cz[:, 2] < 1.5) & (np.abs(cz[:, 0] - W / 2) < 30)),
-                        ("Stegunterseite (Spitze, Brücke 28 mm)", (cz[:, 1] > H.YA + H.KANAL[1] - 0.5) & (cz[:, 2] > H.STEG_Z - 8) & (cz[:, 2] < H.STEG_Z))):
+                        ("Schnallen: Unterseiten der Stege (Brücken 28 mm)", (cz[:, 1] > H.YA - 1) & (cz[:, 2] > H.BAND_Z0 - 4) & (cz[:, 2] < H.Z_OBEN - 1))):
             fl = a[unten][sel].sum()
             z(f"  - {nm}: {fl:.0f} mm²")
         rest = ~((cz[:, 2] > H.Z_OBEN - 1) | ((cz[:, 2] > 60) & (cz[:, 2] < 80) & (cz[:, 1] > H.YI - 1) & (cz[:, 1] < H.YA + 1)) |
                  ((cz[:, 1] < H.ZUNGE[1]) & (cz[:, 2] < 1.5) & (np.abs(cz[:, 0] - W / 2) < 30)) |
-                 ((cz[:, 1] > H.YA + H.KANAL[1] - 0.5) & (cz[:, 2] > H.STEG_Z - 8) & (cz[:, 2] < H.STEG_Z)))
+                 ((cz[:, 1] > H.YA - 1) & (cz[:, 2] > H.BAND_Z0 - 4) & (cz[:, 2] < H.Z_OBEN - 1)))
         z(f"  - sonstige: {a[unten][rest].sum():.1f} mm² (unterste 0,4 mm an der Abstandsleiste, Enden der Rippen)")
         if rest.any():
             z(f"    Lage (x, y, z) Beispiel: {np.round(cz[rest][:3], 1).tolist()}")
@@ -126,7 +126,7 @@ def main():
     G = (m_box + m_sch) * g
     alpha = math.radians(30)
     z(f"Annahmen: Box **1,5 kg** (geschätzt aus Modell: Druckteile ≈ 580 cm³ PETG + Elektronik ≈ 1,0–1,2 kg; wiegen!), "
-      f"Schale {m_sch * 1000:.0f} g, G = {G:.1f} N; Gurt 30° gegen die Senkrechte, **vier Stränge** (je Steg eine Schlaufe); "
+      f"Schale {m_sch * 1000:.0f} g, G = {G:.1f} N; Gurt 30° gegen die Senkrechte, **zwei Stränge** (je Ende eine eingebaute Schnalle); "
       "PETG gedruckt: in der Schicht 40 MPa, zwischen den Schichten 20 MPa, bei 60 °C (Sommer, geparkt) die Hälfte. "
       "Kerbfaktor 2 an Übergängen. Druck in Einbaulage: Schichten liegen waagerecht.")
     z("")
@@ -137,21 +137,28 @@ def main():
     T_crash = 10 * G / math.sin(alpha)
     rows = []
     zeilen_knick = []
-    # Gurt: ein Band, vier Stränge (je Steg eine Schlaufe), Zug je Strang T/4, je Steg T/2 nach oben.
-    kb, kt = H.KANAL
-    d_steg = H.ABST - kt
-    h_steg = H.Z_TOP - (H.STEG_Z - d_steg / 2)
-    W_steg = d_steg * h_steg ** 2 / 6 * 0.7            # Dachform unten: 70 % des Rechtecks angesetzt
+    # Gurt: ein Band, zwei Stränge, jedes Ende in einer eingebauten Schiebeschnalle. Zug je Strang T/2.
+    k = H.SCHNALLE
+    d_m = H.ABST - k["c"]
+    W_m = d_m * k["M"] ** 2 / 6
+    W_t = (H.ABST + 3) * k["T"] ** 2 / 6
+    mu = 0.25
     for nm, T in (("Stand", T_stand), ("Schlagloch 3 g", T_3g), ("Aufprall hinten 10 g", T_crash)):
-        F = T / 2
-        Mb = F * (kb + 2.0) / 12                         # beidseitig eingespannt, Streckenlast
-        rows.append((nm, "Steg (Biegung)", 2 * Mb / W_steg, "in der Schicht (x)", 40.0))
-        tau = 2 * (F / 2) / (d_steg * h_steg)            # Schub am Anschluss je Seite
+        Ts = T / 2
+        # Mittelsteg: Band umschlingt ihn unten (180°), drückt ihn mit ≈ Ts nach oben; beidseitig eingespannt über b
+        Mm = Ts * (k["b"] + 2) / 12
+        rows.append((nm, "Schnalle: Mittelsteg (Biegung)", 2 * Mm / W_m, "in der Schicht (x)", 40.0))
         if "10 g" in nm:
-            rows.append((nm, "Steg (Schub am Anschluss)", tau, "in der Schicht", 40.0))
-    zeilen_knick.append(f"Gurt: ein Band, an jedem der 2 Stege eine Schlaufe (Fläche liegt an, Umlenkung 45° + 90° + 45°, R {H.STEG_R:.1f}), "
-                        f"Stege {H.STEG_X[1] - H.STEG_X[0]:.0f} mm auseinander; seitlicher Wechsel nur oben um die Kopfstützenstangen. "
-                        f"Steg {d_steg:.0f} × {h_steg:.0f} mm, Spannweite {kb:.0f} mm.")
+            # oberer Steg: Strang knickt an seiner unteren Außenkante um 90°, Kraft √2·Ts schräg nach innen oben
+            Mt = math.sqrt(2) * Ts * (k["b"] + 2) / 12
+            rows.append((nm, "Schnalle: oberer Steg (Biegung)", 2 * Mt / W_t, "in der Schicht (x)", 40.0))
+    # Selbsthemmung (Reibungszahl PP auf PETG angenommen 0,25): nötige Haltekraft am losen Ende nach den Umschlingungen
+    noetig = 1 / (math.exp(mu * math.pi / 2) * math.exp(mu * math.pi))
+    klemm = 2 * mu * math.sqrt(2)
+    zeilen_knick.append(f"Selbsthemmung der Schnalle (Reibungszahl {mu} angenommen): nach 90° um den oberen Steg und 180° um den Mittelsteg "
+                        f"muss das lose Ende noch {noetig:.2f} · T halten; die Klemmung unter dem tragenden Strang liefert {klemm:.2f} · T → "
+                        f"Faktor {klemm / noetig:.1f}. Beides wächst mit T: hält die Schnalle bei kräftigem Zug von Hand (≥ 20 kg, mehr als "
+                        f"{T_crash / 2 / 9.81:.0f} kg je Strang beim Aufprall), hält sie auch beim Aufprall. Ab Reibungszahl ≈ 0,17 hält sie nicht mehr.")
     # Boden-Kragarm vor den Eckumgriffen, Schnitt y = Y_WRAP, Schwerpunkt Box y 70 (angenommen, Mitte)
     lever = H.Y_WRAP - 70.0
     parts = [(W + 2 * (H.SP + H.WAND), H.BODEN, H.ZB + H.BODEN / 2), (H.WAND, H.RAND_H, H.RAND_H / 2), (H.WAND, H.RAND_H, H.RAND_H / 2)]
@@ -203,9 +210,9 @@ def main():
         z("")
         z(k)
     z("")
-    z(f"Gurt (Stabilit PP 25 mm, 80 kg ≈ 785 N): vier Stränge, je Strang beim Aufprall {T_crash / 4:.0f} N → Sicherheit {785 / (T_crash / 4):.1f}; "
-      f"oben, wo das Band von waagerecht (um die Stangen) nach unten umschlägt, mit halber Belastbarkeit gerechnet → {392 / (T_crash / 4):.1f}. "
-      f"Klemmschloss 60 kg ≈ 589 N an den Stangen, ein Strang → {589 / (T_crash / 4):.1f}; im Stand {T_stand / 4:.0f} N je Strang.")
+    z(f"Gurt (Stabilit PP 25 mm, 80 kg ≈ 785 N), Dicke {H.GURT_D} mm (Annahme Jan): zwei Stränge, je Strang beim Aufprall {T_crash / 2:.0f} N → "
+      f"Sicherheit {785 / (T_crash / 2):.1f}; oben, wo das Band vor den Stangen umschlägt, mit halber Belastbarkeit → {392 / (T_crash / 2):.1f}. "
+      f"Im Stand {T_stand / 2:.0f} N je Strang. Kein Klemmschloss nötig.")
     z("")
     z(f"## Ergebnis: {'alle Prüfungen bestanden ✓' if ok_all else 'NICHT bestanden ✗'}")
     p = os.path.join(OUT, "PRUEFBERICHT_HALTERUNG.md")

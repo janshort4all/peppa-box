@@ -33,7 +33,7 @@ Diese Datei fasst alle Entscheidungen bis hierher zusammen. Sie gehört in das P
 | Verdrahtung | **Komplett verdrahtet, exakt nach Verdrahtungsplan 08.11.** (Jan, 08.11. abends) |
 | Software | **09.11. (6): Stabilität** – Kopfhörer wechseln ohne Raspotify-Neustart (Tonausgabe `ausgabe.py`), Phantom-Berührungen gefiltert, Selbstreparatur mit wachsendem Abstand, Protokoll übersteht Neustarts, Diagnose auf der Eltern-Seite. **Am Pi: Update über die Seite, dann einmal `dienst_einrichten.sh` + Neustart** (Nachtrag 09.11. (6)) |
 | Gummiecken | **Nicht montiert (Jan 20.12.):** Der Boden der Box ist wie ursprünglich, ohne Füße. **09.11.:** vier einzelne Gummiecken aus orangem TPU, **verschraubt** über die Eckschrauben des Bodens (3,0 × 16 durch PETG-Hülse), Form **C** (20/8 mm), ohne Änderung am Gehäuse (Nachträge 09.11.). Im Modell, geprüft. TPU gekauft (TINMORRY 95A Orange, 09.11.). Als Nächstes: Schrauben 3,0 × 16 kaufen, C16 + Hülsen drucken |
-| Halterung Auto | **20.12.: Druckdatei fertig** `v4/out/17_halterung_auto_PETG.stl` + Modifier `17f`, Anleitung `v4/out/HALTERUNG_AUTO.md`. Vor dem Druck: Box-Höhe hinten messen. Gurt Stabilit PP 25 mm blau, je eine Schlaufe unter 2 Stegen 9 cm auseinander, oben Ring um beide Stangen, ein Klemmschloss 60 kg (Nachträge 20.12.2026 (7), 21.12.2026 (2)) |
+| Halterung Auto | **20.12.: Druckdatei fertig** `v4/out/17_halterung_auto_PETG.stl` + Modifier `17f`, Anleitung `v4/out/HALTERUNG_AUTO.md`. Vor dem Druck: Box-Höhe hinten messen. Gurt Stabilit PP 25 mm blau (Dicke 1,5 mm angenommen), beide Enden in 2 eingebauten Spannschnallen 9 cm auseinander, oben einmal vor den Stangen, kein Klemmschloss (Nachträge 20.12.2026 (7), 21.12.2026 (2) und (3)) |
 
 ## Hardware (endgültig)
 
@@ -113,7 +113,7 @@ In einem neuen Chat die Zip anhängen und sagen: „Entpacke nach /home/claude/m
 | `v4/ecken_bild.py` | Bilder Gummiecken: Ansicht, Schnitt durch Fuge und Wulst, Formvarianten (`out/gummiecken_*.png`) |
 | `v4/halterung.py` | Halterung fürs Auto (Rückenschale), Parameter `HP` mit Status, Export STL + Fuzzy-Modifier |
 | `v4/halterung_check.py` | Prüfungen Halterung: Kollision, Einschiebeweg, Halt, Überhänge, Festigkeit → `out/PRUEFBERICHT_HALTERUNG.md` |
-| `v4/halterung_bild.py` | Bild `out/halterung_ansicht.png` |
+| `v4/halterung_bild.py` | Bilder `out/halterung_ansicht.png` und `out/halterung_schnalle_schnitt.png` |
 | `v4/gitter/` | Logo-Vorlage (`peppa_box_logo.png`), Vektorisierung (`logo.py`), Bild zum Gitter (`render_gitter.py` → `out/gitter_ansicht.png`) |
 | `plan/gen_plan5.py` | erzeugt `verdrahtungsplan.html` (nach Baugruppen, Aufdrucke des Aufsatzes) |
 | `plan/einkaufsliste.html` | Einkaufsliste (Daten stehen im Skriptteil) |
@@ -1389,3 +1389,20 @@ Recherche in den offenen Issues und im CHANGELOG von librespot (Stand 17.11.2026
   - Ein Band, ein Klemmschloss: links unter dem Steg durch, oben vor den Stangen nach rechts, rechts unter dem Steg durch, oben hinter den Stangen zurück. Ring um beide Stangen, vier Stränge.
   - Das massive Band hinten oben bleibt fast über die ganze Breite, ab z 108 mit 45°-Schräge. Volumen 276 cm³.
 - **Prüfung bestanden:** Netz dicht, Kollision 0, Einschiebeweg frei. Stege mit Sicherheit über 20 beim Aufprall. Gurt je Strang 88 N, mit halber Belastbarkeit für den Umschlag oben 4,4-fach. Klemmschloss 6,7-fach. Kleinste Sicherheit insgesamt weiter 1,6 am Querriegel vorn.
+
+## Nachtrag 21.12.2026 (3) – Halterung: eingebaute Spannschnallen
+
+- **Jan:** Statt das Band an den Stegen herunter- und wieder heraufzuführen, eine Schnalle wie seine Leiterschnalle (Foto) links und rechts in die Schale einbauen. Funktion „eher eine Spannschnalle“, und das Einfädeln muss gehen. Banddicke unbekannt (BAUHAUS nennt keine), **Jan: 1,5 mm annehmen** (`GURT_D`, Status „Annahme Jan“).
+- **Umgesetzt:** zwei eingebaute Spannschnallen (`SCHNALLE_X` 25 / 115).
+  - Aufbau von oben: oberer Steg 8 mm (volle Tiefe), Schlitz 4 mm, Mittelsteg 10 mm, darunter offen. Hinter dem Mittelsteg ein Spalt von 6 mm zur Rückwand, nach unten offen.
+  - Gurtweg: Der tragende Strang kommt außen von oben, läuft um die untere Außenkante des oberen Stegs nach innen, hinter dem Mittelsteg herunter und unter ihm nach außen. Das lose Ende geht außen wieder hoch und wird unter dem tragenden Strang **geklemmt**. Die Klemmung wächst mit der Last.
+  - Einfädeln: Ende in den oberen Schlitz schieben, es kommt unten heraus, außen hochziehen. Die erste Fassung mit geschlossenem 4-mm-Spalt war praktisch nicht einfädelbar (Hinweis Jan).
+  - Spannen: am losen Ende ziehen. Lösen nur entlastet; eine eingebaute Schnalle kann nicht kippen.
+  - Oben läuft das Band einmal vor den Stangen entlang. **Kein Klemmschloss mehr** nötig, spart 2,95 €.
+- **Prüfung bestanden:**
+  - Netz dicht, Kollision 0, Einschiebeweg frei.
+  - Stege der Schnalle beim Aufprall mit 2,9 (oberer) und 3,0 (mittlerer) Sicherheit, nachdem der obere Steg von 6 auf 8 mm erhöht wurde (bei 6 mm waren es 1,6).
+  - Gurt zwei Stränge, je 177 N, 4,4-fach (2,2 mit halber Belastbarkeit am Umschlag oben).
+  - Selbsthemmung bei Reibungszahl 0,25: Faktor 2,3, Grenze etwa 0,17. Deshalb einmal kräftig von Hand ziehen (etwa 20 kg, mehr als 18 kg je Strang beim Aufprall). Weil die Klemmung mit der Last wächst, gilt das auch für den Aufprall.
+  - Neue Überhänge: Unterseiten der Stege als 28-mm-Brücken.
+- **Offen wie bisher:** Box-Höhe hinten messen, Box wiegen, Riemen links. Neu: Banddicke bei Gelegenheit messen (10 Lagen falten, durch 10 teilen). Liegt sie deutlich unter 1,2 oder über 1,8 mm, die Schlitze anpassen.

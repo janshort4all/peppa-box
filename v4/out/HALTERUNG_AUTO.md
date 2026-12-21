@@ -71,8 +71,8 @@ Alle Abweichungen vom Profil stehen in dieser Tabelle, Bezüge auf andere Teile 
 | Qualität → Brücken | Dicke externe Brücken | an (aus). Die Fenster hinten haben oben 10 mm Brücke |
 | Struktur → Wände | Wandschleifen | **8** (2). Wände 3,5 mm werden dadurch massiv, so wie gerechnet |
 | Struktur → Obere/Untere Schichten | Obere / untere Schichten | **8 / 8**. Der Boden (5 mm) ist dann außen auf 1,6 mm massiv |
-| Struktur → Füllung | Fülldichte / Füllmuster | **50 % / Gyroid** (15 % / Geradlinig). Füllt Band, Leiste und Bodenmitte |
-| Stützen | Stützen aktivieren | **aus**. Nichts ist flacher als 45°, außer der Lippe (3,3 mm frei überhängend), den Fensterbrücken und den unteren Enden der Rippen (1,5 mm) |
+| Struktur → Füllung | Fülldichte / Füllmuster | **50 % / Gyroid** (15 % / Geradlinig). Füllt Band, Abstandsstück oben, Leiste und Bodenmitte |
+| Stützen | Stützen aktivieren | **aus**. Nichts ist flacher als 45°, außer der Lippe (3,3 mm frei überhängend), den Fensterbrücken, den waagerechten Schraubenlöchern (Ø 2,5–6,2) und den unteren Enden der Rippen (1,5 mm) |
 | Geschwindigkeit → erste Schicht | Erste Schicht | 30 mm/s (50) |
 | Geschwindigkeit → restliche Schichten | Außenwand / Innere Wand | 60 (160) / 120 (200) mm/s |
 | Geschwindigkeit → Beschleunigung | Außenwand | 2000 (5000) mm/s² |
@@ -82,7 +82,7 @@ Alle Abweichungen vom Profil stehen in dieser Tabelle, Bezüge auf andere Teile 
 | | Generierungsmodus / Rauschtyp | Verschiebung / Klassisch |
 | | Punktabstand / Stärke | 0,30 / 0,20 |
 | | Fuzzy Skin auf die erste Schicht anwenden | aus |
-| Modifizierer `17f` → Sonstiges | Fuzzy Skin | **Kontur**. Nur außen; Innenflächen, Lippe, Fensterkanten, Zunge und Gurtkanal bleiben glatt |
+| Modifizierer `17f` → Sonstiges | Fuzzy Skin | **Kontur**. Nur außen; Innenflächen, Lippe, Fensterkanten, Zunge und Gurttaschen bleiben glatt |
 | Filament → Kühlung | Lüftergeschwindigkeit (beide Zeilen) | 20 % / 20 % (10 / 40) |
 | | Kühlung für Überhänge und Brücken erzwingen | an (bleibt) |
 | | Überhänge und externe Brücken Lüftergeschwindigkeit | 50 % (90) |

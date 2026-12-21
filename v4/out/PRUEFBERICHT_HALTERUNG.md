@@ -3,8 +3,8 @@
 Erzeugt von `v4/halterung_check.py`. Alle Maße in mm.
 
 ## 1 Netz und Bauraum
-- dicht: **True**, Volumen 292.7 cm³ (PETG voll ≈ 372 g)
-- Maße 148.6 × 180.2 × 148.6 (Bauraum Centauri Carbon 2: 256 × 256 × 256)
+- dicht: **True**, Volumen 321.9 cm³ (PETG voll ≈ 409 g)
+- Maße 148.6 × 198.7 × 148.6 (Bauraum Centauri Carbon 2: 256 × 256 × 256)
 
 ## 2 Kollision in Endlage
 - Korpus: 0.000 mm³ ✓
@@ -14,6 +14,12 @@ Erzeugt von `v4/halterung_check.py`. Alle Maße in mm.
 - Drehknopf: 0.000 mm³ ✓
 - Ein-Taste: 0.000 mm³ ✓
 - Karte: 0.000 mm³ ✓
+
+## 2a Ladekabel beim Fahren (gerader Stecker, Gehäuse 20 mm, Kabel Ø 4.0, Bogen R 16 = 4 × Ø; Werte vorläufig)
+- Stecker und Kabel gegen die Schale: 0.000 mm³ ✓ (Gehäuse durchs rechte Fenster, Kabel hinter der Rückwand)
+- Steckergehäuse gegen die Box (steckt 2.9 mm in der Öffnung 10,8 × 7): 0.000 mm³ ✓
+- Abstand Rückwand ↔ Lehne 32.5 mm (bisher 14); Kabelbogen bis zur Lehne 2.1 mm ✓
+- Kabel läuft bei x 112 nach unten, Leiste endet bei x 104: 6.0 mm Luft ✓
 
 ## 3 Einschiebeweg (Box auf Bodenhöhe von vorn, y −200 → 0, Schritt 2 mm; Zunge federt weg)
 - Kollisionen: 0 ✓
@@ -34,29 +40,29 @@ Erzeugt von `v4/halterung_check.py`. Alle Maße in mm.
 - Ein-Taste endet bei y 116.5, Lippe beginnt bei y 137.5 ✓; Karte endet bei y 128 ✓
 
 ## 5 Überhänge beim Druck (Boden auf der Platte)
-- nach unten weisende Flächen flacher als 44° gegen die Waagerechte (45°-Schrägen zählen als druckbar), nicht auf der Platte: 1101 mm²
+- nach unten weisende Flächen flacher als 44° gegen die Waagerechte (45°-Schrägen zählen als druckbar), nicht auf der Platte: 1033 mm²
   - Lippe (Überhang 3,3): 566 mm²
   - Fenster oben (Brücke): 246 mm²
   - Zungentasche / Nase: 8 mm²
   - Schraubenlöcher waagerecht (Ø 2,5–6,2): 76 mm²
-  - sonstige: 205.2 mm² (unterste 0,4 mm an der Abstandsleiste, Enden der Rippen)
-    Lage (x, y, z) Beispiel: [[54.3, 144.1, -4.6], [54.3, 144.2, -4.6], [54.2, 144.2, -4.7]]
+  - sonstige: 137.1 mm² (unterste 0,4 mm an der Abstandsleiste, Enden der Rippen)
+    Lage (x, y, z) Beispiel: [[59.5, 144.4, -4.8], [59.5, 144.5, -4.8], [59.4, 144.7, -4.9]]
 
 ## 6 Festigkeit
-Annahmen: Box **1,5 kg** (geschätzt aus Modell: Druckteile ≈ 580 cm³ PETG + Elektronik ≈ 1,0–1,2 kg; wiegen!), Schale 316 g, G = 17.8 N; Gurt 30° gegen die Senkrechte, **zwei Stränge** (je Ende in einer Gurttasche verschraubt); PETG gedruckt: in der Schicht 40 MPa, zwischen den Schichten 20 MPa, bei 60 °C (Sommer, geparkt) die Hälfte. Kerbfaktor 2 an Übergängen. Druck in Einbaulage: Schichten liegen waagerecht.
+Annahmen: Box **1,5 kg** (geschätzt aus Modell: Druckteile ≈ 580 cm³ PETG + Elektronik ≈ 1,0–1,2 kg; wiegen!), Schale 347 g, G = 18.1 N; Gurt 30° gegen die Senkrechte, **zwei Stränge** (je Ende in einer Gurttasche verschraubt); PETG gedruckt: in der Schicht 40 MPa, zwischen den Schichten 20 MPa, bei 60 °C (Sommer, geparkt) die Hälfte. Kerbfaktor 2 an Übergängen. Druck in Einbaulage: Schichten liegen waagerecht.
 
 | Lastfall | Bauteil | Spannung | Richtung zur Schicht | zulässig bei 60 °C | Sicherheit |
 | --- | --- | --- | --- | --- | --- |
-| Stand | Lochleibung Außenwand (je Schraube) | 0.34 MPa | quer (z) | 10 MPa | 29.2 |
-| Schlagloch 3 g | Lochleibung Außenwand (je Schraube) | 1.03 MPa | quer (z) | 10 MPa | 9.7 |
-| Aufprall hinten 10 g | Lochleibung Außenwand (je Schraube) | 5.94 MPa | quer (z) | 10 MPa | 1.7 |
-| Aufprall hinten 10 g | Lochleibung hinter dem Gurt | 4.12 MPa | quer (z) | 10 MPa | 2.4 |
-| Aufprall hinten 10 g | Ausreißen Außenwand nach oben (oberste Schraube) | 2.41 MPa | in der Schicht | 20 MPa | 8.3 |
-| Stand | Boden vor den Eckumgriffen | 2.03 MPa | in der Schicht | 20 MPa | 9.8 |
-| Schlagloch 3 g | Boden vor den Eckumgriffen | 6.10 MPa | in der Schicht | 20 MPa | 3.3 |
-| Stand | Rückwand + Eckumgriffe | 0.93 MPa | quer (z) | 10 MPa | 10.8 |
-| Schlagloch 3 g | Rückwand + Eckumgriffe | 2.78 MPa | quer (z) | 10 MPa | 3.6 |
-| Aufprall hinten 10 g | Rückwand auf Höhe der Fenster (Zug) | 1.64 MPa | quer (z) | 10 MPa | 6.1 |
+| Stand | Lochleibung Außenwand (je Schraube) | 0.35 MPa | quer (z) | 10 MPa | 28.7 |
+| Schlagloch 3 g | Lochleibung Außenwand (je Schraube) | 1.05 MPa | quer (z) | 10 MPa | 9.6 |
+| Aufprall hinten 10 g | Lochleibung Außenwand (je Schraube) | 6.04 MPa | quer (z) | 10 MPa | 1.7 |
+| Aufprall hinten 10 g | Lochleibung hinter dem Gurt | 4.20 MPa | quer (z) | 10 MPa | 2.4 |
+| Aufprall hinten 10 g | Ausreißen Außenwand nach oben (oberste Schraube) | 2.45 MPa | in der Schicht | 20 MPa | 8.2 |
+| Stand | Boden vor den Eckumgriffen | 2.07 MPa | in der Schicht | 20 MPa | 9.7 |
+| Schlagloch 3 g | Boden vor den Eckumgriffen | 6.21 MPa | in der Schicht | 20 MPa | 3.2 |
+| Stand | Rückwand + Eckumgriffe | 0.94 MPa | quer (z) | 10 MPa | 10.6 |
+| Schlagloch 3 g | Rückwand + Eckumgriffe | 2.82 MPa | quer (z) | 10 MPa | 3.5 |
+| Aufprall hinten 10 g | Rückwand auf Höhe der Fenster (Zug) | 1.67 MPa | quer (z) | 10 MPa | 6.0 |
 | Aufprall hinten 10 g | Zunge direkt hinter der Nase (Zug + Biegung, Kerbfaktor 2) | 12.38 MPa | in der Schicht | 20 MPa | 1.6 |
 | Aufprall hinten 10 g | Zunge am Ende des verstärkten Halses (Kerbfaktor 2) | 9.39 MPa | in der Schicht | 20 MPa | 2.1 |
 | Aufprall hinten 10 g | Zunge an der Wurzel (Kerbfaktor 2) | 10.02 MPa | in der Schicht | 20 MPa | 2.0 |
@@ -70,6 +76,6 @@ Wie viel das PP-Gewebe an einem Schraubenloch trägt, gibt kein Hersteller an. J
 
 **Rastung unter Last (Aufprall hinten, Box drückt nach vorn).** Die Zunge wird gezogen (ihre Wurzel liegt hinter der Nase). Die Box drückt aber 6.2 mm über der Zungenachse; dieses Moment biegt die Zunge nach unten wie ein Daumen. Ohne Gegenmaßnahme läge die Nase erst nach 10° Drehung am Querriegel an und wäre dann um 7.4 mm abgesunken – bei 60 °C schon ab 88 N (6.0 g), bei 23 °C ab 176 N. Der Querriegel kann das nicht verhindern, und Reibung (nötig μ ≥ 0.14) ist kein verlässlicher Halt. **Deshalb die 45°-Spitze:** Ihre Unterseite liegt parallel zur Fase der Boden-Oberkante. Drückt die Box nach vorn, liegt sie nach 0.6 mm an der Spitze an (an der ebenen Nasenfläche erst nach 0.8 mm). Um abzusinken, müsste die Nase die Box über die Fase zurückschieben – gegen die Last. Das ist Formschluss, unabhängig von der Reibung (gilt bis μ = 0,75 auf der Fase). Die Fase schiebt die Spitze dabei um bis zu 0,2 mm hoch, dann liegt die Box auch an der ebenen Fläche an; die Hauptlast geht dann tiefer (z ≈ 2) über die ebene Fläche, die Spitze hält die Nase nur oben. Gerechnet wird trotzdem so, als säße die ganze Kraft oben an der Spitze (z 3.6). Bis zur Korpus-Unterkante bleiben 0,2 mm, also Spiel für Toleranzen. Der Querriegel trägt nicht mehr: Die Nase kippt unter Last vom Riegel weg.
 
-Gurt (Stabilit PP 25 mm, 80 kg ≈ 785 N), Dicke 1.5 mm (Annahme Jan): zwei Stränge, je Strang beim Aufprall 178 N → 4.4-fach am ungelochten Band; oben, wo das Band vor den Stangen umschlägt, mit halber Belastbarkeit → 2.2. An den Schraubenlöchern: siehe oben (Nachweis durch Zugprobe). Im Stand 10 N je Strang.
+Gurt (Stabilit PP 25 mm, 80 kg ≈ 785 N), Dicke 1.5 mm (Annahme Jan): zwei Stränge, je Strang beim Aufprall 181 N → 4.3-fach am ungelochten Band; oben, wo das Band vor den Stangen umschlägt, mit halber Belastbarkeit → 2.2. An den Schraubenlöchern: siehe oben (Nachweis durch Zugprobe). Im Stand 10 N je Strang.
 
 ## Ergebnis: alle Prüfungen bestanden ✓

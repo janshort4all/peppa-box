@@ -95,6 +95,25 @@ def main():
         z(f"- {n}: {v:.3f} mm³ {'✓' if v < 1e-3 else '✗'}")
         ok_all &= v < 1e-3
 
+    # Ladekabel hinten (gerader Stecker): Gehäuse in der Box-Öffnung, Bogen nach unten, Abstand zur Lehne, Weg an der Leiste vorbei
+    geh, kab = H.ladekabel()
+    st = H.STECKER
+    yl = H.YA + H.ABST
+    z("")
+    z(f"## 2a Ladekabel beim Fahren (gerader Stecker, Gehäuse {st['l']:.0f} mm, Kabel Ø {st['kabel_d']:.1f}, Bogen R {st['biege_f'] * st['kabel_d']:.0f} "
+      f"= {st['biege_f']:.0f} × Ø; Werte vorläufig)")
+    v_s = (h ^ (geh + kab)).volume()
+    v_b = ((teile["Korpus"] + teile["Boden"]) ^ (geh + kab)).volume()
+    kb_ = (geh + kab).bounding_box()
+    luft_l = yl - kb_[4]
+    z(f"- Stecker und Kabel gegen die Schale: {v_s:.3f} mm³ {'✓' if v_s < 1e-3 else '✗'} (Gehäuse durchs rechte Fenster, Kabel hinter der Rückwand)")
+    z(f"- Steckergehäuse gegen die Box (steckt {M.W - M.FUZZ_REC - H.Y_MUND:.1f} mm in der Öffnung 10,8 × 7): {v_b:.3f} mm³ {'✓' if v_b < 1e-3 else '✗'}")
+    z(f"- Abstand Rückwand ↔ Lehne {H.ABST:.1f} mm (bisher 14); Kabelbogen bis zur Lehne {luft_l:.1f} mm {'✓' if luft_l >= st['luft'] - 0.05 else '✗'}")
+    l0, l1, _ = H.LEISTE
+    z(f"- Kabel läuft bei x {M.USBC['x']:.0f} nach unten, Leiste endet bei x {l1:.0f}: {M.USBC['x'] - st['kabel_d'] / 2 - l1:.1f} mm Luft "
+      f"{'✓' if M.USBC['x'] - st['kabel_d'] / 2 - l1 >= 3 else '✗'}")
+    ok_all &= v_s < 1e-3 and v_b < 1e-3 and luft_l >= st["luft"] - 0.05
+
     # Einschiebeweg
     weg, nase, platte, (xa, xb, y_r0, y_f, y_nase, y_wurzel) = H.zunge_teile()
     zunge_zone = M.box(xa - 0.2, y_f - 0.2, H.ZB - 1, xb + 0.2, y_wurzel + 2, H.NASE[0] + 1)

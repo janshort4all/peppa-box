@@ -31,6 +31,7 @@ import model as M
 from model import rr, slab, box, cyl_x, cyl_y, cyl_z, ext_yz, ext_xz
 
 W, HB, R = M.W, M.HB, M.R
+Y_MUND = M.W - M.WALL - M.USBC["spalt"]          # Buchsenmund in der Box = Stirnfläche des Steckers
 
 HP = {}
 
@@ -52,7 +53,12 @@ Y_WRAP = hp("Y_WRAP", 116.0, "vorläufig", "Eckumgriffe hinten beginnen bei y (B
 LIPPE_T = hp("LIPPE_T", 3.0, "festgelegt", "Dicke der Lippe über der hinteren Oberkante")
 LIPPE_Y = hp("LIPPE_Y", 137.5, "festgelegt", "Lippe reicht innen bis y (Box-Rückwand oben 137–140): 3,3 mm Überhang beim Druck, 2,5 mm Auflage auf dem Wandrand")
 LIPPE_ECK = hp("LIPPE_ECK", 2.5, "festgelegt", "an den Ecken greift die Lippe so weit über die Kontur")
-ABST = hp("ABST", 14.0, "festgelegt", "Abstand Rückwand ↔ Lehne (Band oben und Leiste unten gleich tief: Schale liegt parallel zur Lehne)")
+BAND_T = hp("BAND_T", 14.0, "festgelegt", "Tiefe des Bands hinter der Rückwand (Gurttaschen, Schrauben von der Lehnenseite)")
+STECKER = hp("STECKER", dict(l=20.0, b=10.0, h=6.0, kabel_d=4.0, biege_f=4.0, luft=2.0), "vorläufig",
+             "Ladekabel steckt beim Fahren hinten in der Box (gerader Stecker, Jan 21.12.). l = Kunststoffgehäuse ab Stirnfläche "
+             "(Jan: ca. 2 cm, genau messen), b × h Gehäuse (Jan 04.11. gemessen 10 × 6), kabel_d vorläufig 4,0 (messen), "
+             "Biegeradius = biege_f × Kabeldicke (Kabelmitte), luft = Abstand Kabelbogen ↔ Lehne")
+
 GURT_D = hp("GURT_D", 1.5, "Annahme Jan", "Dicke Stabilit Gurtband 25 mm PP (BAUHAUS nennt keine Dicke; aus 24 g/m geschätzt 1–1,8 mm)")
 TASCHE_X = hp("TASCHE_X", (25.0, 115.0), "festgelegt", "Mitten der zwei Gurttaschen (90 mm auseinander)")
 TASCHE = hp("TASCHE", dict(b=28.0, s=3.8, aw=5.0, tief=30.0, r=2.5), "festgelegt",
@@ -64,7 +70,10 @@ SCHRAUBE = hp("SCHRAUBE", dict(d=3.0, l=16.0, kopf=6.0, kern=2.5, durch=3.2, z_a
               "Kopf Ø 6 wie bei Jans Senkschrauben 3 × 12 gemessen")
 BAND_X = hp("BAND_X", (2.0, 138.0), "festgelegt", "Band hinten oben, x von–bis (fast volle Breite)")
 BAND_Z0 = hp("BAND_Z0", 100.0, "festgelegt", "Unterkante Band an der Wand (darunter 45°-Schräge, druckt ohne Stütze); Taschenboden liegt 3 mm über der Schräge")
-LEISTE = hp("LEISTE", (20.0, 120.0, 20.0), "festgelegt", "Abstandsleiste hinten unten: x von, x bis, Höhe an der Wand")
+LEISTE = hp("LEISTE", (36.0, 104.0, 20.0), "festgelegt", "Abstandsleiste hinten unten: x von, x bis, Höhe an der Wand. "
+            "Mittig, endet 8 mm vor dem Ladekabel (x 112), das daneben frei nach unten läuft")
+OBEN_STUECK = hp("OBEN_STUECK", (48.0, 92.0), "festgelegt", "Abstandsstück oben auf dem Band, zwischen den Gurttaschen (Schrauben bleiben "
+                 "zugänglich): x von, x bis. Unterseite setzt die 45°-Schräge des Bands fort")
 FENSTER = hp("FENSTER", ((36.5, 103.5), 42.0, (42.0, 74.0)), "festgelegt",
              "2 Fenster hinten (USB-C rechts x 107,5–120,5, Lüftung links x 19,5–53,5, Anschlussfeld z 46,5–69,5): Mitten, Breite, z von–bis; Enden voll gerundet → Brücke beim Druck 10 mm")
 ZUNGE = hp("ZUNGE", (50.0, 70.0, 3.5, 1.5), "festgelegt", "Federzunge: Breite, Länge ab Nase bis Wurzel, Dicke, Schlitzbreite. "
@@ -90,6 +99,11 @@ Z_OBEN = HB + SP_OBEN                    # Unterseite Lippe
 Z_TOP = Z_OBEN + LIPPE_T                 # Oberkante Schale
 YI = W + SP                              # Rückwand innen
 YA = YI + WAND                           # Rückwand außen
+_st = STECKER
+ABST = hp("ABST", math.ceil(2 * (Y_MUND + _st["l"] + _st["biege_f"] * _st["kabel_d"] + _st["kabel_d"] / 2 + _st["luft"] - YA)) / 2,
+          "vorläufig (aus STECKER)",
+          "Abstand Rückwand ↔ Lehne = Stecker + Kabelbogen + Luft − (Box-Wand, Spalt, Rückwand). Leiste unten und Abstandsstück oben "
+          "liegen an der Lehne, Schale parallel zur Lehne")
 
 
 def kontur(off):
@@ -118,7 +132,7 @@ def schale_grund():
 
 def tasche_y():
     """y-Lage der Gurttasche: (Taschenwand innen, Taschenwand außen, Außenfläche Band)."""
-    yb = YA + ABST
+    yb = YA + BAND_T
     y1 = yb - TASCHE["aw"]
     y0 = y1 - TASCHE["s"]
     return y0, y1, yb
@@ -130,7 +144,7 @@ def band():
     Lagen im Schlitz (von außen nach innen): tragender Strang bis zur Falz unten, dann das umgeschlagene Ende."""
     x0, x1 = BAND_X
     y0, y1, yb = tasche_y()
-    pts = [(YA - 3.0, BAND_Z0 - 3.0), (yb, BAND_Z0 + ABST), (yb, Z_TOP), (YA - 3.0, Z_TOP)]
+    pts = [(YA - 3.0, BAND_Z0 - 3.0), (yb, BAND_Z0 + BAND_T), (yb, Z_TOP), (YA - 3.0, Z_TOP)]
     cs = CrossSection([pts]).offset(-3.0, JoinType.Round).offset(3.0, JoinType.Round)
     b = ext_yz(cs, x0, x1)
     keil = CrossSection([[(YA - 3.0, BAND_Z0 - 3.0 - 0.03), (YA + 4.0, BAND_Z0 + 4.0 - 0.03), (YA + 4.0, BAND_Z0 + 20.0), (YA - 3.0, BAND_Z0 + 20.0)]])
@@ -156,6 +170,19 @@ def band():
             spitze = yb - sc["l"]                                                            # Schraubenspitze
             b = b - cyl_y(spitze - 0.5, y0 + 0.01, xc, z, sc["kern"] / 2)                  # Kernloch hinter dem Gurt
     return b, (y0, y1, yb)
+
+
+def oben_stueck():
+    """Abstandsstück oben: verlängert das Band zwischen den Gurttaschen bis an die Lehne. Unterseite = Fortsetzung der
+    45°-Schräge unter dem Band (druckt ohne Stütze), Rückseite liegt an der Lehne."""
+    x0, x1 = OBEN_STUECK
+    y_b = YA + BAND_T
+    yl = YA + ABST
+    z_s = BAND_Z0 - 3.0 + (yl - (YA - 3.0))                    # 45°-Linie unter dem Band bis zur Lehne
+    y_v = y_b - 8.0                                            # Vorderkante tief im Band: deren Rundung bleibt verdeckt
+    pts = [(y_v, BAND_Z0 - 3.0 + (y_v - (YA - 3.0))), (yl, z_s), (yl, Z_TOP), (y_v, Z_TOP)]
+    cs = CrossSection([pts]).offset(-2.5, JoinType.Round).offset(2.5, JoinType.Round)
+    return ext_yz(cs, x0, x1) ^ slab(rr(x0, y_b - 3, x1, yl + 0.01, 6.0), BAND_Z0, Z_TOP + 1)
 
 
 def leiste():
@@ -240,11 +267,31 @@ def rippen():
 def halterung():
     s = schale_grund()
     b, _ = band()
-    s = s + b + leiste() - fenster()
+    s = s + b + oben_stueck() + leiste() - fenster()
     weg, nase, platte, _ = zunge_teile()
     s = (s + platte) - weg + nase
     s = s + rippen()
     return s
+
+
+def ladekabel():
+    """Hüllkörper Ladestecker + Kabel (gerader Stecker): Gehäuse ab Buchsenmund nach hinten, dann Bogen nach unten
+    (Radius biege_f × d an der Kabelmitte), dann senkrecht bis unter die Schale. Rückgabe: (Gehäuse, Kabel)."""
+    st = STECKER
+    x, z = M.USBC["x"], M.USBC["z"]
+    ye = Y_MUND + st["l"]
+    geh = ext_xz(rr(x - st["b"] / 2, z - st["h"] / 2, x + st["b"] / 2, z + st["h"] / 2, 1.5), Y_MUND, ye)
+    d, r = st["kabel_d"], st["biege_f"] * st["kabel_d"]
+    pk = []
+    for i in range(13):
+        a = math.radians(90.0 * i / 12)
+        pk.append(Manifold.sphere(d / 2, 24).translate([x, ye + r * math.sin(a), z - r + r * math.cos(a)]))
+    kab = Manifold()
+    for a_, b_ in zip(pk[:-1], pk[1:]):
+        kab = kab + Manifold.batch_hull([a_, b_])
+    kab = kab + cyl_z(x, ye + r, ZB - 15, (z - r) - (ZB - 15) + 0.01, d / 2)
+    kab = kab + ext_xz(rr(x - d / 2, z - d / 2, x + d / 2, z + d / 2, d / 2 - 0.01), ye - 0.5, ye + 0.01)
+    return geh, kab
 
 
 def fuzzy_modifier():

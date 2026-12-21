@@ -48,7 +48,9 @@ def main():
     lid_o, lid_b = M.deckel()
     box += [(lid_o, ORANGE, None), (lid_b, BEIGE, None)]
     g = (gurt(), BLAU, None)
-    alle = box + [(h, SCHALE, None), g, (schrauben(), (25, 25, 27), None)]
+    geh, kab = H.ladekabel()
+    kabel = (geh + kab) ^ M.box(-50, -50, H.ZB - 4, 250, 250, 300)
+    alle = box + [(h, SCHALE, None), g, (schrauben(), (25, 25, 27), None), (kabel, (45, 45, 48), None)]
     a = render(alle, 14, -34, size=760, scale=1.9, center=(70, 68, 85))
     b = render(alle, 16, 148, size=520, scale=1.4, center=(70, 75, 95), light=(0.5, 0.7, 0.8))
     c = render([(h, SCHALE, None)], 24, -34, size=520, scale=1.5, center=(70, 70, 65))
@@ -61,11 +63,11 @@ def main():
     dr = ImageDraw.Draw(cv)
     ft, fs = ImageFont.truetype(FONTB, 30), ImageFont.truetype(FONT, 19)
     dr.text((30, 18), "Peppa Box – Halterung fürs Auto (17_halterung_auto_PETG.stl)", fill=(50, 44, 38), font=ft)
-    dr.text((830, 70), "von hinten: Gurtenden verschraubt (Köpfe zur Lehne)", fill=(110, 100, 90), font=fs)
+    dr.text((830, 70), "von hinten: Gurtenden verschraubt, Ladekabel steckt", fill=(110, 100, 90), font=fs)
     dr.text((40, 810), "Schale allein", fill=(110, 100, 90), font=fs)
     dr.text((740, 610), "Schnitt durch die linke Gurttasche", fill=(110, 100, 90), font=fs)
     notiz = ["Lippe hinten oben", "2 Gurttaschen, je 2 Schrauben", "Rückwand, 2 Fenster", "Federzunge + Nase mit 45°-Spitze",
-             "Querriegel vorne", "Abstandsleiste unten"]
+             "Querriegel vorne", "Abstand zur Lehne 32,5: Leiste unten,", "Abstandsstück oben"]
     for i, n in enumerate(notiz):
         dr.text((480, 880 + 30 * i), "– " + n, fill=(70, 62, 54), font=fs)
     p = os.path.join(OUT, "halterung_ansicht.png")
@@ -131,6 +133,60 @@ def rastung_schnitt():
     print(p)
 
 
+def usb_schnitt():
+    """Schnitt x = USB-C durch Box, Schale, Stecker und Kabel; Lehne als Linie."""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.path import Path
+    from matplotlib.patches import PathPatch
+    plt.rcParams["font.family"] = "DejaVu Sans"
+    bt = K.box_teile()
+    h = H.halterung()
+    geh, kab = H.ladekabel()
+    xs = M.USBC["x"]
+
+    def schnitt(ax, m, fc, ec, x=xs):
+        t = H.netz(m)
+        sec = t.section(plane_origin=[x, 0, 0], plane_normal=[1, 0, 0])
+        if sec is None:
+            return
+        v, c = [], []
+        for e in sec.discrete:
+            v += e[:, 1:3].tolist()
+            c += [Path.MOVETO] + [Path.LINETO] * (len(e) - 2) + [Path.CLOSEPOLY]
+        ax.add_patch(PathPatch(Path(v, c), fc=fc, ec=ec, lw=0.8))
+
+    fig, ax = plt.subplots(figsize=(9, 9.5))
+    schnitt(ax, bt["Korpus"], (0.93, 0.89, 0.80), (0.35, 0.3, 0.25))
+    schnitt(ax, bt["Boden"], (0.80, 0.84, 0.76), (0.3, 0.35, 0.28))
+    schnitt(ax, h, tuple(np.array(SCHALE) / 255), (0.45, 0.36, 0.25))
+    schnitt(ax, h, (0.86, 0.80, 0.70), (0.45, 0.36, 0.25, 0.6), x=70.0)      # Leiste und Abstandsstück liegen in der Mitte
+    schnitt(ax, geh + kab, (0.18, 0.18, 0.2), (0.1, 0.1, 0.1))
+    yl = H.YA + H.ABST
+    ax.plot([yl, yl], [-10, 160], color=(0.55, 0.2, 0.15), lw=2.2)
+    ax.text(yl + 1.5, 80, "Lehne", rotation=90, color=(0.55, 0.2, 0.15), fontsize=12, va="center")
+    kw = dict(fontsize=10.5, color=(0.25, 0.22, 0.2))
+    pf = dict(arrowstyle="-", color=(0.45, 0.42, 0.4), lw=0.7)
+    st = H.STECKER
+    ax.annotate(f"Stecker gerade, Gehäuse {st['l']:.0f} mm", (H.Y_MUND + 10, M.USBC["z"] + 3), (100, 92), arrowprops=pf, **kw)
+    ax.annotate(f"Kabelbogen R {st['biege_f'] * st['kabel_d']:.0f} (Ø {st['kabel_d']:.0f})", (H.Y_MUND + st['l'] + 12, M.USBC["z"] - 8),
+                (118, 30), arrowprops=pf, **kw)
+    ax.annotate("Kabel läuft neben\nder Leiste nach unten", (H.Y_MUND + st['l'] + 16, 10), (100, -14), arrowprops=pf, **kw)
+    ax.annotate("Leiste unten (Mitte)", (160, 3), (150, 20), arrowprops=pf, **kw)
+    ax.annotate("Abstandsstück oben (Mitte)", (168, 140), (110, 155), arrowprops=pf, **kw)
+    ax.annotate("", (H.YA, 104), (yl, 104), arrowprops=dict(arrowstyle="<->", color=(0.55, 0.2, 0.15), lw=1.2))
+    ax.text(H.YA + 6, 106.5, f"{H.ABST:.1f} mm".replace(".", ","), color=(0.55, 0.2, 0.15), fontsize=10.5)
+    ax.text(40, 60, "Box", fontsize=13, color=(0.3, 0.27, 0.22))
+    ax.set_xlim(20, 190); ax.set_ylim(-20, 162); ax.set_aspect("equal"); ax.set_xticks([]); ax.set_yticks([])
+    ax.set_title(f"Schnitt durch die USB-C-Buchse (x {xs:.0f}), Ladekabel steckt", fontsize=12.5, loc="left")
+    fig.tight_layout()
+    p = os.path.join(OUT, "halterung_usb_schnitt.png")
+    fig.savefig(p, dpi=100)
+    print(p)
+
+
 if __name__ == "__main__":
     main()
     rastung_schnitt()
+    usb_schnitt()

@@ -13,6 +13,7 @@ Bilder: `halterung_ansicht.png` · Prüfbericht mit allen Rechnungen: `PRUEFBERI
 | `17_halterung_auto_PETG.stl` | Druckteil. Lage = Einbaulage, **Boden auf der Platte, nicht drehen** |
 | `17f_modifier_halterung_FUZZY_aussenhaut.stl` | Modifier „Fuzzy Skin: Kontur“, nur die Sichtflächen außen (wie beim Korpus). Gleiche Koordinaten wie das Druckteil |
 | `halterung_rastung_schnitt.png` | Schnitt durch Nase, Spitze und Zunge in der Mitte |
+| `halterung_usb_schnitt.png` | Schnitt durch die USB-C-Buchse mit gestecktem Ladekabel und Lehne |
 
 ## So hält die Box (nur über die Form)
 
@@ -42,6 +43,14 @@ Ein Klemmschloss ist nicht nötig. Die Schraubenköpfe liegen versenkt auf der S
 Die Lippe hat laut Modell 0,6 mm Luft über der Box (Box-Höhe 140,0). **Mit dem Messschieber die Höhe der Box hinten links und
 hinten rechts messen**, von der Standfläche bis zur Oberkante des Korpus. Liegen beide Werte zwischen 139,6 und 140,4, passt die Datei.
 Sonst den Wert melden, dann wird `SP_OBEN` angepasst.
+
+**Ladekabel messen:** die Kabeldicke direkt hinter dem Knickschutz und die Länge des Kunststoffgehäuses von der Stirnfläche (da, wo
+das Metall herauskommt) bis dahin, wo das Kabel frei ist. Gerechnet ist mit 4,0 und 20 mm. Der Abstand zur Lehne ist etwa
+14 + 4,5 × Kabeldicke, wenn das Gehäuse 20 mm lang ist; jeder Millimeter mehr Gehäuse macht ihn 1 mm größer. Andere Werte melden, dann
+wird `STECKER` angepasst und die Datei neu gebaut.
+
+**An beiden Lehnen prüfen:** ein Lineal senkrecht an die Rückseite der Lehne halten, etwa von Kopfstützenhöhe 15 cm nach unten.
+Wölbt sich die Lehne in der Mitte mehr als 2 mm vor, reicht die Luft am Kabelbogen nicht.
 
 ## Druckeinstellungen (PETG, Centauri Carbon 2)
 
@@ -122,7 +131,20 @@ sie ist Teil der Rastung.
   drücken (etwa 20 N) und die Box nach vorn herausziehen. Ohne das Zurückdrücken klemmt die Spitze in der Fuge, dann braucht der Daumen
   etwa 40 N. Das ist Absicht: Unter Zug nach vorn bleibt die Box eingerastet.
 - Auf dem Tisch geht das nur, wenn die Schale vorne über die Tischkante ragt, weil die Zunge nach unten federt.
-- **Laden im Auto:** Das Fenster hinten gibt USB-C frei. Wegen der Lehne nur mit **gewinkeltem** USB-C-Stecker.
+- **Ladekabel:** erst einstecken, wenn die Box in der Schale sitzt, und **vor dem Herausnehmen abziehen** (siehe unten).
+
+## Laden während der Fahrt
+
+Die Schale steht **32,5 mm** von der Lehne ab (früher 14), damit Ihr gerades Ladekabel Platz hat. Das Kunststoffgehäuse des Steckers
+ragt durch das Fenster hinten (von hinten gesehen das linke). Dahinter biegt das Kabel in einem Bogen mit 16 mm Radius nach unten,
+bis zur Lehne bleiben 2 mm Luft. Unten läuft es neben der Abstandsleiste vorbei, die mittig sitzt und 8 mm vor dem Kabel endet.
+Oben liegt ein Abstandsstück zwischen den Gurttaschen an der Lehne, unten die Leiste. So steht die Schale parallel zur Lehne.
+
+- **Einstecken:** Die Box sitzt in der Schale. Die Schale hängt am Gurt, unten etwas von der Lehne wegziehen und den Stecker von hinten
+  durch das Fenster einstecken. Das Kabel nach unten führen, nicht zur Seite knicken.
+- **Abziehen, bevor die Box herauskommt.** Sonst zieht das Kabel den Stecker durch das Fenster und belastet die Buchse in der Box.
+- Gerechnet ist mit **20 mm Gehäuse und 4 mm Kabel** (vorläufig, siehe „Vor dem Druck messen“). Ein Winkelstecker würde mit
+  14 mm Abstand auskommen, müsste aber 2,9 mm tief in die Öffnung 10,8 × 7 der Box passen.
 
 ## Festigkeit (Kurzfassung, Einzelheiten im Prüfbericht)
 
@@ -140,6 +162,7 @@ für PETG und für die Akkuzellen.
 ## Offen
 
 - Box wiegen (Rechnung mit 1,5 kg angenommen) und die Höhe hinten messen (siehe oben).
+- Ladekabel messen (Dicke, Gehäuselänge) und Lehnen mit dem Lineal prüfen (siehe oben).
 - Riemen links an der Box (Punkt y 104, z 118): Ist er montiert? Der Eckumgriff beginnt 12 mm dahinter (`Y_WRAP`).
 - Neigung der Lehnen: Die Schale liegt parallel zur Lehne an, die Box ist also so geneigt wie die Lehne. Für die Sicherheit
   ist das egal. Ein Keil zum Geraderichten kann später dazukommen.

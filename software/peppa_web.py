@@ -911,10 +911,26 @@ FERN_OK = {"play": None, "vor": "Nächster Titel.", "zurueck": "Vorheriger Titel
            "sparzustand": "Die Box geht in den Sparzustand. Aufwecken mit der Ein-Taste."}
 
 
+def laeuft_lokal(z):
+    """Was die Karte im Fach gerade aus eigenen Dateien spielt (lokal.py, status), sonst None. Der Zustand behält
+    den letzten Stand auch bei einer Spotify-Karte, daher die Prüfung der Quelle."""
+    return z.get("lokal") if z.get("laeuft") and z.get("karte") and z.get("quelle") == "lokal" else None
+
+
+def medien_titel(k):
+    """Titelliste für die Startseite: genau das, was der Spieler der Reihe nach spielt (Kapitel einzeln)."""
+    inhalt = medien.laden(k) if medien.KENNUNG.match(k) else None
+    if not inhalt:
+        return {"ok": False, "meldung": "Diesen Inhalt gibt es nicht mehr."}
+    return {"ok": True, "liste": [{"kennung": t["kennung"], "name": t["name"], "dauer_ms": t["dauer_ms"]}
+                                  for t in medien.titelliste(inhalt)]}
+
+
 def fern_senden(daten):
     """Fernbedienung: Befehl an den Player (wirkt wie die Taste an der Box, fernbedienung.py)."""
     befehl = daten.get("befehl")
-    if befehl not in fernbedienung.BEFEHLE:
+    wahl = fernbedienung.titel_lesen(befehl)
+    if not fernbedienung.bekannt(befehl):
         return {"ok": False, "meldung": "Unbekannter Befehl."}
     z = player_zustand()
     if not z.get("laeuft"):
@@ -923,10 +939,14 @@ def fern_senden(daten):
         return {"ok": False, "meldung": "Die Box geht gerade aus."}
     if befehl in ("play", "vor", "zurueck", "vorspulen", "zurueckspulen", "von_vorn") and not z.get("karte"):
         return {"ok": False, "meldung": "Es liegt keine Karte im Fach."}
+    if wahl and (laeuft_lokal(z) or {}).get("kennung") != wahl[0]:
+        return {"ok": False, "meldung": "Dieser Titel gehört nicht zur Karte im Fach."}
     try:
         fernbedienung.senden(befehl)
     except OSError as e:
         return {"ok": False, "meldung": f"Befehl nicht abgelegt: {e}"}
+    if wahl:
+        return {"ok": True, "meldung": "Der Titel wird gespielt."}
     text = FERN_OK[befehl] or ("Pause." if z.get("wiedergabe") == "spielt" else "Weiter.")
     return {"ok": True, "meldung": text}
 
@@ -1320,6 +1340,7 @@ class Handler(BaseHTTPRequestHandler):
         if pfad == "/api/karte":
             z = player_zustand()
             erg = {k: z.get(k) for k in ("karte", "link", "laeuft", "spotify_bereit", "ausgang", "leser", "wiedergabe")}
+            erg["lokal"] = laeuft_lokal(z)               # eigene Dateien: welcher Titel, welche Stelle
             erg["bedienung"] = bedienung_live()
             erg["kartendaten"] = kartendaten(z)          # Titel und Cover der Karte im Fach
             erg["auftrag"] = auftrag_info()              # läuft gerade "Karte bespielen"?
@@ -1328,6 +1349,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._antwort(200, karten_liste())
         if pfad == "/api/medien":
             return self._antwort(200, medien_liste())
+        if pfad == "/api/medien/titel":
+            return self._antwort(200, medien_titel((abfrage.get("k") or [""])[0]))
         if pfad == "/api/medien/inhalt":
             k = (abfrage.get("k") or [""])[0]
             if not medien.KENNUNG.match(k):

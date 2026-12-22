@@ -80,6 +80,53 @@ class BrowserMedien(unittest.TestCase):
         expect(pg.locator("#offlinezahl")).to_contain_text("1 Karte spielt auch ohne Internet")
         self.assertEqual(self.fehler, [])
 
+    def test_startseite_zeigt_titel_und_waehlt_aus(self):
+        pg, cls = self.pg, type(self)
+        i = medien.neu(titel="Findus")
+        i["dateien"] = [{"schluessel": f"{n:024x}", "name": f"Pettersson und Findus - Morgen, Findus, wird's was geben - Teil {n}.mp3",
+                         "art": "audio", "zustand": "ok", "datei": f"{n:064x}.mp3", "dauer_ms": 185000} for n in range(1, 37)]
+        medien.speichern(i)
+        tl = medien.titelliste(i)
+        self.assertEqual(len(tl), 36)
+
+        def spiele(n, wiedergabe="spielt"):
+            cls.wiedergabe = wiedergabe
+            cls.zusatz = {"quelle": "lokal", "lokal": {"kennung": i["id"], "titel": "Findus", "nr": n, "anzahl": 36, "stelle_s": 72,
+                          "stueck": tl[n - 1]["name"], "stueck_kennung": tl[n - 1]["kennung"], "dauer_s": 185, "problem": None}}
+        self.addCleanup(setattr, cls, "zusatz", {})
+        pg.goto(self.url + "/#/start")
+        expect(pg.locator("#lzahl")).to_be_visible()
+        expect(pg.locator("#laeuft")).to_be_hidden()                                    # keine Karte
+        spiele(20)
+        self.karte.update(uid="04:55:66:88", link="http://peppabox.local/k/" + i["id"])
+        expect(pg.locator("#lnr")).to_have_text("Läuft gerade · Titel 20 von 36")
+        expect(pg.locator("#lname")).to_have_text(tl[19]["name"])
+        expect(pg.locator("#lstelle")).to_have_text("1:12 von 3:05")
+        pg.click("#laeuftknopf")
+        expect(pg.locator("#tliste button")).to_have_count(36)
+        expect(pg.locator("#tliste li.an")).to_be_in_viewport()                         # zum laufenden Titel gerollt
+        if os.environ.get("BILDER"):
+            pg.screenshot(path=os.environ["BILDER"] + "/liste.png", full_page=True)
+        pg.locator("#tliste button").nth(24).click()
+        expect(pg.locator("#lnr")).to_be_visible()
+        ende = time.time() + 5
+        while not self.befehle and time.time() < ende:
+            time.sleep(0.1)
+        self.assertEqual(self.befehle, [f"titel:{i['id']}:{tl[24]['kennung']}"])
+        rollen = pg.evaluate("document.querySelector('#tliste').scrollTop")
+        spiele(25, "pause")
+        expect(pg.locator("#lnr")).to_have_text("Pause · Titel 25 von 36")
+        expect(pg.locator("#tliste li.an b")).to_have_text(tl[24]["name"])
+        self.assertEqual(pg.evaluate("document.querySelector('#tliste').scrollTop"), rollen)
+        pg.click("#laeuftknopf")
+        expect(pg.locator("#tliste")).to_be_hidden()
+        if os.environ.get("BILDER"):
+            pg.emulate_media(color_scheme="dark")
+            pg.screenshot(path=os.environ["BILDER"] + "/zu.png", full_page=True)
+        cls.zusatz = {"quelle": "spotify", "lokal": cls.zusatz["lokal"]}                # danach eine Spotify-Karte
+        expect(pg.locator("#laeuft")).to_be_hidden()
+        self.assertEqual(self.fehler, [])
+
     def test_hochladen_uebersteht_verbindungsabbrueche(self):
         pg = self.pg
         zaehler = {"n": 0}

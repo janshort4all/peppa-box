@@ -27,6 +27,15 @@ class Kanal(tb.Basis):
         fernbedienung.senden("play", jetzt=time.time() - fernbedienung.GUELTIG_S - 1)
         self.assertEqual(fernbedienung.abholen(), [("play", False)])
 
+    def test_titel_befehl(self):
+        gut = "titel:" + "a" * 12 + ":" + "b" * 64 + ".mp3#1500"
+        fernbedienung.senden(gut)
+        self.assertEqual(fernbedienung.abholen(), [(gut, True)])
+        self.assertEqual(fernbedienung.titel_lesen(gut), ("a" * 12, "b" * 64 + ".mp3#1500"))
+        for schlecht in ("titel:", "titel:../x:y", gut + "\n", gut + "x", None, ["play"]):
+            with self.assertRaises(ValueError):
+                fernbedienung.senden(schlecht)
+
     def test_unbekannt_und_kaputt(self):
         with self.assertRaises(ValueError):
             fernbedienung.senden("rm -rf")
@@ -83,6 +92,12 @@ class WieAnDerBox(tb.Basis):
     def test_play_in_der_ruhezeit_sagt_nur_die_ruhezeit(self):
         self.auto.gesperrt = True
         self.b.fern("play")
+        self.assertEqual(self.st.aufrufe, [])
+        self.assertEqual(self.gesagt, ["ruhezeit"])
+
+    def test_titel_in_der_ruhezeit_sagt_nur_die_ruhezeit(self):
+        self.auto.gesperrt = True
+        self.b.fern("titel:" + "a" * 12 + ":" + "b" * 64 + ".mp3#0")
         self.assertEqual(self.st.aufrufe, [])
         self.assertEqual(self.gesagt, ["ruhezeit"])
 

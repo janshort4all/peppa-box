@@ -1462,3 +1462,12 @@ Recherche in den offenen Issues und im CHANGELOG von librespot (Stand 17.11.2026
 
 - **Entscheidung Jan:** Die Halterung wird ohne Fuzzy Skin gedruckt. Anleitung angepasst: Modifier `17f_…` nicht laden, Fuzzy Skin „Keine“, „Verlangsamen bei Überhängen“ bleibt an. Das Abschalten hatte nur der Fuzzy-Außenwand gedient. An der Funktion ändert sich nichts, weil Passflächen, Zunge, Spitze und Gurttaschen ohnehin glatt waren. `fuzzy_modifier()` und die Datei `17f` bleiben für später erhalten.
 
+
+## Nachtrag 22.12.2026 – App zeigt den laufenden Titel, Titelliste zum Auswählen (eigene Dateien)
+
+- **Anlass Jan:** Bei eigenen Dateien war nirgends zu sehen, welches Lied läuft, und ein bestimmtes Lied ließ sich nicht wählen (nur vor/zurück).
+- **App, Startseite → Musik:** Feld „Läuft gerade · Titel 7 von 36“ mit Name und Stelle (in der Pause „Pause · …“). Antippen öffnet alle Titel, der laufende ist markiert und in Sicht. Tipp auf einen Titel spielt ihn von Anfang an, auch aus der Pause. Nur bei Karten mit eigenen Dateien; Kapitel einer langen Datei zählen als Titel.
+- **Technik:** `lokal.titel_waehlen`, `weiche.titel_waehlen`, Befehl `titel:<Inhalt>:<Titelkennung>` in `fernbedienung.py`, `GET /api/medien/titel?k=`, Feld `lokal` in `/api/karte`. In der Ruhezeit („keine Musik“) kommt wie bei Play nur die Ansage. Liegt inzwischen eine andere Karte, lehnt die Box die Wahl ab.
+- **Tests:** 780 grün, 1 übersprungen (darunter 5 neue, auch in Chrome mit 36 Titeln). Nicht am Pi geprüft.
+- **Offen:** dasselbe für Spotify-Karten (Titeldaten müssten von Spotify kommen), nur auf Wunsch.
+- **Am Pi:** nur Update über die App, kein Einrichtungsskript.

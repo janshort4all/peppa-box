@@ -165,6 +165,23 @@ class LokalSpieler:
             self.log(f"Gemerkte Stelle nicht gelöscht: {e!r}")
         return True
 
+    def titel_waehlen(self, kennung, stueck):
+        """Titelliste der App: genau diesen Titel von Anfang an spielen, auch aus der Pause. False, wenn inzwischen eine
+        andere Karte liegt oder es den Titel nicht mehr gibt. Die Liste wird dabei frisch gelesen (die App zeigt den
+        neuesten Stand, auch wenn der Inhalt bei liegender Karte geändert wurde)."""
+        inhalt = medien.laden(kennung)
+        liste = medien.titelliste(inhalt) if inhalt else []
+        nr = next((i for i, t in enumerate(liste) if t["kennung"] == stueck), None)
+        with self._sperre:
+            if nr is None or not self.karte_uri or kennung != self.kennung:
+                return False
+            self.liste, self.index, self.pos_ms = liste, nr, 0
+            self._sprung = True
+            self.waechter_versuche = 0
+            self.problem = None
+            self._spielen()
+        return True
+
     def pausieren(self):
         with self._sperre:
             if self.wunsch == "spielen":
@@ -239,6 +256,8 @@ class LokalSpieler:
             return {"wiedergabe": "spielt" if self.wunsch == "spielen" else "pause" if self.karte_uri else None,
                     "lokal": {"kennung": self.kennung, "titel": self.titel, "nr": self.index + 1,
                               "anzahl": len(self.liste), "stueck": t["name"] if t else None,
+                              "stueck_kennung": t["kennung"] if t else None,
+                              "dauer_s": round(t["dauer_ms"] / 1000) if t and t["dauer_ms"] else None,
                               "stelle_s": round(self.pos_ms / 1000), "problem": self.problem}}
 
     # ------------------------------------------------------------ jede Sekunde (Weiche.tick)

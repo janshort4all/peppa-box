@@ -37,6 +37,7 @@ import time
 
 import akku
 import automatik
+import fernbedienung
 import gpio
 import i2c
 import mpr121
@@ -248,6 +249,13 @@ class Bedienung:
                 self.log("App: Karte von vorn.")
             else:
                 self.log("App: von vorn – keine Karte im Fach.")
+        elif fernbedienung.titel_lesen(befehl):
+            if self.auto.sperrt():                  # wie Play: in der Ruhezeit nur die Ansage
+                self._sagen("ruhezeit")
+            elif self.st.titel_waehlen(*fernbedienung.titel_lesen(befehl)):
+                self.log("App: Titel aus der Liste gewählt.")
+            else:
+                self.log("App: gewählter Titel gehört nicht zur Karte im Fach.")
         elif befehl == "akku":
             self.log("App: Akkustand ansagen.")
             self.akku_ansagen()

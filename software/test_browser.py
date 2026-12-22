@@ -96,6 +96,7 @@ class Browser(unittest.TestCase):
                 with open(peppa_web.STATUS_DATEI, "w") as f:
                     json.dump({"zeit": time.time(), "karte": cls.karte["uid"], "link": cls.karte["link"], "spotify_bereit": True,
                                "wiedergabe": cls.wiedergabe if cls.karte["uid"] else None,
+                               **getattr(cls, "zusatz", {}),
                                "akku": {"prozent": 64, "spannung": 3.9, "richtung": "akku", "prozent_ohne_netzteil": 64}}, f)
                 a, uid = karten.auftrag_offen(), cls.karte["uid"]
                 if a and uid:

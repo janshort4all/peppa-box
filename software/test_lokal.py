@@ -177,6 +177,29 @@ class Spieler(unittest.TestCase):
         self.assertTrue(self.sp.von_vorn())
         self.assertTrue(warten(lambda: self.sp.index == 0 and self.sp.pos_ms > 100))
 
+    def test_titel_waehlen(self):
+        self.tempo = str(lokal.BYTES_JE_S * 2)
+        a, b = [t["kennung"] for t in medien.titelliste(medien.laden(self.k))]
+        self.assertFalse(self.sp.titel_waehlen(self.k, b))                     # keine Karte
+        self.sp.karte_auf(self.uri, self.k)
+        self.assertTrue(warten(lambda: self.sp.pos_ms > 500))
+        self.assertTrue(self.sp.titel_waehlen(self.k, b))
+        self.assertTrue(warten(lambda: self.sp.index == 1 and self.sp.pos_ms > 200))
+        l = self.sp.status["lokal"]
+        self.assertEqual((l["nr"], l["anzahl"], l["stueck_kennung"], l["dauer_s"]), (2, 2, b, 4))
+        self.sp.taste_play()                                                   # Pause: Auswahl startet die Musik
+        self.assertTrue(self.sp.titel_waehlen(self.k, a))
+        self.assertTrue(warten(lambda: self.sp.spielt() and self.sp.index == 0 and self.sp.pos_ms > 200))
+        self.assertFalse(self.sp.titel_waehlen(self.k, "0" * 64 + ".mp3#0"))
+        self.assertFalse(self.sp.titel_waehlen("0" * 12, a))
+        self.assertTrue(self.sp.spielt())                                      # falsche Wahl stört die Musik nicht
+        i = medien.laden(self.k)                                               # Reihenfolge bei liegender Karte geändert
+        i["dateien"].reverse()
+        medien.speichern(i)
+        erster = medien.titelliste(medien.laden(self.k))[0]["kennung"]
+        self.assertTrue(self.sp.titel_waehlen(self.k, erster))
+        self.assertEqual((self.sp.index, self.sp.status["lokal"]["stueck_kennung"]), (0, erster))
+
     def test_kaputte_datei_wird_uebersprungen(self):
         tl = medien.titelliste(medien.laden(self.k))
         with open(medien.dateipfad(tl[0]["datei"]), "wb") as f:
@@ -383,6 +406,9 @@ class MitPlayer(unittest.TestCase):
         self.assertEqual(self.pl.zustand["quelle"], "lokal")
         self.pl.bed.fern("play")                                             # App-Taste wirkt auf die Dateien
         self.assertIn(("taste_play",), self.lo.aufrufe)
+        s = "b" * 64 + ".mp3#0"
+        self.pl.bed.fern(f"titel:{k}:{s}")                                   # Titelliste der App
+        self.assertIn(("titel_waehlen", k, s), self.lo.aufrufe)
         self.leser.karte = None
         self.runde(5)
         self.assertIn(("karte_weg",), self.lo.aufrufe)

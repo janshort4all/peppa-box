@@ -102,6 +102,10 @@ class Weiche:
     def von_vorn(self):
         return self._ziel().von_vorn()
 
+    def titel_waehlen(self, kennung, stueck):
+        """Titelliste der App, nur für eigene Dateien."""
+        return self.aktiv == "lokal" and self.lokal.titel_waehlen(kennung, stueck)
+
     def pausieren(self):
         return self._ziel().pausieren()
 

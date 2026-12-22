@@ -311,3 +311,18 @@ label.wahl input { margin-top: 3px; width: 20px; height: 20px; accent-color: var
 .netz { width: 100%; text-align: left; display: flex; align-items: center; gap: 10px; padding: 10px 4px; background: none; border: none; border-top: 1px solid var(--rand); font: inherit; color: inherit; cursor: pointer; }
 .netz:first-child { border-top: none; }
 .netz .mt { flex: 1; overflow-wrap: anywhere; }
+
+/* ---------- Start: welcher Titel läuft (eigene Dateien), Titel auswählen ---------- */
+.laeuft { display: flex; align-items: center; gap: 8px; width: 100%; margin: 6px 0 12px; padding: 10px 12px; border: 1px solid var(--rand); border-radius: 14px;
+          background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.laeuft .mt { flex: 1; min-width: 0; display: grid; }
+.laeuft b { overflow-wrap: anywhere; line-height: 1.3; }
+.laeuft .sym { color: var(--leise); transform: rotate(90deg); }
+.laeuft[aria-expanded=true] .sym { transform: rotate(-90deg); }
+.titelliste.wahl { position: relative; max-height: 46vh; overflow-y: auto; margin-bottom: 14px; }
+.titelliste.wahl li { padding: 0 4px; }
+.titelliste.wahl button { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 8px 4px; border: 0; background: none;
+                          color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.titelliste.wahl button b { flex: 1; min-width: 0; font-weight: 500; overflow-wrap: anywhere; line-height: 1.3; }
+.titelliste.wahl li.an { background: var(--orange-hell); border-radius: 10px; }
+.titelliste.wahl li.an b { font-weight: 800; }

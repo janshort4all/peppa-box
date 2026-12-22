@@ -10,6 +10,7 @@ Nach einem Neustart soll nicht plötzlich die Musik pausieren.
 import glob
 import json
 import os
+import re
 import threading
 import time
 
@@ -26,9 +27,22 @@ BEFEHLE = {
     "akku": "Ein-Taste kurz / Mond 5 s halten (Akkustand ansagen)",
     "sparzustand": "Ein-Taste 2 s halten (Sparzustand)",
 }
+# Dazu ein Befehl mit Angaben, den es an der Box nicht gibt (Titelliste der App, nur eigene Dateien):
+# "titel:<Inhalt>:<Titelkennung>", beides wie in medien.titelliste
+TITEL = re.compile(r"titel:([0-9a-f]{12}):([0-9a-f]{64}\.[a-z0-9]{1,5}#[0-9]{1,10})")
 GUELTIG_S = 10.0
 TAKT_S = 0.15
 PRAEFIX = "befehl-"
+
+
+def titel_lesen(befehl):
+    """(Inhalt, Titelkennung) oder None."""
+    m = TITEL.fullmatch(befehl) if isinstance(befehl, str) else None
+    return m.groups() if m else None
+
+
+def bekannt(befehl):
+    return isinstance(befehl, str) and (befehl in BEFEHLE or titel_lesen(befehl) is not None)
 
 
 def _muster():
@@ -37,7 +51,7 @@ def _muster():
 
 def senden(befehl, jetzt=None):
     """Befehl ablegen (Eltern-Seite). Wirft ValueError bei unbekanntem Befehl."""
-    if befehl not in BEFEHLE:
+    if not bekannt(befehl):
         raise ValueError(f"Unbekannter Befehl: {befehl!r}")
     jetzt = time.time() if jetzt is None else jetzt
     name = einstellungen.lauf_pfad(f"{PRAEFIX}{time.time_ns():020d}")
@@ -67,7 +81,7 @@ def abholen(jetzt=None):
                 os.remove(geholt)
             except OSError:
                 pass
-        if not isinstance(d, dict) or d.get("befehl") not in BEFEHLE:
+        if not isinstance(d, dict) or not bekannt(d.get("befehl")):
             continue
         zeit = d.get("zeit")
         if not isinstance(zeit, (int, float)) or abs(jetzt - zeit) > GUELTIG_S:

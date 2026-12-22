@@ -136,6 +136,32 @@ class Hochladen(unittest.TestCase):
         self.assertEqual(kd["uri"], u)
         self.assertTrue(kd["offline"])
 
+    def test_welcher_titel_laeuft_und_auswahl(self):
+        import fernbedienung
+        k = self.laden(self.mp3)
+        self.laden(self.mp3b, inhalt=k)
+        self.alles()
+        tl = self.holen("/api/medien/titel?k=" + k)["liste"]
+        self.assertEqual([t["kennung"] for t in tl], [t["kennung"] for t in medien.titelliste(medien.laden(k))])
+        self.assertFalse(self.holen("/api/medien/titel?k=../x")["ok"])
+        lok = {"kennung": k, "nr": 2, "anzahl": 2, "stueck": "02 Lied"}
+        wahl = {"befehl": f"titel:{k}:{tl[0]['kennung']}"}
+        link = "http://peppabox.local/k/" + k
+        fernbedienung.aufraeumen()
+        self.player_status(karte="04:AA:BB:CC", link=link, quelle="lokal", lokal=lok)
+        self.assertEqual(self.holen("/api/karte")["lokal"], lok)
+        self.assertTrue(self.senden("/api/fernbedienung", wahl)[1]["ok"])
+        self.assertEqual(fernbedienung.abholen(), [(wahl["befehl"], True)])
+        self.assertFalse(self.senden("/api/fernbedienung", {"befehl": "titel:quatsch"})[1]["ok"])
+        self.assertFalse(self.senden("/api/fernbedienung", {"befehl": ["play"]})[1]["ok"])
+        for z in ({"karte": "04:AA:BB:DD", "quelle": "spotify"}, {"karte": None, "quelle": "lokal"},      # alter Stand bleibt im Zustand
+                  {"karte": "04:AA:BB:DD", "quelle": "lokal", "kennung": "0" * 12}):
+            self.player_status(karte=z["karte"], quelle=z["quelle"], lokal=dict(lok, kennung=z.get("kennung", k)))
+            if "kennung" not in z:
+                self.assertIsNone(self.holen("/api/karte")["lokal"])
+            self.assertFalse(self.senden("/api/fernbedienung", wahl)[1]["ok"])
+        self.assertEqual(fernbedienung.abholen(), [])
+
     def test_spotify_karte_bekommt_dateien(self):
         karten.eintragen("04:AA:BB:DD", "spotify:album:12345678", auf_karte=True)
         k = self.laden(self.mp3, spotify="https://open.spotify.com/album/12345678?si=x")

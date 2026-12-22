@@ -2,6 +2,7 @@
 // Karte im Fach + neue Karte, Zustand, Musik (Fernbedienung wie an der Box + Lautstärke), Schlummer-Timer,
 // Box (Musik neu starten, Sparzustand, neu starten, ausschalten).
 import {$, NB, S, TYPEN, abo, bedient, boxAktion, coverBild, esc, fern, karteLaden, melden, sicher, symbol, toast, zustandLaden, zustandTexte} from './kern.js';
+import {dauer} from './medien.js';
 
 const FERN = [['zurueck', 'vorheriger', 'Vorheriger Titel'], ['zurueckspulen', 'zurueckspulen', '15 Sekunden zurück'],
               ['play', 'play', 'Play / Pause'], ['vorspulen', 'vorspulen', '15 Sekunden vor'], ['vor', 'naechster', 'Nächster Titel']];
@@ -47,6 +48,9 @@ export function start(w, signal) {
       <div id="ampel"></div><div class="minis" id="minis"></div><span class="pfeil">${symbol('rechts')}</span></a>
 
     <section class="k" id="musik"><h2>Musik</h2>
+      <div id="laeuft" class="versteckt"><button class="laeuft" id="laeuftknopf" aria-expanded="false" aria-controls="tliste">
+        <span class="mt"><span class="leise klein" id="lnr"></span><b id="lname"></b><span class="leise klein" id="lstelle"></span></span>${symbol('rechts')}</button>
+        <ol class="titelliste wahl versteckt" id="tliste" aria-label="Titel zum Auswählen"></ol></div>
       <div class="fern" role="group" aria-label="Fernbedienung">${FERN.map(([b, sym, name]) =>
         `<button class="fernknopf${b === 'play' ? ' playknopf' : ''}" data-fern="${b}" aria-label="${name}" title="${name}">${symbol(sym)}${b.endsWith('spulen') ? '<small>15 s</small>' : ''}</button>`).join('')}</div>
       <div class="fernhinweis leise klein" id="fernhinweis"></div>
@@ -91,8 +95,57 @@ export function start(w, signal) {
   };
   abo(signal, 'karte', fernZeigen);
 
+  // Eigene Dateien: welcher Titel läuft, und auf Tippen alle Titel zum Auswählen (Wunsch Jan 22.12.2026)
+  let offen = false, liste = null, listeSig = null, holt = null;    // liste: {k, anzahl, titel}
+  const titelZeichnen = l => {
+    const ol = $('#tliste', w), da = liste && liste.k === l.kennung ? liste.titel : null;
+    ol.classList.toggle('versteckt', !offen);
+    $('#laeuftknopf', w).setAttribute('aria-expanded', offen);
+    if (!offen) { listeSig = null; return; }
+    const sig = JSON.stringify([l.stueck_kennung, da]);
+    if (sig === listeSig) return;                               // nur bei Titelwechsel neu (Scrollstelle bleibt)
+    const frisch = listeSig === null || !ol.querySelector('[data-titel]'); listeSig = sig;
+    const oben = ol.scrollTop;
+    ol.innerHTML = !da ? '<li class="leise">Lade …</li>' : da.map(t => { const an = t.kennung === l.stueck_kennung;
+      return `<li class="${an ? 'an' : ''}"><button data-titel="${esc(t.kennung)}" ${an ? 'aria-current="true"' : ''}><b>${esc(t.name)}</b><span class="leise klein">${t.dauer_ms ? dauer(t.dauer_ms) : ''}</span></button></li>`; }).join('');
+    const an = ol.querySelector('li.an');
+    ol.scrollTop = frisch && an ? an.offsetTop - ol.clientHeight / 2 + an.offsetHeight / 2 : oben;
+  };
+  const titelHolen = async l => {
+    if (holt === l.kennung) return;
+    holt = l.kennung;
+    try {
+      const r = await fetch('/api/medien/titel?k=' + encodeURIComponent(l.kennung), {cache: 'no-store'}), d = await r.json();
+      if (d.ok) liste = {k: l.kennung, titel: d.liste};
+    } catch (e) { /* Aussetzer: beim nächsten Takt */ }
+    holt = null;
+    if (!signal.aborted) laeuftZeigen();
+  };
+  const laeuftZeigen = () => {
+    const k = S.karte, l = k && k.laeuft && k.lokal && k.lokal.stueck ? k.lokal : null;
+    $('#laeuft', w).classList.toggle('versteckt', !l);
+    if (!l) { if (!k || !k.lokal) { offen = false; listeSig = null; } return; }    // zwischen zwei Titeln offen lassen
+    const spielt = k.wiedergabe === 'spielt';
+    $('#lnr', w).textContent = `${spielt ? 'Läuft gerade' : 'Pause'} · Titel ${l.nr} von ${l.anzahl}`;
+    $('#lname', w).textContent = l.stueck;
+    $('#lstelle', w).textContent = dauer(l.stelle_s * 1000) + (l.dauer_s ? ` von ${dauer(l.dauer_s * 1000)}` : '');
+    titelZeichnen(l);
+    if (offen && !(liste && liste.k === l.kennung)) titelHolen(l);
+  };
+  abo(signal, 'karte', laeuftZeigen);
+
   // Knöpfe: Fernbedienung, Box-Aktionen und Timer
   w.addEventListener('click', async e => {
+    if (e.target.closest('#laeuftknopf')) {
+      offen = !offen; if (offen) liste = null;                  // beim Öffnen immer frisch holen
+      laeuftZeigen(); return;
+    }
+    const tw = e.target.closest('[data-titel]');
+    if (tw && S.karte && S.karte.lokal) {
+      await fern(`titel:${S.karte.lokal.kennung}:${tw.dataset.titel}`, true);
+      setTimeout(karteLaden, 400);
+      return;
+    }
     const f = e.target.closest('[data-fern]');
     if (f) {
       const befehl = f.dataset.fern;

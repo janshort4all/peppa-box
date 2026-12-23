@@ -227,6 +227,33 @@ class Ansager(Basis):
         self.addCleanup(p.stop)
         self.a.starten()
 
+    def test_abbrechen_beendet_nur_die_genannte_ansage(self):
+        self.a.sagen("bereit")
+        time.sleep(0.1)
+        self.assertFalse(self.a.abbrechen("tschuess"))
+        self.assertEqual(len(self.protokoll), 1)                            # läuft weiter
+        self.assertTrue(self.a.abbrechen("bereit"))
+        self.assertTrue(self.a.warten(1))
+        self.assertEqual([art for art, _ in self.protokoll], ["start", "abbruch"])
+        self.assertFalse(self.a.abbrechen("bereit"))                        # nichts mehr da
+        self.a.sagen("tschuess")                                            # die nächste spielt normal zu Ende
+        self.assertTrue(self.a.warten(2))
+        self.assertEqual([art for art, _ in self.protokoll], ["start", "abbruch", "start"])
+
+    def test_abbrechen_waehrend_die_ansage_gerade_startet(self):
+        echt, los = self.a._abspielen, threading.Event()
+
+        def langsam(name):
+            los.set()
+            time.sleep(0.1)
+            return echt(name)
+        self.a._abspielen = langsam
+        self.a.sagen("bereit")
+        self.assertTrue(los.wait(1))
+        self.assertTrue(self.a.abbrechen("bereit"))
+        self.assertTrue(self.a.warten(2))
+        self.assertEqual([art for art, _ in self.protokoll], ["start", "abbruch"])
+
     def test_neueste_ansage_gewinnt(self):
         self.a.sagen("timer_15")
         time.sleep(0.1)

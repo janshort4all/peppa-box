@@ -659,6 +659,8 @@ class Ansager:
         self.zuletzt = None                  # (name, Art) der letzten Ansage, für die Eltern-Seite
         self._faden = None
         self._beschaeftigt = False
+        self._laufend = None                 # Name der Ansage, die der Faden gerade spielt
+        self._abbruch = False
 
     def starten(self):
         self._faden = threading.Thread(target=self._lauf, name="ansagen", daemon=True)
@@ -684,6 +686,18 @@ class Ansager:
             self._wunsch = name
             self._stoppen()
             self._bed.notify_all()
+
+    def abbrechen(self, name):
+        """Beendet nur diese Ansage (läuft sie oder steht sie an), jede andere bleibt. True, wenn es sie gab."""
+        with self._bed:
+            if self._wunsch == name:
+                self._wunsch = None
+                return True
+            if self._laufend != name:
+                return False
+            self._abbruch = True             # falls sie gerade erst gestartet wird: _lauf beendet sie dann
+            self._stoppen()
+            return True
 
     def warten(self, zeit=5.0):
         """Wartet, bis keine Ansage mehr läuft oder ansteht (z. B. „Tschüss“ vor dem Ausschalten)."""
@@ -738,8 +752,12 @@ class Ansager:
                     self._bed.wait()
                 name, self._wunsch = self._wunsch, None
                 self._beschaeftigt = True
+                self._laufend, self._abbruch = name, False
             try:
                 p = self._abspielen(name)
+                with self._bed:
+                    if self._abbruch:
+                        self._stoppen()
                 if p is not None:
                     try:
                         _, fehler = p.communicate(timeout=30)
@@ -753,6 +771,7 @@ class Ansager:
             finally:
                 with self._bed:
                     self._beschaeftigt = False
+                    self._laufend = None
 
     def vorbereiten(self):
         """Fehlende Sprachausgaben im Hintergrund erzeugen, damit später nichts wartet."""

@@ -62,11 +62,14 @@ class FakeLeser:
 
 class FakeAnsager:
     def __init__(self):
-        self.gesagt, self.gewartet = [], []
+        self.gesagt, self.gewartet, self.abgebrochen = [], [], []
         self.zuletzt = None
 
     def sagen(self, name):
         self.gesagt.append(name)
+
+    def abbrechen(self, name):
+        self.abgebrochen.append(name)
 
     def sagen_und_warten(self, name, zeit=8):
         self.gesagt.append(name)
@@ -377,13 +380,59 @@ class Probelauf(unittest.TestCase):
         self.assertNotIn("moment", self.ansager.gesagt)
 
     def test_bereit_ansage_einmal_und_nicht_in_ruhezeit(self):
-        self.pl._bereit()
-        self.pl._bereit()
+        for _ in range(2):
+            self.pl._bereit()
+            self.runde(3)
         self.assertEqual(self.ansager.gesagt, ["bereit"])
         os.remove(einstellungen.lauf_pfad("ansage-bereit"))
         self.pl.auto.sperrt = lambda: True
         self.pl._bereit()
+        self.runde(3)
         self.assertEqual(self.ansager.gesagt, ["bereit"])
+
+    # Befund Jan 24.12.2026: „bereit“ lag beim Hochfahren über der Musik oder kam Sekunden danach
+    KARTE = ("AA:BB", "https://open.spotify.com/playlist/37i9dQZF1DX")
+
+    def test_bereit_entfaellt_wenn_karte_schon_liegt(self):
+        self.leser.karte = self.KARTE
+        self.runde(5)
+        self.pl._bereit()
+        self.runde(5)
+        self.assertNotIn("bereit", self.ansager.gesagt)
+        self.leser.karte = None                         # auch nach dem Herausnehmen nicht nachholen
+        self.runde(6)
+        self.pl._bereit()                               # Player neu gestartet (Update): auch dann nicht
+        self.runde(3)
+        self.assertNotIn("bereit", self.ansager.gesagt)
+
+    def test_bereit_vor_dem_ersten_kartenlesen(self):
+        self.pl._bereit()                               # Spotify war schneller als der Kartenleser
+        self.runde(1)
+        self.leser.karte = self.KARTE
+        self.uhr.t -= 0.5
+        self.runde(4)
+        self.assertNotIn("bereit", self.ansager.gesagt)
+
+    def test_bereit_entfaellt_wenn_schon_ton_fliesst(self):
+        self.pl.rueck.fliesst_irgendwo = lambda: True   # z. B. über die Spotify-App gestartet
+        self.pl._bereit()
+        self.runde(3)
+        self.assertNotIn("bereit", self.ansager.gesagt)
+
+    def test_bereit_auch_ohne_kartenleser(self):
+        self.fabrik_fehler = 99
+        self.pl._bereit()
+        self.runde(3)
+        self.assertEqual(self.ansager.gesagt, ["bereit"])
+
+    def test_karte_waehrend_bereit_beendet_die_ansage(self):
+        self.pl._bereit()
+        self.runde(2)
+        self.assertEqual(self.ansager.gesagt, ["bereit"])
+        self.leser.karte = self.KARTE
+        self.runde(1)
+        self.assertEqual(self.ansager.abgebrochen, ["bereit"])
+        self.pl.st.karte_auf.assert_called_once()
 
     # ---- Karte per Kartennummer (karten.json) und Bespielen-Auftrag der Eltern-Seite
 

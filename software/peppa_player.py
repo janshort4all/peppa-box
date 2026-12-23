@@ -78,6 +78,7 @@ LESE_PAUSE_S = 0.03
 LINK_GEDULD_S = 3.0
 LESER_NEU_NACH = 5            # so viele Lesefehler in Folge -> Leser neu einrichten
 LESER_NEU_VERSUCH_S = 10      # fehlt der Leser: so oft neu versuchen
+BEREIT_KARTE_S = 1.0       # so lange nach „Spotify kennt die Box“ noch auf eine liegende Karte achten, dann „bereit“ sagen
 MOMENT_NACH_S = 8             # Karte wartet so lange auf Musik -> „Einen Moment …“
 MOMENT_WIEDER_S = 45          # wartet sie weiter, „Einen Moment …“ in diesem Abstand wiederholen (Befund 03.12.2026:
 MOMENT_MAX = 4                # nach dem Start dauerte es gut 2 min; danach sonst Stille) – höchstens so oft je Karte
@@ -285,6 +286,7 @@ class Player:
         self.faehrt_runter = False
         self._warte_kennung, self._moment_gesagt, self._netz_gesagt = None, False, False
         self._moment_anzahl, self._moment_zuletzt = 0, None
+        self._bereit_seit = None                # Spotify kennt die Box seit …, „bereit“ ist noch zu entscheiden
         self.st.bei_bereit = self._bereit
 
     # ------------------------------------------------------------ Hilfen für andere Teile
@@ -300,8 +302,28 @@ class Player:
             return
         self.bed.fern(befehl)
 
-    def _bereit(self):                          # Ansage, einmal je Einschalten (nicht in der Ruhezeit "keine Musik")
-        if not self.auto.sperrt():
+    def _bereit(self):
+        """Von der Steuerung (deren Faden): Spotify kennt die Box. Ob „bereit“ gesagt wird, entscheidet die
+        Hauptschleife (_bereit_ansagen), denn nur sie weiß, ob schon eine Karte liegt."""
+        self._bereit_seit = self.jetzt()
+
+    def _bereit_ansagen(self):
+        """„Peppa Box bereit“, einmal je Einschalten – aber nur, wenn die Box auf eine Karte wartet (Befund Jan
+        24.12.2026: Ansage lag über der Musik oder kam Sekunden nach deren Beginn). Liegt schon eine Karte oder
+        läuft Ton, ist die Musik die Rückmeldung und die Ansage entfällt für dieses Einschalten.
+        Nicht in der Ruhezeit „keine Musik“."""
+        if self._bereit_seit is None:
+            return
+        belegt = self.aktuell is not None or self.rueck.fliesst_irgendwo()
+        if not belegt and self.jetzt() - self._bereit_seit < BEREIT_KARTE_S:
+            return                                  # dem Kartenleser erst Zeit geben, eine liegende Karte zu finden
+        self._bereit_seit = None
+        if self.faehrt_runter or self.auto.sperrt():
+            return
+        if belegt:
+            toene.einmal_je_einschalten("bereit", log=self.log, spieler=lambda name: self.log(
+                "Ansage „bereit“ entfällt: Es liegt schon eine Karte oder Musik läuft."))
+        else:
             toene.einmal_je_einschalten("bereit", log=self.log, spieler=self.ansager.sagen)
 
     def _dreh_starten(self):
@@ -487,6 +509,7 @@ class Player:
             self.ansager.sagen("ruhezeit")
             uri = None
         if uri:
+            self.ansager.abbrechen("bereit")          # Karte während der Ansage aufgelegt: Musik geht vor
             self.weiche.karte_auf(uri)
         else:
             self.weiche.karte_weg()                         # Karte ohne Link ersetzt eine spielende Karte
@@ -719,6 +742,11 @@ class Player:
         beginn = self.jetzt()
         self._leser_pruefen(beginn)
         self._karte_lesen()
+        try:
+            self._bereit_ansagen()
+        except Exception as e:
+            self._bereit_seit = None
+            self.log(f"Ansage „bereit“: Fehler {e!r}")
         self._faeden_pruefen()
         try:
             self.auto.tick(self.st.dev)

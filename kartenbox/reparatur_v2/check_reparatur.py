@@ -33,7 +33,7 @@ def tm(m):
     return trimesh.Trimesh(np.asarray(me.vert_properties)[:, :3], np.asarray(me.tri_verts), process=False)
 
 
-base, inl, lid = V.base(), V.inlay(), R.lid_broken()
+base, inl, lid = R.base_drilled(), V.inlay(), R.lid_broken()
 aus, inn, ins, clip, pin = R.outer_frame(), R.inner_frame(), R.insert(), R.clip(), R.clip_pin()
 scr = R.screws()
 cards = V.cards_stack(V.card_mesh())
@@ -69,6 +69,21 @@ for x, z in R.SCREWS[2:]:
     ok(vol(g - aus) < 0.05, f"Wand um das Kernloch der Sicherungsschraube x {x:+.1f}: ≥ 1,5 mm")
 ring = R.cyl_y(R.X_SCR, R.Z_SCR, tip, R.YO - 0.7, 1.25 + 1.5) - R.cyl_y(R.X_SCR, R.Z_SCR, tip - 1, R.YO, 1.3)
 ok(vol(ring - aus) < 0.05, "Wand um das Kernloch überall ≥ 1,5 mm")
+
+m3 = R.m3()
+for n, o in (("Basis", base), ("Einsatz", ins), ("Inlay", inl), ("30 Karten", cards), ("Außenrahmen", aus), ("Innenrahmen", inn), ("Lasche", clip)):
+    ok(inter(m3, o) < 0.05, f"M3-Schrauben mit Muttern ↔ {n}: {inter(m3, o):.3f}")
+w = max(inter(inl.translate([0, 0, dz]), m3) for dz in np.arange(0, 90, 1.0))
+say(f"Inlay bleibt beim Einbau in der Box. Zum Herausnehmen später erst die Muttern lösen (Überschneidung beim Hochziehen {w:.0f} mm³)")
+nuts = R.Manifold.batch_boolean([R.cyl_y(q, R.Z_M3, R.YO + V.BOSS_T, R.YO + V.BOSS_T + 16, 4.5) for q in (-R.X_M3, R.X_M3)], R.ADD)
+ok(inter(nuts, inl) < 0.05, "Muttern sind bei eingesetztem Inlay erreichbar: 16 mm Tiefe, Ø 9 frei")
+lm = max(inter(V.rot_lid(aus + inn + clip, a), m3) for a in range(0, 97, 2))
+ok(lm < 0.05, f"Deckel, Rahmen und Lasche schwenken frei an den Schrauben vorbei: {lm:.3f}")
+_yb = V.box(R.X_M3 - .05, R.YO, R.Z_M3 - .05, R.X_M3 + .05, R.YO + 60, R.Z_M3 + .05)
+_c = cards ^ V.box(-30, R.YO, 60, 30, R.YO + 80, 80)
+say(f"Schraubenende steht innen {R.SET_BACK + .05 + R.M3_L - V.BOSS_T:.1f} mm vor; vorderste Karte dort {(_c.bounding_box()[1] - R.YO - V.BOSS_T):.1f} mm hinter der Wand")
+F_m3 = 2 * 3.0 * min(V.BOSS_T - (V.Y_RB - R.YO), 1.9) * 15
+ok(F_m3 > 100, f"Halt des Einsatzes: 2 × M3 auf Lochleibung ca. {F_m3:.0f} N (15 MPa angenommen), dazu Zahn und Schürze")
 
 say(); say("## 3. Einbauwege")
 w = max(inter(ins.translate([0, -dy, 0]), base) for dy in np.arange(0.5, 6, 0.5)); ok(w < rib + 0.1, f"Einsatz waagerecht von vorn, nur die Rippen klemmen: {w:.2f}")

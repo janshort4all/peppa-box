@@ -12,7 +12,12 @@ Stand 23.12.2026, noch nicht gedruckt. Basis, Deckel, Inlay und Scharnier bleibe
 | `R3_rasteinsatz.stl` | sitzt in der Mulde der Basis, waagerechte Haltekante |
 | `R4_klemmlasche.stl`, `R5_stift.stl` | Lasche und Stift Ø 4 |
 
-Dazu **4 Senkschrauben 3,0 × 12** und ein Bohrer 3 mm. Keine längeren Schrauben nehmen, sie kämen vorn heraus.
+Dazu:
+
+- **Rahmen:** Senkschrauben 3,0 × 12 (Kunststoff/Holz). 2 Stück reichen: erst in den mittleren Löchern, nach dem Bohren nacheinander nach außen
+  umsetzen. Mit 4 Stück bleiben alle drin. Keine längeren nehmen, sie kämen vorn heraus.
+- **Einsatz:** 2 Senkschrauben **M3 × 10** (Kopf Ø höchstens 6 mm) und 2 **Stoppmuttern M3** (die mit Kunststoffring, sie lösen sich nicht von selbst).
+- Bohrer 3 mm.
 
 ## Vor dem Druck messen
 - Fensterbreite: mindestens **31,2 mm** (Modell 32)
@@ -41,8 +46,10 @@ Rolle vorher trocknen (60 °C, 8 h). Rand danach sauber entfernen, vor allem an 
 
 ## Einbau
 1. Reste der alten Zunge an der Bruchkante bündig wegschneiden.
-2. **Einsatz** von vorn in die Mulde drücken: Zahn nach hinten in die alte Rille, Lippe nach unten, bis er hinten anliegt. Kleine Rippen an den
-   Enden klemmen ihn fest. Geht er zu schwer hinein, die Rippen mit einem Messer etwas abziehen.
+2. **Einsatz** von vorn in die Mulde drücken: Zahn nach hinten in die alte Rille, Senkungen nach vorn, bis er hinten anliegt. Rippen an den Enden
+   halten ihn beim Bohren fest (zu stramm: mit dem Messer etwas abziehen). Karten herausnehmen, das Inlay bleibt drin. Durch die zwei Löcher des
+   Einsatzes mit 3 mm gerade durch die Wand bohren, Späne entfernen. M3-Schrauben von vorn, Stoppmuttern von innen. Der Kopf muss bündig in der Senkung
+   liegen. Nur so fest ziehen, dass nichts mehr wackelt. Innen steht die Mutter ca. 5 mm vor. Das Inlay geht später erst nach Lösen der Muttern heraus.
 3. **Rahmen:** Außenrahmen von vorn, Innenrahmen von innen. Zuerst nur die **zwei mittleren** Schrauben (durch das Fenster) von innen handfest
    eindrehen. Lasche zwischen die Lager halten, Stift von rechts einschieben.
 4. **Einstellen:** Deckel schließen. Rastet der Haken nicht ein: Schrauben lösen, Rahmen bis 0,5 mm nach unten schieben. Klappert der Deckel:

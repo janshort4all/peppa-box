@@ -43,6 +43,8 @@ BOSS_GAP = 0.4                 # Luft Klotz ↔ Außenrahmen, damit die Schraube
 SET_BACK = 0.3                 # unter der Schürze zurückgesetzt (Schürze liegt in der Ebene der Außenfläche)
 Z_STEP = 68.8
 Z_INS1 = 77.0
+X_M3, Z_M3 = 11.8, 72.9        # Einsatz mit 2 Senkschrauben M3 × 10 und Stoppmuttern durch die Muldenrückwand (neben dem Haken, |x| > 8)
+M3_L, M3_NUT_H, M3_NUT_D = 10.0, 4.0, 6.4
 RIB = 0.30                     # Quetschrippen an beiden Enden: Einsatz klemmt ohne Kleber in der Mulde (Übermaß 0,15 je Seite)
 
 # Lasche/Lager/Stift aus deckel.py mit angepassten Maßen
@@ -158,7 +160,12 @@ def insert():
             lo = [(px if abs(px) <= abs(x) else x + s * 0.02, py) for px, py in tri]
             m = m + Manifold.batch_hull([Manifold.extrude(CrossSection([V._ccw(tri)]), zr1 - zr0 - 0.6).translate([0, 0, zr0 + 0.6]),
                                          Manifold.extrude(CrossSection([V._ccw(lo)]), 0.05).translate([0, 0, zr0])])
-    return m
+    cut = []
+    for q in (-X_M3, X_M3):
+        cut.append(cyl_y(q, Z_M3, YO - 1, V.Y_RB + 1.5, 1.65))
+        cut.append(cyl_y(q, Z_M3, ys - 0.01, ys + 1.35, 3.0, 1.65))
+        cut.append(cyl_y(q, Z_M3, ys - 2, ys, 3.0))
+    return m - Manifold.batch_boolean(cut, ADD)
 
 
 def screw(x, z):
@@ -173,6 +180,20 @@ def screws():
 def drill():
     """Löcher 3 mm für die Sicherungsschrauben in der Deckelwand."""
     return cyl_y(X_S2, Z_S2, YO - 1, YI + 1, 1.5) + cyl_y(-X_S2, Z_S2, YO - 1, YI + 1, 1.5)
+
+
+def m3():
+    """2 Senkschrauben M3 × 10 mit Stoppmutter innen an der Basis."""
+    y0 = YO + SET_BACK + 0.05
+    yw = YO + V.BOSS_T
+    p = []
+    for q in (-X_M3, X_M3):
+        p += [cyl_y(q, Z_M3, y0, y0 + M3_L, 1.5), cyl_y(q, Z_M3, y0, y0 + 1.25, 2.75, 1.5), cyl_y(q, Z_M3, yw, yw + M3_NUT_H, M3_NUT_D / 2, seg=6)]
+    return Manifold.batch_boolean(p, ADD)
+
+
+def base_drilled():
+    return V.base() - Manifold.batch_boolean([cyl_y(q, Z_M3, YO + 1, YO + 8, 1.5) for q in (-X_M3, X_M3)], ADD)
 
 
 def lid_broken(rest=0.0):

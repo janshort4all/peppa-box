@@ -5,7 +5,7 @@ Ausgang: Modell v2, Fenster 32 × 18 mm. Das echte Fenster ist nicht nachgemesse
 ## 1. Netze
 OK    Außenrahmen: wasserdicht, ein Körper, 7.1 g massiv
 OK    Innenrahmen: wasserdicht, ein Körper, 3.6 g massiv
-OK    Rasteinsatz: wasserdicht, ein Körper, 1.0 g massiv
+OK    Rasteinsatz: wasserdicht, ein Körper, 0.9 g massiv
 OK    Lasche (gedruckt, vorgebogen): wasserdicht, ein Körper, 4.7 g massiv
 OK    Stift: wasserdicht, ein Körper, 0.5 g massiv
 
@@ -35,6 +35,18 @@ OK    Einsatz ↔ Basis: 0.95 mm³ = gewollte Pressung der 4 Quetschrippen (je S
 OK    Wand um das Kernloch der Sicherungsschraube x -20.4: ≥ 1,5 mm
 OK    Wand um das Kernloch der Sicherungsschraube x +20.4: ≥ 1,5 mm
 OK    Wand um das Kernloch überall ≥ 1,5 mm
+OK    M3-Schrauben mit Muttern ↔ Basis: 0.000
+OK    M3-Schrauben mit Muttern ↔ Einsatz: 0.000
+OK    M3-Schrauben mit Muttern ↔ Inlay: 0.000
+OK    M3-Schrauben mit Muttern ↔ 30 Karten: 0.000
+OK    M3-Schrauben mit Muttern ↔ Außenrahmen: 0.000
+OK    M3-Schrauben mit Muttern ↔ Innenrahmen: 0.000
+OK    M3-Schrauben mit Muttern ↔ Lasche: 0.000
+Inlay bleibt beim Einbau in der Box. Zum Herausnehmen später erst die Muttern lösen (Überschneidung beim Hochziehen 93 mm³)
+OK    Muttern sind bei eingesetztem Inlay erreichbar: 16 mm Tiefe, Ø 9 frei
+OK    Deckel, Rahmen und Lasche schwenken frei an den Schrauben vorbei: 0.000
+Schraubenende steht innen 4.9 mm vor; vorderste Karte dort 33.4 mm hinter der Wand
+OK    Halt des Einsatzes: 2 × M3 auf Lochleibung ca. 171 N (15 MPa angenommen), dazu Zahn und Schürze
 
 ## 3. Einbauwege
 OK    Einsatz waagerecht von vorn, nur die Rippen klemmen: 0.95
@@ -79,6 +91,6 @@ Alle Prüfungen bestanden.
 ## 8. Schichtprüfung der fertigen STL (0,2 mm, wie im Slicer)
 - **R1_aussenrahmen.stl** (57 Schichten): frei 27 mm², größte Schicht 13.8 mm² [(7.5, 13.8), (9.1, 9.8), (10.5, 3.6)]; schmal 0 mm²
 - **R2_innenrahmen.stl** (25 Schichten): frei 2 mm², größte Schicht 1.5 mm² [(0.5, 1.5)]; schmal 0 mm²
-- **R3_rasteinsatz.stl** (55 Schichten): frei 0 mm², größte Schicht 0.0 mm² []; schmal 0 mm²
+- **R3_rasteinsatz.stl** (55 Schichten): frei 2 mm², größte Schicht 1.6 mm² [(8.5, 1.6)]; schmal 0 mm²
 - **R4_klemmlasche.stl** (90 Schichten): frei 2 mm², größte Schicht 2.4 mm² [(1.1, 2.4)]; schmal 0 mm²
 - **R5_stift.stl** (25 Schichten): frei 2 mm², größte Schicht 1.8 mm² [(0.3, 1.8)]; schmal 0 mm²

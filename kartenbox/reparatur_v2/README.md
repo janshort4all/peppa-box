@@ -1,6 +1,6 @@
 # Reparatursatz Verschluss für die gedruckte Kartenbox v2
 
-Stand 23.12.2026, noch nicht gedruckt. Basis, Deckel, Inlay und Scharnier bleiben. Ersetzt wird nur die abgebrochene Rastzunge.
+Stand 23.12.2026, noch nicht gedruckt. Basis, Deckel, Inlay und Scharnier bleiben. Ersetzt wird nur die abgebrochene Rastzunge. **Geschraubt und gesteckt, kein Kleber** (Jan, 23.12.).
 
 ![Verschluss](out/r_zu.png)
 
@@ -12,7 +12,7 @@ Stand 23.12.2026, noch nicht gedruckt. Basis, Deckel, Inlay und Scharnier bleibe
 | `R3_rasteinsatz.stl` | sitzt in der Mulde der Basis, waagerechte Haltekante |
 | `R4_klemmlasche.stl`, `R5_stift.stl` | Lasche und Stift Ø 4 |
 
-Dazu 2 vorhandene Senkschrauben 3,0 × 12 und etwas Sekundenkleber.
+Dazu **4 Senkschrauben 3,0 × 12** und ein Bohrer 3 mm. Keine längeren Schrauben nehmen, sie kämen vorn heraus.
 
 ## Vor dem Druck messen
 - Fensterbreite: mindestens **31,2 mm** (Modell 32)
@@ -41,12 +41,17 @@ Rolle vorher trocknen (60 °C, 8 h). Rand danach sauber entfernen, vor allem an 
 
 ## Einbau
 1. Reste der alten Zunge an der Bruchkante bündig wegschneiden.
-2. **Einsatz trocken probieren:** von vorn in die Mulde, Zahn nach hinten in die alte Rille, Lippe nach unten. Noch nicht kleben.
-3. **Rahmen:** Außenrahmen von vorn, Innenrahmen von innen, Schrauben **von innen** handfest eindrehen. Unterkante des Außenrahmens
-   waagerecht ausrichten, sie liegt knapp über der Fuge. Stift und Lasche: Lasche zwischen die Lager, Stift von rechts einschieben.
-4. Deckel schließen: Haken rastet unter dem Einsatz ein, die Schürze klemmt nicht. Falls nötig, Rahmen etwas verschieben.
-5. Passt alles: Einsatz hinten mit Sekundenkleber einkleben (nichts in die Fingermulde), Außenrahmen lösen, wenige Tropfen auf seine Rückseite
-   neben dem Fenster, wieder verschrauben. Deckel offen lassen, bis der Kleber fest ist.
+2. **Einsatz** von vorn in die Mulde drücken: Zahn nach hinten in die alte Rille, Lippe nach unten, bis er hinten anliegt. Kleine Rippen an den
+   Enden klemmen ihn fest. Geht er zu schwer hinein, die Rippen mit einem Messer etwas abziehen.
+3. **Rahmen:** Außenrahmen von vorn, Innenrahmen von innen. Zuerst nur die **zwei mittleren** Schrauben (durch das Fenster) von innen handfest
+   eindrehen. Lasche zwischen die Lager halten, Stift von rechts einschieben.
+4. **Einstellen:** Deckel schließen. Rastet der Haken nicht ein: Schrauben lösen, Rahmen bis 0,5 mm nach unten schieben. Klappert der Deckel:
+   Rahmen etwas nach oben. Dann am Deckel ziehen, ohne die Lasche zu berühren. Er muss zu bleiben.
+5. **Sichern:** Erst wenn alles passt, durch die zwei **äußeren** Löcher des Innenrahmens mit 3 mm durch die Deckelwand bohren. Klebeband am Bohrer
+   **5,5 mm** hinter der Spitze als Anschlag, langsam drehen, damit das PETG nicht schmilzt. Späne entfernen, die zwei äußeren Schrauben eindrehen.
+   Jetzt kann der Rahmen nicht mehr verrutschen.
+
+Schrauben von Hand eindrehen und aufhören, wenn der Kopf anliegt: Das Gewinde sitzt im Kunststoff.
 
 Öffnen: Griffnase unten nach vorn ziehen, Deckel anheben. Schließen: Deckel vorn andrücken.
 

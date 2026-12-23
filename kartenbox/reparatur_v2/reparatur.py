@@ -23,6 +23,9 @@ YI = YO + V.T + 0.24           # Innenfläche Deckelwand vorn; 0,24: Wand ist ge
 # --- Vorhandene Schraube (gemessen, STECKBRIEF 03.11.): 3,0 × 12 Senkkopf, Kopf Ø 6
 SCR_L, SCR_CLR, SCR_PILOT, SCR_HEAD, SCR_CONE_D = 12.0, 3.4, 2.5, 6.4, 1.5
 X_SCR, Z_SCR = 12.4, 89.5
+X_S2, Z_S2 = 20.4, 88.0         # Sicherungsschrauben neben dem Fenster, durch die Deckelwand (Loch 3 mm bohren): Formschluss statt Kleber
+R_S2 = 3.6                     # Dom am Außenrahmen; bleibt unter der Einschubbahn des Laschenstifts
+SCREWS = [(s * x, z) for x, z in ((X_SCR, Z_SCR), (X_S2, Z_S2)) for s in (-1, 1)]
 # --- Außenrahmen
 T_P = 2.4                      # Platte (12 Schichten)
 PX_ = 24.0                     # halbe Breite
@@ -37,9 +40,10 @@ BOSS_X = 15.4                  # Klotz halbe Breite (Fenster 16,0)
 Z_B1 = 93.0                    # Klotz oben (Fenster bis 96,0): 3 mm Reserve für Reste an der Bruchkante
 BOSS_GAP = 0.4                 # Luft Klotz ↔ Außenrahmen, damit die Schrauben die Deckelwand klemmen
 # --- Rasteinsatz
-SET_BACK = 0.4                 # unter der Schürze zurückgesetzt (Schürze liegt in der Ebene der Außenfläche)
+SET_BACK = 0.3                 # unter der Schürze zurückgesetzt (Schürze liegt in der Ebene der Außenfläche)
 Z_STEP = 68.8
 Z_INS1 = 77.0
+RIB = 0.30                     # Quetschrippen an beiden Enden: Einsatz klemmt ohne Kleber in der Mulde (Übermaß 0,15 je Seite)
 
 # Lasche/Lager/Stift aus deckel.py mit angepassten Maßen
 D.Y_LF = YO - T_P
@@ -105,13 +109,17 @@ def outer_frame():
     b = rr_pts(-AP_X + c, Z_AP + c, AP_X - c, Z_P0 + 8, 0.7)
     apron = Manifold.batch_hull([_xz(a, YP + c, YO), _xz(b, YP, YO)])
     m = plate + apron + bearings()
+    tip = YI + T_I - 0.3 - SCR_L
+    for s in (-1, 1):
+        m = m + cyl_y(s * X_S2, Z_S2, tip - 2.2, YP + 0.5, R_S2 - 0.6, R_S2 - 0.6) + cyl_y(s * X_S2, Z_S2, tip - 1.6, YP + 0.5, R_S2) \
+            + cyl_y(s * X_S2, Z_S2, tip - 2.2, tip - 1.6, R_S2 - 0.6, R_S2)
     cut = [tear_y(-D.CHEEK_X1 - 1, -D.CHEEK_X0 + 0.5, V.HOLE_PRESS, 0.3),
            tear_y(D.CHEEK_X0 - 0.5, D.CHEEK_X1 + 1, V.HOLE_SLIP, 0.3),
            tear_y(D.CHEEK_X1 - V.HEAD_T - 0.2, D.CHEEK_X1 + 1, V.HEAD_D + 0.6, 0.3)]
     tip = YI + T_I - SCR_L                          # Schraubenspitze
-    for s in (-1, 1):
-        cut.append(cyl_y(s * X_SCR, Z_SCR, tip - 0.8, YO + 0.01, SCR_PILOT / 2))
-        cut.append(cyl_y(s * X_SCR, Z_SCR, YO - 0.6, YO + 0.01, SCR_PILOT / 2, SCR_PILOT / 2 + 0.6))   # Ansenkung (Grat, Elefantenfuß)
+    for x, z in SCREWS:
+        cut.append(cyl_y(x, z, tip - 0.8, YO + 0.01, SCR_PILOT / 2))
+        cut.append(cyl_y(x, z, YO - 0.6, YO + 0.01, SCR_PILOT / 2, SCR_PILOT / 2 + 0.6))   # Ansenkung (Grat, Elefantenfuß)
     return m - Manifold.batch_boolean(cut, ADD)
 
 
@@ -123,12 +131,11 @@ def inner_frame():
     m = m + Manifold.batch_hull([_xz(rr_pts(-BOSS_X, Z_I0, BOSS_X, Z_B1, 1.5), YO + BOSS_GAP + 0.6, YI + 0.5),
                                  _xz(rr_pts(-BOSS_X + .6, Z_I0 + .6, BOSS_X - .6, Z_B1 - .6, 0.9), YO + BOSS_GAP, YI + 0.5)])
     cut, yh = [], YI + T_I
-    for s in (-1, 1):
-        x = s * X_SCR
-        cut.append(cyl_y(x, Z_SCR, YO - 1, yh + 1, SCR_CLR / 2))
+    for x, z in SCREWS:
+        cut.append(cyl_y(x, z, YO - 1, yh + 1, SCR_CLR / 2))
         r = SCR_HEAD / 2
-        cut.append(cyl_y(x, Z_SCR, yh - 0.3 - (r - SCR_CLR / 2), yh - 0.3, SCR_CLR / 2, r))
-        cut.append(cyl_y(x, Z_SCR, yh - 0.3, yh + 1, r))
+        cut.append(cyl_y(x, z, yh - 0.3 - (r - SCR_CLR / 2), yh - 0.3, SCR_CLR / 2, r))
+        cut.append(cyl_y(x, z, yh - 0.3, yh + 1, r))
     return m - Manifold.batch_boolean(cut, ADD)
 
 
@@ -142,19 +149,36 @@ def insert():
     zh = lambda y: zh0 + (y - y0) * (zh1 - zh0) / (y1 - y0) - 0.15
     pts = [(yf, D.Z_INS0), (yb, D.Z_INS0), (yb, zf(yb)), (yt, zf(yt)), (yt, zh(yt)), (yb, zh(yb)), (yb, Z_INS1),
            (ys + 0.9, Z_INS1), (ys, Z_INS1 - 1.8), (ys, Z_STEP + 0.1), (yf, Z_STEP - 0.5)]
-    return V._yz_prism(pts, -D.X_INS, D.X_INS)
+    m = V._yz_prism(pts, -D.X_INS, D.X_INS)
+    zr0, zr1 = D.Z_INS0 + 0.6, 75.0
+    for s in (-1, 1):
+        x = s * D.X_INS
+        for y in (yb - 0.55, ys + 0.75):
+            tri = [(x - s * 0.3, y - 0.5), (x, y - 0.4), (x + s * RIB, y), (x, y + 0.4), (x - s * 0.3, y + 0.5)]
+            lo = [(px if abs(px) <= abs(x) else x + s * 0.02, py) for px, py in tri]
+            m = m + Manifold.batch_hull([Manifold.extrude(CrossSection([V._ccw(tri)]), zr1 - zr0 - 0.6).translate([0, 0, zr0 + 0.6]),
+                                         Manifold.extrude(CrossSection([V._ccw(lo)]), 0.05).translate([0, 0, zr0])])
+    return m
 
 
-def screw(s):
+def screw(x, z):
     yh = YI + T_I - 0.3
-    x = s * X_SCR
-    return cyl_y(x, Z_SCR, yh - SCR_L, yh, 1.5) + cyl_y(x, Z_SCR, yh - SCR_CONE_D, yh, 1.5, 3.0)
+    return cyl_y(x, z, yh - SCR_L, yh, 1.5) + cyl_y(x, z, yh - SCR_CONE_D, yh, 1.5, 3.0)
+
+
+def screws():
+    return Manifold.batch_boolean([screw(x, z) for x, z in SCREWS], ADD)
+
+
+def drill():
+    """Löcher 3 mm für die Sicherungsschrauben in der Deckelwand."""
+    return cyl_y(X_S2, Z_S2, YO - 1, YI + 1, 1.5) + cyl_y(-X_S2, Z_S2, YO - 1, YI + 1, 1.5)
 
 
 def lid_broken(rest=0.0):
     """Gedruckter Deckel v2 ohne Zunge (rest = stehen gebliebener Rest an der Bruchkante)."""
     m = V.lid() - box(-V.TW / 2 - V.SLOT, YO - 6, 60, V.TW / 2 + V.SLOT, YI + 1.5, V.Z_ROOT - rest)
-    return m
+    return m - drill()
 
 
 def clip_profile():

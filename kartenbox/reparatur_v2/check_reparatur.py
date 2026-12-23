@@ -35,7 +35,7 @@ def tm(m):
 
 base, inl, lid = V.base(), V.inlay(), R.lid_broken()
 aus, inn, ins, clip, pin = R.outer_frame(), R.inner_frame(), R.insert(), R.clip(), R.clip_pin()
-scr = R.screw(1) + R.screw(-1)
+scr = R.screws()
 cards = V.cards_stack(V.card_mesh())
 say("# Prüfbericht Reparatursatz Verschluss (automatisch erzeugt von reparatur_v2/check_reparatur.py)")
 say(); say("Ausgang: Modell v2, Fenster 32 × 18 mm. Das echte Fenster ist nicht nachgemessen.")
@@ -48,9 +48,9 @@ say(); say("## 2. Geschlossen (Überschneidung mm³)")
 frame = aus + inn
 for n, a, b in (("Außenrahmen ↔ Deckel", aus, lid), ("Innenrahmen ↔ Deckel", inn, lid), ("Außen- ↔ Innenrahmen", aus, inn), ("Außenrahmen ↔ Basis", aus, base),
                 ("Außenrahmen ↔ Einsatz", aus, ins), ("Innenrahmen ↔ Inlay", inn, inl), ("Innenrahmen ↔ 30 Karten", inn, cards), ("Innenrahmen ↔ Basis", inn, base),
-                ("Einsatz ↔ Basis", ins, base), ("Lasche ↔ Basis", clip, base), ("Lasche ↔ Einsatz", clip, ins), ("Lasche ↔ Außenrahmen", clip, aus),
+                ("Lasche ↔ Basis", clip, base), ("Lasche ↔ Einsatz", clip, ins), ("Lasche ↔ Außenrahmen", clip, aus),
                 ("Lasche ↔ Deckel", clip, lid), ("Stift ↔ Lasche", pin, clip), ("Schrauben ↔ Deckel", scr, lid), ("Schrauben ↔ Innenrahmen", scr, inn),
-                ("Schrauben ↔ Stift", scr, pin), ("Schrauben ↔ Lasche", scr, clip)):
+                ("Schrauben ↔ Stift", scr, pin), ("Schrauben ↔ Lasche", scr, clip), ("Einschubbahn Stiftkopf ↔ Dome", R.cyl_x(D.CHEEK_X1, 40, D.Y_PIN, D.Z_CPIN, 3.2), aus)):
     v = inter(a, b)
     lim = 1.5 if n.endswith("↔ Deckel") and "rahmen" in n else 0.05   # Wandwölbung 0,1 mm: Rahmen liegt an, federt
     ok(v < lim, f"{n}: {v:.3f}")
@@ -61,16 +61,23 @@ eng = (R.YO) - tip
 front = tm(aus).vertices[:, 1].min()
 say(f"Schraube 3,0 × 12: {eng:.1f} mm Gewinde im Außenrahmen; Spitze {tip - front:.1f} mm hinter der Vorderkante der Lager")
 ok(eng >= 6.0, "Gewindelänge ≥ 6 mm (2 × Durchmesser)")
+v = inter(ins, base)
+ok(0.3 < v < 6, f"Einsatz ↔ Basis: {v:.2f} mm³ = gewollte Pressung der 4 Quetschrippen (je Seite {D.X_INS + R.RIB - V.TW / 2 - V.REC_SIDE:.2f} mm)")
+rib = v
+for x, z in R.SCREWS[2:]:
+    g = R.cyl_y(x, z, tip, R.YO - 0.7, 1.25 + 1.5) - R.cyl_y(x, z, tip - 1, R.YO, 1.3)
+    ok(vol(g - aus) < 0.05, f"Wand um das Kernloch der Sicherungsschraube x {x:+.1f}: ≥ 1,5 mm")
 ring = R.cyl_y(R.X_SCR, R.Z_SCR, tip, R.YO - 0.7, 1.25 + 1.5) - R.cyl_y(R.X_SCR, R.Z_SCR, tip - 1, R.YO, 1.3)
 ok(vol(ring - aus) < 0.05, "Wand um das Kernloch überall ≥ 1,5 mm")
 
 say(); say("## 3. Einbauwege")
-w = max(inter(ins.translate([0, -dy, 0]), base) for dy in np.arange(0.5, 6, 0.5)); ok(w < 0.05, f"Einsatz waagerecht von vorn: {w:.3f}")
+w = max(inter(ins.translate([0, -dy, 0]), base) for dy in np.arange(0.5, 6, 0.5)); ok(w < rib + 0.1, f"Einsatz waagerecht von vorn, nur die Rippen klemmen: {w:.2f}")
 w = max(inter(inn.translate([0, dy, 0]), lid) for dy in np.arange(0.2, 12, 0.4)); ok(w < 1.5, f"Innenrahmen von innen: {w:.3f}")
 w = max(inter(pin.translate([dx, 0, 0]), aus - R.bearings()) + inter(pin.translate([dx, 0, 0]), clip) for dx in range(1, 40)); ok(w < 0.05, f"Stift von rechts: {w:.3f}")
 
 say(); say("## 4. Deckelschwenk (1°-Schritte)")
-moving, still = aus + inn + scr, base + ins
+ins0 = ins ^ box(-D.X_INS, -200, 0, D.X_INS, 200, 200)      # Einsatz ohne Quetschrippen (die liegen verpresst in der Mulde)
+moving, still = aus + inn + scr, base + ins0
 w = wc = 0
 for a in range(1, 97):
     L = V.rot_lid(moving, a)
@@ -97,14 +104,14 @@ for dy, t in ((0.3, "Deckel 0,3 mm weiter hinten"), (-0.5, "Deckel 0,5 mm weiter
     m = (aus + inn).translate([0, dy, 0])
     ok(inter(m, base) + inter(m, ins) + inter(m, inl) < 0.05, f"{t}: Rahmen bleibt frei")
 for dx in (-0.5, 0.5):
-    m = (aus + inn).translate([dx, 0, 0]); ok(inter(m, still) < 0.05, f"Rahmen {dx:+.1f} mm seitlich versetzt: frei")
+    m = (aus + inn).translate([dx, 0, 0]); ok(inter(m, base + ins) < 0.05, f"Rahmen {dx:+.1f} mm seitlich versetzt: frei")
 rest = V.Z_ROOT - R.Z_B1
 ok(inter(inn, R.lid_broken(rest - 0.3)) < 1.5, f"Rest der alten Zunge bis {rest - 0.3:.1f} mm unter der Bruchlinie stört nicht")
 cover = R.Z_P1 - 4 - V.Z_ROOT
 say(f"Reißt das Fenster höher aus, deckt der Rahmen noch {cover:.0f} mm mehr ab. Zulässiges Fenster: Breite mindestens {2 * R.BOSS_X + .4:.1f}, Höhe {R.Z_B1 + .3 - V.P:.1f} bis {R.Z_P1 - 5 - V.P:.0f} mm")
 eng_t = V.GROOVE_D - 0.2
 ok(eng_t - R.SET_BACK >= 0.35, f"Einsatz kann unter Zug nur {R.SET_BACK} mm bis zur Schürze ausweichen, Zahn bleibt {eng_t - R.SET_BACK:.1f} mm in der Rastnut")
-ok(eng_t - R.SET_BACK - 0.3 > 0, f"auch bei 0,3 mm Spiel im Scharnier nach vorn: noch {eng_t - R.SET_BACK - 0.3:.1f} mm (dazu der Kleber)")
+ok(eng_t - R.SET_BACK - 0.3 > 0, f"auch bei 0,3 mm Spiel im Scharnier nach vorn: noch {eng_t - R.SET_BACK - 0.3:.1f} mm (dazu die Klemmung der Rippen)")
 
 say(); say("## 6. Kräfte (gerechnet, ANNAHMEN: E = 1800 MPa, Reibung 0,3)")
 py, pz = D.clip_pivot(); t, b = D.CL_T, D.CL_W; I = b * t ** 3 / 12
@@ -127,7 +134,11 @@ F_card = (vol(cards) / 1000 * RHO + vol(lid) / 1000 * RHO + 25) / 1000 * 9.81
 say(f"Last mit der Box auf dem Kopf: 30 Karten und Deckel höchstens {F_card:.0f} N, am Verschluss etwa die Hälfte = {F_card / 2:.0f} N")
 F_fr = 2 * MU * 2 * 50
 say(f"Klemmung: 2 Schrauben mit je 50 N Restkraft (ANNAHME, PETG kriecht) halten an beiden Seiten der Wand {F_fr:.0f} N gegen Verschieben")
-ok(F_fr > 2.5 * F_card / 2, f"Klemmung allein trägt das {F_fr / (F_card / 2):.1f}-Fache; der Kleber kommt als Reserve gegen Reißen dazu")
+ok(F_fr > 2.5 * F_card / 2, f"Klemmung allein trägt das {F_fr / (F_card / 2):.1f}-Fache; ohne Sicherungsschrauben")
+F_hole = 2 * 3.0 * V.T * 15
+ok(F_hole > 100, f"Mit den 2 Sicherungsschrauben durch die Deckelwand: Formschluss, Lochleibung ca. {F_hole:.0f} N (15 MPa angenommen)")
+edge = R.X_S2 - 1.5 - V.TW / 2 - V.SLOT
+ok(edge >= 2.5, f"Bohrung {edge:.1f} mm neben dem Fenster, {R.Z_S2 - 1.5 - V.P:.1f} mm über der Deckelunterkante")
 Fh, Fp, Ft = D.HOOK_W * 1.5 * 15, 2 * math.pi * 4 * 10, 2 * D.X_INS * 1.5 * 10
 say(f"Tragkraft: Haken {Fh:.0f} N, Stift {Fp:.0f} N, Zahn {Ft:.0f} N (10–15 MPa angenommen)")
 say(); say("## 7. Ergebnis"); say("Alle Prüfungen bestanden." if not FAILS else "NICHT bestanden:\n" + "\n".join("- " + f for f in FAILS))

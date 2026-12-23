@@ -43,8 +43,11 @@ BOSS_GAP = 0.4                 # Luft Klotz ↔ Außenrahmen, damit die Schraube
 SET_BACK = 0.3                 # unter der Schürze zurückgesetzt (Schürze liegt in der Ebene der Außenfläche)
 Z_STEP = 68.8
 Z_INS1 = 77.0
-X_M3, Z_M3 = 11.8, 72.9        # Einsatz mit 2 Senkschrauben M3 × 10 und Stoppmuttern durch die Muldenrückwand (neben dem Haken, |x| > 8)
-M3_L, M3_NUT_H, M3_NUT_D = 10.0, 4.0, 6.4
+# Einsatz: 2 vorhandene Senkschrauben 3,0 × 12 von vorn durch Einsatz und Muldenrückwand in einen gedruckten Gegenblock innen
+# (Jan 23.12.: keine M3-Schrauben mit Muttern, nur die Schrauben der Peppa Box). |x| > 8: neben dem Haken.
+X_E, Z_E = 11.8, 72.9
+BL_X, BL_Z0, BL_Z1, BL_D = 18.0, 66.5, 77.2, 9.2
+HEAD_IN = 0.15                 # Kopf liegt so tief unter der Vorderfläche des Einsatzes
 RIB = 0.30                     # Quetschrippen an beiden Enden: Einsatz klemmt ohne Kleber in der Mulde (Übermaß 0,15 je Seite)
 
 # Lasche/Lager/Stift aus deckel.py mit angepassten Maßen
@@ -161,10 +164,10 @@ def insert():
             m = m + Manifold.batch_hull([Manifold.extrude(CrossSection([V._ccw(tri)]), zr1 - zr0 - 0.6).translate([0, 0, zr0 + 0.6]),
                                          Manifold.extrude(CrossSection([V._ccw(lo)]), 0.05).translate([0, 0, zr0])])
     cut = []
-    for q in (-X_M3, X_M3):
-        cut.append(cyl_y(q, Z_M3, YO - 1, V.Y_RB + 1.5, 1.65))
-        cut.append(cyl_y(q, Z_M3, ys - 0.01, ys + 1.35, 3.0, 1.65))
-        cut.append(cyl_y(q, Z_M3, ys - 2, ys, 3.0))
+    for q in (-X_E, X_E):
+        cut.append(cyl_y(q, Z_E, YO - 1, V.Y_RB + 1.5, SCR_CLR / 2))
+        cut.append(cyl_y(q, Z_E, ys + HEAD_IN, ys + HEAD_IN + (SCR_HEAD - SCR_CLR) / 2, SCR_HEAD / 2, SCR_CLR / 2))
+        cut.append(cyl_y(q, Z_E, ys - 2, ys + HEAD_IN + 0.01, SCR_HEAD / 2))
     return m - Manifold.batch_boolean(cut, ADD)
 
 
@@ -182,18 +185,29 @@ def drill():
     return cyl_y(X_S2, Z_S2, YO - 1, YI + 1, 1.5) + cyl_y(-X_S2, Z_S2, YO - 1, YI + 1, 1.5)
 
 
-def m3():
-    """2 Senkschrauben M3 × 10 mit Stoppmutter innen an der Basis."""
-    y0 = YO + SET_BACK + 0.05
-    yw = YO + V.BOSS_T
-    p = []
-    for q in (-X_M3, X_M3):
-        p += [cyl_y(q, Z_M3, y0, y0 + M3_L, 1.5), cyl_y(q, Z_M3, y0, y0 + 1.25, 2.75, 1.5), cyl_y(q, Z_M3, yw, yw + M3_NUT_H, M3_NUT_D / 2, seg=6)]
-    return Manifold.batch_boolean(p, ADD)
+Y_BW = YO + V.BOSS_T           # Innenseite der Wand hinter der Mulde
+Y_ETIP = YO + SET_BACK + HEAD_IN + SCR_L
+
+
+def block():
+    """Gegenblock innen: 7 mm Gewinde, Schraubenspitzen verdeckt, Kanten zum Kartenfach gerundet/gefast."""
+    c = 2.0
+    a = rr_pts(-BL_X, BL_Z0, BL_X, BL_Z1, 2.0)
+    b = rr_pts(-BL_X + c, BL_Z0 + c, BL_X - c, BL_Z1 - c, 1.2)
+    m = Manifold.batch_hull([_xz(a, Y_BW, Y_BW + BL_D - c), _xz(b, Y_BW, Y_BW + BL_D)])
+    cut = []
+    for q in (-X_E, X_E):
+        cut += [cyl_y(q, Z_E, Y_BW - 0.01, Y_ETIP + 0.8, SCR_PILOT / 2), cyl_y(q, Z_E, Y_BW - 0.01, Y_BW + 0.6, SCR_PILOT / 2 + 0.6, SCR_PILOT / 2)]
+    return m - Manifold.batch_boolean(cut, ADD)
+
+
+def e_screws():
+    y0 = YO + SET_BACK + HEAD_IN
+    return Manifold.batch_boolean([cyl_y(q, Z_E, y0, Y_ETIP, 1.5) + cyl_y(q, Z_E, y0, y0 + SCR_CONE_D, 3.0, 1.5) for q in (-X_E, X_E)], ADD)
 
 
 def base_drilled():
-    return V.base() - Manifold.batch_boolean([cyl_y(q, Z_M3, YO + 1, YO + 8, 1.5) for q in (-X_M3, X_M3)], ADD)
+    return V.base() - Manifold.batch_boolean([cyl_y(q, Z_E, YO + 1, YO + 8, 1.5) for q in (-X_E, X_E)], ADD)
 
 
 def lid_broken(rest=0.0):
@@ -220,7 +234,7 @@ GRIP = 4.5                     # Griffnase vor der Lasche
 D.clip_profile = clip_profile
 clip, clip_free, clip_pin = D.clip, D.clip_free, D.clip_pin
 
-_ROT = {"aussen": [-90, 0, 0], "innen": [-90, 0, 0], "lasche": [0, -90, 0]}
+_ROT = {"aussen": [-90, 0, 0], "innen": [-90, 0, 0], "block": [90, 0, 0], "lasche": [0, -90, 0]}
 # aussen: Rückseite auf der Platte (-y nach oben); innen: Innenseite mit Senkungen auf der Platte, Klotz oben
 
 

@@ -70,20 +70,29 @@ for x, z in R.SCREWS[2:]:
 ring = R.cyl_y(R.X_SCR, R.Z_SCR, tip, R.YO - 0.7, 1.25 + 1.5) - R.cyl_y(R.X_SCR, R.Z_SCR, tip - 1, R.YO, 1.3)
 ok(vol(ring - aus) < 0.05, "Wand um das Kernloch überall ≥ 1,5 mm")
 
-m3 = R.m3()
-for n, o in (("Basis", base), ("Einsatz", ins), ("Inlay", inl), ("30 Karten", cards), ("Außenrahmen", aus), ("Innenrahmen", inn), ("Lasche", clip)):
-    ok(inter(m3, o) < 0.05, f"M3-Schrauben mit Muttern ↔ {n}: {inter(m3, o):.3f}")
-w = max(inter(inl.translate([0, 0, dz]), m3) for dz in np.arange(0, 90, 1.0))
-say(f"Inlay bleibt beim Einbau in der Box. Zum Herausnehmen später erst die Muttern lösen (Überschneidung beim Hochziehen {w:.0f} mm³)")
-nuts = R.Manifold.batch_boolean([R.cyl_y(q, R.Z_M3, R.YO + V.BOSS_T, R.YO + V.BOSS_T + 16, 4.5) for q in (-R.X_M3, R.X_M3)], R.ADD)
-ok(inter(nuts, inl) < 0.05, "Muttern sind bei eingesetztem Inlay erreichbar: 16 mm Tiefe, Ø 9 frei")
-lm = max(inter(V.rot_lid(aus + inn + clip, a), m3) for a in range(0, 97, 2))
-ok(lm < 0.05, f"Deckel, Rahmen und Lasche schwenken frei an den Schrauben vorbei: {lm:.3f}")
-_yb = V.box(R.X_M3 - .05, R.YO, R.Z_M3 - .05, R.X_M3 + .05, R.YO + 60, R.Z_M3 + .05)
+es, blk = R.e_screws(), R.block()
+for n, o in (("Basis", base), ("Inlay", inl), ("30 Karten", cards), ("Außenrahmen", aus), ("Innenrahmen", inn), ("Lasche", clip)):
+    ok(inter(es, o) + inter(blk, o) < 0.05, f"Einsatzschrauben und Gegenblock ↔ {n}: {inter(es, o) + inter(blk, o):.3f}")
+ok(inter(es, ins) < 0.05, f"Einsatzschrauben ↔ Einsatz: {inter(es, ins):.3f}")
+t = tm(blk); ok(t.is_watertight and len(blk.decompose()) == 1, f"Gegenblock: wasserdicht, ein Körper, {vol(blk) / 1000 * RHO:.1f} g massiv")
+eg = R.Y_ETIP - R.Y_BW
+ok(eg >= 6, f"Einsatzschrauben 3,0 × 12: {eg:.1f} mm Gewinde im Gegenblock")
+ok(R.Y_BW + R.BL_D - R.Y_ETIP - 0.8 >= 1.2, f"Spitzen verdeckt, dahinter {R.Y_BW + R.BL_D - R.Y_ETIP - 0.8:.1f} mm Material")
+for q in (-R.X_E, R.X_E):
+    g = R.cyl_y(q, R.Z_E, R.Y_BW + 0.7, R.Y_ETIP, 1.25 + 2.0) - R.cyl_y(q, R.Z_E, R.Y_BW, R.Y_ETIP + 1, 1.3)
+    ok(vol(g - blk) < 0.05, f"Wand um das Kernloch x {q:+.1f}: ≥ 2 mm")
+w = max(inter(blk.translate([0, dy, 0]), inl) + inter(blk.translate([0, dy, 0]), base) for dy in np.arange(0, 12, 0.5))
+ok(w < 0.05, f"Gegenblock bei eingesetztem Inlay von hinten ansetzbar: {w:.3f}")
+w = max(inter(blk.translate([0, 12, dz]), inl) for dz in np.arange(0, 60, 1.0))
+ok(w < 0.05, f"Gegenblock von oben ins Kartenfach einführbar: {w:.3f}")
+lm = max(inter(V.rot_lid(aus + inn + clip + scr, a), blk) + inter(V.rot_lid(aus + inn + clip + scr, a), es) for a in range(0, 97, 1))
+ok(lm < 0.05, f"Deckel, Rahmen und Lasche schwenken frei an Block und Schrauben vorbei: {lm:.3f}")
 _c = cards ^ V.box(-30, R.YO, 60, 30, R.YO + 80, 80)
-say(f"Schraubenende steht innen {R.SET_BACK + .05 + R.M3_L - V.BOSS_T:.1f} mm vor; vorderste Karte dort {(_c.bounding_box()[1] - R.YO - V.BOSS_T):.1f} mm hinter der Wand")
-F_m3 = 2 * 3.0 * min(V.BOSS_T - (V.Y_RB - R.YO), 1.9) * 15
-ok(F_m3 > 100, f"Halt des Einsatzes: 2 × M3 auf Lochleibung ca. {F_m3:.0f} N (15 MPa angenommen), dazu Zahn und Schürze")
+say(f"Gegenblock steht {R.BL_D:.1f} mm ins Kartenfach vor; vorderste Karte dort {(_c.bounding_box()[1] - R.Y_BW - R.BL_D):.0f} mm hinter dem Block")
+F_e = 2 * 3.0 * 1.9 * 15
+ok(F_e > 100, f"Halt des Einsatzes nach oben: 2 Schrauben auf Lochleibung ca. {F_e:.0f} N (15 MPa angenommen), dazu Zahn und Schürze")
+F_z = 2 * math.pi * 3.0 * eg * 0.5 * 8
+say(f"Halt nach vorn: Gewinde im PETG rechnerisch ca. {F_z:.0f} N (8 MPa auf halber Fläche angenommen, quer zu den Schichten)")
 
 say(); say("## 3. Einbauwege")
 w = max(inter(ins.translate([0, -dy, 0]), base) for dy in np.arange(0.5, 6, 0.5)); ok(w < rib + 0.1, f"Einsatz waagerecht von vorn, nur die Rippen klemmen: {w:.2f}")

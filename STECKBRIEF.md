@@ -1471,3 +1471,13 @@ Recherche in den offenen Issues und im CHANGELOG von librespot (Stand 17.11.2026
 - **Tests:** 780 grün, 1 übersprungen (darunter 5 neue, auch in Chrome mit 36 Titeln). Nicht am Pi geprüft.
 - **Offen:** dasselbe für Spotify-Karten (Titeldaten müssten von Spotify kommen), nur auf Wunsch.
 - **Am Pi:** nur Update über die App, kein Einrichtungsskript.
+
+## Nachtrag 23.12.2026 – Kartenbox v2: Reparatursatz für den Verschluss (`kartenbox/reparatur_v2/`)
+
+- **Anlass Jan:** Die Rastzunge der gedruckten Kartenbox ist abgebrochen (Foto: Basis v2 und Deckel v2 im Einsatz, Fenster im Deckel). Er will nicht alles neu drucken.
+- **Lösung:** Basis und Deckel bleiben, kein Bohren. Außen- und Innenrahmen klemmen die Deckelwand durch das vorhandene Fenster mit 2 vorhandenen Senkschrauben 3,0 × 12 von innen. Am Außenrahmen hängt eine Klemmlasche (auf der Seite gedruckt). Ihr Haken greift unter einen Rasteinsatz in der Mulde der Basis.
+- **Schürze:** Der Außenrahmen läuft vor der Mulde herunter und hält den Einsatz unter Zug in der alten Rastnut. Der Einsatz hängt also nicht nur am Kleber.
+- **Halt des Rahmens nach unten:** Das Fenster ist unten offen, dort gibt es keinen Formschluss. Es halten Klemmung (gerechnet 60 N, Last ca. 4 N mit der Box auf dem Kopf) und Kleber.
+- **Gefunden und behoben:** Die Lasche aus `deckel_fuer_v2` hat am Knie eine Kerbe, dort bleiben nur ca. 1 mm Querschnitt. Hier durchgehend ≥ 1,5 mm. **Vor einem Druck von `deckel_fuer_v2` die Lasche dort ebenso ändern.**
+- **Werte:** Feder 18 × 1,5 mm, Dehnung 0,96 %, Öffnen ca. 4 N, Schließen ca. 6 N (PETG-Werte angenommen). `check_reparatur.py` alles bestanden: Kollision, Schwenk 0–96°, Einbauwege, Versatz ±0,5 mm. Schichtprüfung ohne Stützen druckbar.
+- **Offen:** Fenster am echten Deckel messen (Breite ≥ 31,2, Höhe 15,5–22 mm), dann drucken: `R0_reparatursatz_komplett_eine_platte.stl`, ca. 22 g.

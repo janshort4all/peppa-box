@@ -38,7 +38,7 @@ OK    Einsatz von vorn einschiebbar : 0.000
 OK    Rahmen, Innenleiste und Schrauben laufen frei: 0.000
 OK    Karten werden nicht berührt: 0.000
 OK    Lasche berührt beim Schwenken nur die Fangleiste: 0.000
-Haken muss beim Schließen bis 4.3 mm ausweichen
+Haken muss beim Schließen bis 4.2 mm ausweichen
 OK    Deckel anheben ohne Lasche: Haken stößt voll an
 
 ## 6. Ungünstige Toleranzen
@@ -53,8 +53,8 @@ Haken greift 4.5 mm unter die Fangleiste (vorher 1,2 mm). Eingriff bei Verzug (n
 - 1.5 mm / 0 mm: 4.5 mm
 - 2 mm / 0 mm: 4.0 mm
 - 3 mm / 0 mm: 3.0 mm
-- 0 mm / 0.3 mm: 4.0 mm
-- 0 mm / 0.5 mm: 2.1 mm
+- 0 mm / 0.3 mm: 4.5 mm
+- 0 mm / 0.5 mm: 4.0 mm
 - 2 mm / 0.3 mm: 4.0 mm
 OK    auch bei 3 mm Verzug nach vorn oder 2 mm nach vorn + 0,5 mm nach oben noch mindestens 2 mm Eingriff
 OK    Deckel 0,45 mm nach hinten: Haken berührt die Box nicht
@@ -77,7 +77,6 @@ Alle Prüfungen bestanden.
 - **R1_aussenrahmen.stl** (57 Schichten): frei 13 mm², größte Schicht 9.8 mm² [(9.1, 9.8), (10.5, 3.6)]; schmal 0 mm²
 - **R2_innenleiste.stl** (45 Schichten): frei 7 mm², größte Schicht 6.9 mm² [(7.9, 6.9)]; schmal 0 mm²
 - **R3_fangplatte.stl** (154 Schichten): frei 1 mm², größte Schicht 0.6 mm² [(5.5, 0.6), (29.1, 0.6)]; schmal 0 mm²
-- **R4a_klemmlasche.stl** (90 Schichten): frei 0 mm², größte Schicht 0.0 mm² []; schmal 0 mm²
-- **R4b_klemmlasche_mehr_hoehenluft_KERBE.stl** (90 Schichten): frei 3 mm², größte Schicht 2.9 mm² [(10.5, 2.9)]; schmal 0 mm²
+- **R4_klemmlasche.stl** (90 Schichten): frei 0 mm², größte Schicht 0.0 mm² []; schmal 0 mm²
 - **R5_stift.stl** (25 Schichten): frei 2 mm², größte Schicht 1.8 mm² [(0.3, 1.8)]; schmal 0 mm²
 - **R6_gegenblock.stl** (46 Schichten): frei 7 mm², größte Schicht 6.9 mm² [(7.9, 6.9)]; schmal 0 mm²

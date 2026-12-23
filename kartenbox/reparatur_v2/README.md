@@ -4,23 +4,23 @@ Stand 23.12.2026 abends. v5 ist gedruckt und montiert, der Haken griff aber nich
 Rahmen, Innenleiste, Gegenblock, Stift, Schrauben und alle Bohrungen aus v5 bleiben.
 
 ## Umbau von v5 auf v6
-Druckdatei: `out/druck/R0c_TAUSCH_fangplatte_und_2_laschen.stl` (ca. 12 g).
+Druckdatei: `out/druck/R0c_TAUSCH_fangplatte_und_lasche.stl` (ca. 7 g).
 1. Stift herausdrücken: von links mit einer Schraube oder einem Nagel (Ø unter 4 mm) gegen das Stiftende. Alte Lasche herausnehmen.
 2. Alte Platte unten abschrauben (2 Schrauben), Gegenblock innen dabei festhalten. Neue Fangplatte einsetzen, Leiste nach unten, dieselben
    Schrauben in dieselben Löcher. Kein Bohren.
-3. Neue Lasche **ohne Kerbe** einsetzen, Stift von rechts einschieben. Deckel zudrücken, bis es klickt.
-4. Rastet sie nicht ein, die Lasche **mit Kerbe** an der Griffnase nehmen. Ihr Haken sitzt 0,6 mm tiefer.
+3. Neue Lasche einsetzen, Stift von rechts einschieben. Deckel zudrücken, bis es klickt.
+4. Rastet sie nicht ein: Rahmenschrauben lösen, Rahmen etwas nach unten schieben, wieder anziehen.
 
 ![Verschluss](out/r_zu.png)
 
 | Datei (`out/druck/`) | Teil |
 |---|---|
-| `R0_reparatursatz_komplett_eine_platte.stl` | **alles auf einer Platte**, mit je 1 Ersatz-Lasche und Ersatz-Stift, ca. 29 g |
+| `R0_reparatursatz_komplett_eine_platte.stl` | **alles auf einer Platte**, mit Ersatz-Stift, ca. 24 g |
 | `R1_aussenrahmen.stl` | Platte vorn auf dem Deckel mit Lagern für die Lasche |
 | `R2_innenleiste.stl` | lange Leiste (52 mm), innen am Deckel |
-| `R0c_TAUSCH_fangplatte_und_2_laschen.stl` | nur die Tauschteile für v5 |
+| `R0c_TAUSCH_fangplatte_und_lasche.stl` | nur die Tauschteile für v5 |
 | `R3_fangplatte.stl` | sitzt in der Mulde der Basis, Fangleiste steht 5 mm vor |
-| `R4a_…`, `R4b_…KERBE.stl`, `R5_stift.stl` | Lasche normal, Lasche mit 0,6 mm mehr Höhenluft, Stift Ø 4 |
+| `R4_klemmlasche.stl`, `R5_stift.stl` | Lasche und Stift Ø 4 |
 | `R6_gegenblock.stl` | kurzer Block (36 mm), innen an der Basis |
 
 Dazu: **4 Senkschrauben 3,0 × 12**, Bohrer **3,5 mm**, Klebeband, ein Streifen Druckerpapier. Keine längeren Schrauben.

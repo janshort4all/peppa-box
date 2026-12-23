@@ -1494,3 +1494,12 @@ Recherche in den offenen Issues und im CHANGELOG von librespot (Stand 17.11.2026
 - **Neu:** „bereit“ kommt nur noch, wenn die Box wirklich auf eine Karte wartet. Liegt schon eine Karte oder fließt Ton, entfällt sie für dieses Einschalten (die Musik ist die Rückmeldung), auch später wird sie nicht nachgeholt. Die Entscheidung trifft jetzt die Hauptschleife (`_bereit_ansagen`), 1 s nach der Meldung von Spotify (`BEREIT_KARTE_S`), damit der Kartenleser eine liegende Karte sicher findet. Wird die Karte während der Ansage aufgelegt, bricht nur diese Ansage ab (`Ansager.abbrechen`), die Musik startet ohne Verzögerung.
 - **Unverändert:** Startton „Hallo! Ich werde gerade wach“, „Einen Moment …“, Ruhezeit, alle anderen Ansagen.
 - **Geprüft:** neue Tests in `test_player.py` und `test_toene.py`, nur simuliert. **Am Pi prüfen:** Einschalten mit Spotify-Karte, mit Karte aus eigenen Dateien und ohne Karte (dann muss „bereit“ kommen). Protokoll: „Ansage „bereit“ entfällt“.
+
+## Nachtrag 24.12.2026 (2) – Nach dem Schlummer-Timer geht die Box ganz aus
+
+- **Entscheidung Jan:** Ist der Schlummer-Timer abgelaufen, schaltet sich die Box **ganz aus, ohne Ansage** (eine Ansage könnte den Schlaf stören). Weiterhören danach muss nicht möglich sein.
+- **Ablauf:** wie bisher 20 s leiser, Pause, Prüfung am Tonfluss, Lautstärke zurück. Neu: Der Musikwunsch wird abgelegt (auch ein wartender), 2 min später (`NACH_TIMER_AUS_S`) `herunterfahren(…, None)`. Unabhängig von Auto-Aus. Wach bleibt sie, wenn in den 2 min Play getippt, eine Karte aufgelegt, ein neuer Timer gestellt oder über die Spotify-App gespielt wird. Offene Eltern-Seite (Update, Hochladen) schiebt das Ausschalten auf. Scheitert es: höchstens 3 Versuche.
+- **Fehler behoben (1):** Ein laufender Timer blieb beim Sparzustand gespeichert und stoppte nach dem Wecken Musik aus eigenen Dateien. Der Sparzustand löscht ihn jetzt.
+- **Fehler behoben (2):** Der Timer lief nach der Wanduhr, die nach dem Kaltstart beim Zeitabgleich springt; er konnte sofort ablaufen (offen seit 11.11.). Er rechnet jetzt mit der Zeit seit dem Hochfahren (`ende_dauer`, `timer_rest`). Die Ruhezeit braucht weiter die Wanduhr.
+- **Folge:** Morgens startet die Box aus „ganz aus“ (dauert länger als aus dem Sparzustand).
+- **Geprüft:** neue Tests in `test_automatik.py` und `test_player.py`, nur simuliert. **Am Pi prüfen:** Timer 15 min ablaufen lassen, Eltern-Seite schließen: ca. 2 min nach der Stille aus, kein Ton, kein Knacken; Ein-Taste schaltet wieder ein.

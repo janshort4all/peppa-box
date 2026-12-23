@@ -239,7 +239,7 @@ def zeiten_info(cfg, jetzt):
     im_fenster = einstellungen.in_ruhezeit(cfg, jetzt)
     aktiv = einstellungen.ruhezeit_aktiv(cfg, jetzt)
     return {
-        "timer": {"rest_s": max(0, int(t["ende"] - jetzt)), "minuten": t.get("minuten")} if t else None,
+        "timer": {"rest_s": max(0, int(automatik.timer_rest(t, jetzt))), "minuten": t.get("minuten")} if t else None,
         "ruhezeit": dict(r, aktiv=aktiv, ausgesetzt=r["an"] and im_fenster and not aktiv),
         "auto_aus": cfg["auto_aus"],
         "sparzustand": cfg["sparzustand"],
@@ -902,7 +902,7 @@ def timer_starten(daten):
     except ValueError as e:
         return {"ok": False, "meldung": str(e)}
     automatik.timer_starten(minuten, lautstaerke, einstellungen)
-    return {"ok": True, "meldung": f"Die Musik endet in {minuten} Minuten (die letzten Sekunden werden leiser)."}
+    return {"ok": True, "meldung": f"Die Musik endet in {minuten} Minuten (die letzten Sekunden werden leiser), danach geht die Box ganz aus."}
 
 
 FERN_OK = {"play": None, "vor": "Nächster Titel.", "zurueck": "Vorheriger Titel.", "vorspulen": "15 Sekunden vor.",

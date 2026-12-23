@@ -379,6 +379,45 @@ class Probelauf(unittest.TestCase):
             self.runde()
         self.assertNotIn("moment", self.ansager.gesagt)
 
+    # Jan 24.12.2026: Schlummer-Timer schaltet ganz aus, stumm (eine Ansage könnte das Kind wecken)
+    def _timer_ablaufen(self):
+        self.dauer = 1000.0
+        self.pl.auto.dauer = lambda: self.dauer
+        self.leser.karte = ("AA:BB", "https://open.spotify.com/playlist/37i9dQZF1DX")
+        self.runde(2)                                   # Karte liegt, der Wunsch „spielen“ steht
+        self.assertTrue(self.pl.auto.spotify.gewollt())
+        self.pl.ansager.gesagt.clear()
+        einstellungen.lauf_schreiben("timer", {"ende": 0, "ende_dauer": time.monotonic() - 1, "minuten": 15,
+                                               "vorher": None})
+        self.runde(2)
+        self.assertIsNone(einstellungen.lauf_lesen("timer"))
+        self.assertFalse(self.pl.auto.spotify.gewollt())
+
+    def test_schlummer_timer_schaltet_ohne_ansage_ganz_aus(self):
+        self._timer_ablaufen()
+        self.assertEqual(self.aus, [])
+        self.dauer += 121
+        self.runde(2)
+        self.assertEqual(self.aus, [1])                 # ganz aus, nicht Sparzustand
+        self.assertEqual(self.spar, [])
+        self.assertEqual(self.ansager.gesagt, [])       # kein Wort
+
+    def test_play_nach_dem_schlummer_timer_haelt_die_box_wach(self):
+        self._timer_ablaufen()
+        self.dauer += 60
+        self.pl.weiche.taste_play()
+        self.runde(1)
+        self.dauer += 600
+        self.runde(2)
+        self.assertEqual(self.aus, [])
+
+    def test_sparzustand_loescht_den_schlummer_timer(self):
+        import automatik
+        automatik.timer_starten(30, mock.Mock(), einstellungen)
+        self.pl.sparzustand("Test")
+        self.assertEqual(self.spar, [1])
+        self.assertIsNone(einstellungen.lauf_lesen("timer"))
+
     def test_bereit_ansage_einmal_und_nicht_in_ruhezeit(self):
         for _ in range(2):
             self.pl._bereit()

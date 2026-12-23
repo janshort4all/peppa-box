@@ -286,6 +286,83 @@ class TimerTest(Basis):
         self.assertEqual(self.sp.pausen, 1)
         self.assertIsNone(einst.lauf_lesen("timer"))
 
+    # Jan 24.12.2026: nach dem Schlummer-Timer geht die Box ganz aus
+    def mit_ausschalten(self):
+        self.aus = []
+        self.a.nach_timer = lambda: self.aus.append(self.uhr.t)
+        self.sp.spielt_jetzt = True
+
+    def test_nach_dem_timer_geht_die_box_aus(self):
+        self.mit_ausschalten()
+        ende = self.uhr.t + 30
+        self.starte_timer(30)
+        self.laufen(30 + automatik.NACH_TIMER_AUS_S - 5)
+        self.assertEqual(self.aus, [])
+        self.laufen(15)
+        self.assertEqual(len(self.aus), 1)
+        self.assertGreaterEqual(self.aus[0] - ende, automatik.NACH_TIMER_AUS_S)
+
+    def test_auch_wenn_die_musik_schon_vorher_zu_ende_war(self):
+        self.mit_ausschalten()
+        self.sp.spielt_jetzt = False
+        self.starte_timer(30)
+        self.laufen(170)
+        self.assertEqual(len(self.aus), 1)
+
+    def test_neuer_wunsch_oder_timer_oder_ton_haelt_die_box_wach(self):
+        for art in ("wunsch", "timer", "ton"):
+            with self.subTest(art):
+                einst.lauf_loeschen("timer")
+                self.a._aus_ab, self.sp.gewollt, self.a.ton = None, lambda: False, lambda: False
+                self.mit_ausschalten()
+                self.starte_timer(10)
+                self.laufen(60)
+                if art == "wunsch":
+                    self.sp.gewollt = lambda: True
+                elif art == "timer":
+                    self.starte_timer(3600)
+                else:
+                    self.a.ton = lambda: True
+                self.laufen(2)
+                self.sp.gewollt, self.a.ton = lambda: False, lambda: False
+                self.laufen(300)
+                self.assertEqual(self.aus, [])
+
+    def test_offene_eltern_seite_schiebt_das_ausschalten_auf(self):
+        self.mit_ausschalten()
+        self.starte_timer(10)
+        for _ in range(300):
+            einst.lauf_beruehren("seite")
+            os.utime(einst.lauf_pfad("seite"), (self.uhr.t, self.uhr.t))
+            self.laufen(1)
+        self.assertEqual(self.aus, [])
+        self.laufen(automatik.SEITE_AKTIV_S + 5)
+        self.assertEqual(len(self.aus), 1)
+
+    def test_ausschalten_scheitert_hoechstens_drei_versuche(self):
+        self.mit_ausschalten()
+        self.starte_timer(10)
+        self.laufen(1500)
+        self.assertEqual(len(self.aus), automatik.NACH_TIMER_VERSUCHE)
+
+    def test_abgebrochener_timer_schaltet_nicht_aus(self):
+        self.mit_ausschalten()
+        self.starte_timer(30)
+        self.laufen(20)
+        automatik.timer_abbrechen(self.laut, einst)
+        self.laufen(400)
+        self.assertEqual(self.aus, [])
+
+    def test_zeitsprung_nach_dem_kaltstart_beendet_den_timer_nicht(self):
+        a = automatik.Automatik(self.sp, self.laut, einst, jetzt=self.uhr, schlaf=lambda s: None,
+                                log=lambda t: None, dauer=automatik.time.monotonic)
+        self.sp.spielt_jetzt = True
+        automatik.timer_starten(30, self.laut, einst, jetzt=self.uhr.t)
+        self.uhr.t += 8 * 3600
+        a.tick("D")
+        self.assertEqual(self.sp.pausen, 0)
+        self.assertGreater(automatik.timer_rest(einst.lauf_lesen("timer"), self.uhr.t), 1790)
+
     def test_timer_ueberlebt_neustart_des_players(self):
         self.sp.spielt_jetzt = True
         self.laut.v["kopfhoerer"] = 40

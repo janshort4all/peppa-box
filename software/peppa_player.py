@@ -152,6 +152,15 @@ class SpotifyFuerAutomatik:
             return 0, None
         return self.sp.pause(dev)
 
+    def abgelaufen(self):
+        """Schlummer-Timer ist durch: kein Musikwunsch mehr, auch kein wartender (Störung, Karte zu Ende)."""
+        (self.weiche or self.st).extern_pausiert()
+
+    def gewollt(self):
+        """Will jemand (wieder) Musik? Karte aufgelegt oder Play, auch wenn sie noch nicht spielt."""
+        w = (self.weiche.lokal if self._lokal() else self.st).wunsch
+        return w == "spielen" or (isinstance(w, tuple) and w[0] == "spielen")
+
     def stopp_erzwingen(self):
         """Letztes Mittel des Schlummer-Timers: Die Pause wirkt nicht, es fließt weiter Ton. Raspotify neu
         starten beendet die Musik sicher; angespielt wird danach nichts (kein Spielen-Wunsch mehr)."""
@@ -260,7 +269,9 @@ class Player:
                                         log=log, dauer=time.monotonic,
                                         ausschalten=lambda: self.sparzustand("Auto-Aus", None),
                                         ton=self._ton_irgendwo if sp is spotify else None,
-                                        wartet=self.weiche.wartezeit)
+                                        wartet=self.weiche.wartezeit,
+                                        # ohne Ansage: das Kind schläft (Jan 24.12.2026)
+                                        nach_timer=lambda: self.herunterfahren("Schlummer-Timer abgelaufen", None))
         self.regler = bedienung.Regler(lautstaerke, einstellungen, log=log)
         self.akkuwache = akku.Akkuwache(lesen=akku_lesen_gesperrt, ansage=self.ansager.sagen,
                                         ausschalten=self.herunterfahren, log=log,
@@ -596,6 +607,10 @@ class Player:
 
     def _fuers_aufwachen_zuruecksetzen(self):
         einstellungen.lauf_loeschen("gestartet")                      # Startlautstärke wieder setzen
+        try:                                    # sonst stoppt der alte Timer nach dem Wecken die Musik (24.12.2026)
+            automatik.timer_abbrechen(lautstaerke, einstellungen)
+        except Exception as e:
+            self.log(f"Schlummer-Timer nicht gelöscht: {e!r}")
         try:
             os.remove(einstellungen.lauf_pfad("ansage-bereit"))      # „bereit“ wieder ansagen
         except OSError:

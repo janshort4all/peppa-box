@@ -61,7 +61,7 @@ export function start(w, signal) {
     <section class="k"><h2>${symbol('timer')} Schlummer-Timer</h2>
       <div id="tknoepfe" class="knoepfe">${[15, 30, 45, 60].map(m => `<button class="btn" data-min="${m}">${m}${NB}Min</button>`).join('')}</div>
       <div id="taktiv" class="versteckt"><div class="wert" id="trest"></div><button class="btn" id="tstopp" style="margin-top:10px;width:100%">Timer abbrechen</button></div>
-      <p class="leise klein" style="margin-bottom:0">Nach der gewählten Zeit wird die Musik leiser und es ist Pause.</p></section>
+      <p class="leise klein" style="margin-bottom:0">Nach der gewählten Zeit wird die Musik leiser und endet. 2 Minuten später geht die Box ohne Ansage ganz aus.</p></section>
 
     <section class="k"><h2>Box</h2>
       <div class="steuerung">

@@ -1,31 +1,20 @@
-# Reparatursatz Verschluss für die gedruckte Kartenbox v2
+# Reparatursatz Verschluss für die gedruckte Kartenbox v2 (Fassung v5)
 
-Stand 23.12.2026, noch nicht gedruckt. Basis, Deckel, Inlay und Scharnier bleiben. Ersetzt wird nur die abgebrochene Rastzunge. **Geschraubt und gesteckt, kein Kleber** (Jan, 23.12.).
+Stand 23.12.2026, noch nicht gedruckt. Basis, Deckel, Inlay und Scharnier bleiben. Nur vorhandene Schrauben, kein Kleber, keine Muttern.
+**Ältere Dateien (v1 bis v4) nicht mehr verwenden, auch keine einzelnen Teile daraus.**
 
 ![Verschluss](out/r_zu.png)
 
 | Datei (`out/druck/`) | Teil |
 |---|---|
-| `R0_reparatursatz_komplett_eine_platte.stl` | **alles auf einer Platte**, mit je 1 Ersatz-Lasche und Ersatz-Stift, ca. 26 g |
-| `R1_aussenrahmen.stl` | Platte vorn mit Lagern für die Lasche, Schürze vor der Mulde |
-| `R2_innenrahmen.stl` | Gegenplatte innen, Klotz greift ins Fenster |
+| `R0_reparatursatz_komplett_eine_platte.stl` | **alles auf einer Platte**, mit je 1 Ersatz-Lasche und Ersatz-Stift, ca. 27 g |
+| `R1_aussenrahmen.stl` | Platte vorn auf dem Deckel mit Lagern für die Lasche |
+| `R2_innenleiste.stl` | lange Leiste (52 mm), innen am Deckel |
 | `R3_rasteinsatz.stl` | sitzt in der Mulde der Basis, waagerechte Haltekante |
 | `R4_klemmlasche.stl`, `R5_stift.stl` | Lasche und Stift Ø 4 |
-| `R6_gegenblock.stl` | innen hinter der Mulde, nimmt die Schrauben des Einsatzes auf |
-| `R0b_nur_einsatz_und_gegenblock.stl` | nur R3 + R6, falls Rahmen und Lasche schon gedruckt sind |
+| `R6_gegenblock.stl` | kurzer Block (36 mm), innen an der Basis |
 
-Dazu:
-
-- **Rahmen:** Senkschrauben 3,0 × 12 (Kunststoff/Holz). 2 Stück reichen: erst in den mittleren Löchern, nach dem Bohren nacheinander nach außen
-  umsetzen. Mit 4 Stück bleiben alle drin. Keine längeren nehmen, sie kämen vorn heraus.
-- **Einsatz:** 2 Senkschrauben 3,0 × 12 (dieselben). Sie greifen innen in den gedruckten Gegenblock. Keine Muttern, kein M3.
-- Bohrer 3 mm.
-
-## Vor dem Druck messen
-- Fensterbreite: mindestens **31,2 mm** (Modell 32)
-- Fensterhöhe, Deckelunterkante bis Bruchkante: **15,5 bis 22 mm** an jeder Stelle (Modell 18)
-
-Kleine Reste an der Bruchkante schneidet man weg. Passt es nicht: `BOSS_X`, `Z_B1`, `Z_P1` in `reparatur.py` ändern.
+Dazu: **4 Senkschrauben 3,0 × 12**, Bohrer **3,5 mm**, Klebeband, ein Streifen Druckerpapier. Keine längeren Schrauben.
 
 ## Druckeinstellungen (ElegooSlicer)
 Drucker „Elegoo Centauri Carbon 2 0.4 nozzle“, Prozess „0.20mm Standard @Elegoo CC2 0.4 nozzle“, „Texturierte PEI-Platte“, PETG,
@@ -46,24 +35,27 @@ Systemprofil der Rolle. In Klammern der Profilwert; alles andere bleibt. Teile *
 
 Rolle vorher trocknen (60 °C, 8 h). Rand danach sauber entfernen, vor allem an der Unterkante des Einsatzes und am Stift.
 
-## Einbau
-1. Reste der alten Zunge an der Bruchkante bündig wegschneiden.
-2. **Einsatz** von vorn in die Mulde drücken: Zahn nach hinten in die alte Rille, Senkungen nach vorn, bis er hinten anliegt. Rippen an den Enden
-   halten ihn beim Bohren fest (zu stramm: mit dem Messer etwas abziehen). Karten herausnehmen, das Inlay bleibt drin. Durch die zwei Löcher des
-   Einsatzes mit 3 mm gerade durch die Wand bohren, Späne entfernen. **Gegenblock** innen mit der Lochseite an die Wand halten und die zwei
-   Schrauben von vorn hineindrehen, von Hand, bis die Köpfe bündig liegen und nichts mehr wackelt. Steht ein Kopf vor, das Loch in der Wand
-   vorn mit einem größeren Bohrer von Hand leicht ansenken: Sonst streift der Außenrahmen. Das Inlay geht später erst nach Lösen des Blocks heraus.
-3. **Rahmen:** Außenrahmen von vorn, Innenrahmen von innen. Zuerst nur die **zwei mittleren** Schrauben (durch das Fenster) von innen handfest
-   eindrehen. Lasche zwischen die Lager halten, Stift von rechts einschieben.
-4. **Einstellen:** Deckel schließen. Rastet der Haken nicht ein: Schrauben lösen, Rahmen bis 0,5 mm nach unten schieben. Klappert der Deckel:
-   Rahmen etwas nach oben. Dann am Deckel ziehen, ohne die Lasche zu berühren. Er muss zu bleiben.
-5. **Sichern:** Erst wenn alles passt, durch die zwei **äußeren** Löcher des Innenrahmens mit 3 mm durch die Deckelwand bohren. Klebeband am Bohrer
-   **5,5 mm** hinter der Spitze als Anschlag, langsam drehen, damit das PETG nicht schmilzt. Späne entfernen, die zwei äußeren Schrauben eindrehen.
-   Jetzt kann der Rahmen nicht mehr verrutschen.
+## Einbau (alles von vorn)
+Vorher: Karten herausnehmen, das Inlay bleibt drin. Reste der alten Zunge bündig abschneiden.
 
-Schrauben von Hand eindrehen und aufhören, wenn der Kopf anliegt: Das Gewinde sitzt im Kunststoff.
+**A – Unterteil (Deckel offen)**
+1. Einsatz in die Mulde drücken: Zahn nach hinten, Senkungen nach vorn. Geht er zu stramm, die kleinen Rippen an den Enden etwas abziehen.
+2. Durch seine zwei Löcher mit 3,5 mm durch die Wand bohren.
+3. Kurzen Block innen mit der Lochseite an die Wand halten, zwei Schrauben von vorn eindrehen.
 
-Öffnen: Griffnase unten nach vorn ziehen, Deckel anheben. Schließen: Deckel vorn andrücken.
+**B – Deckel (Deckel zu)**
+1. Lasche zwischen die Lager des Außenrahmens halten, Stift von rechts einschieben, bis der Kopf anliegt.
+2. Papierstreifen **einmal falten** (0,2 mm) und links und rechts vom Verschluss vorn zwischen Deckel und Box legen. Deckel schließen. Das Papier gibt
+   dem Haken später genau das nötige Spiel.
+3. Rahmen auf das Loch setzen, Haken unter dem Einsatz einrasten lassen, Rahmen nach oben schieben, bis der Haken anliegt. Mit Klebeband festhalten.
+4. Durch die zwei Löcher des Rahmens mit 3,5 mm durch den Deckel bohren. Der Rahmen stellt sich so selbst ein, nichts ist zu messen.
+5. Lasche lösen, Deckel öffnen, Papier heraus, Späne entfernen. Lange Leiste innen mit der Lochseite an die Deckelwand halten, zwei Schrauben von
+   vorn eindrehen, Klebeband ab.
+
+Langsam bohren, damit das PETG nicht schmilzt. Schrauben von Hand drehen und aufhören, wenn der Kopf anliegt.
+Öffnen: Griffnase unten nach vorn ziehen, Deckel anheben. Schließen: Deckel vorn andrücken, bis es klickt.
+Klappert der Deckel oder rastet er nicht: Die Löcher haben ca. 0,5 mm Luft. Rahmenschrauben lösen, Rahmen etwas verschieben, wieder anziehen.
+Das Inlay lässt sich erst herausnehmen, wenn der kurze Block abgeschraubt ist.
 
 ## Skripte
 `python3 check_reparatur.py`, dann `python3 export_reparatur.py`, `python3 render_reparatur.py`. Ergebnis: `out/PRUEFBERICHT.md`.

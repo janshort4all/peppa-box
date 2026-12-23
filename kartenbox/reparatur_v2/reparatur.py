@@ -2,9 +2,10 @@
 
 Ausgang: Zunge ist an der Wurzel abgebrochen, im Deckel bleibt ein Fenster (Modell 32 mm breit, 18 mm hoch, unten offen).
 Teile:
-  - Außenrahmen: Platte vorn auf dem Deckel, deckt das Fenster ab, trägt die Lagerböcke der Lasche. Unten läuft eine Schürze vor der
-    Mulde der Basis herunter: Sie hält den Rasteinsatz unter Zug in der alten Rastnut (Aufgabe des Stülprands beim neuen Deckel).
-  - Innenrahmen: Platte innen, Klotz greift ins Fenster (zentriert). 2 Senkschrauben 3,0 × 12 von innen klemmen die Deckelwand.
+  - Außenrahmen: Platte vorn auf dem Deckel, deckt das Fenster ab, trägt die Lagerböcke der Lasche.
+  - Innenleiste: innen am Deckel, nimmt die 2 Schrauben des Außenrahmens auf (Spitzen verdeckt).
+  - Gegenblock: innen an der Basis, nimmt die 2 Schrauben des Einsatzes auf.
+  Alle 4 Schrauben 3,0 × 12 werden von VORN gebohrt und gedreht (von innen stünde die hintere Deckelwand der Bohrmaschine im Weg).
   - Rasteinsatz: in der Mulde der Basis, Zahn in der alten Rastnut, waagerechte Haltefläche unten. Unter der Schürze 0,4 mm zurückgesetzt.
   - Klemmlasche + Stift: Bauart deckel_fuer_v2, aber 18 mm breit und 3 mm längere Feder (weniger Dehnung).
 Koordinaten wie model_v2 (x rechts, y nach hinten, z oben, Box geschlossen)."""
@@ -21,24 +22,19 @@ YO = V.Y_OUT_F                 # Außenfläche vorn (Mitte), Deckel und Basis b�
 YI = YO + V.T + 0.24           # Innenfläche Deckelwand vorn; 0,24: Wand ist gewölbt, die ebene Platte liegt an ihren Seiten auf
 
 # --- Vorhandene Schraube (gemessen, STECKBRIEF 03.11.): 3,0 × 12 Senkkopf, Kopf Ø 6
-SCR_L, SCR_CLR, SCR_PILOT, SCR_HEAD, SCR_CONE_D = 12.0, 3.4, 2.5, 6.4, 1.5
-X_SCR, Z_SCR = 12.4, 89.5
-X_S2, Z_S2 = 20.4, 88.0         # Sicherungsschrauben neben dem Fenster, durch die Deckelwand (Loch 3 mm bohren): Formschluss statt Kleber
-R_S2 = 3.6                     # Dom am Außenrahmen; bleibt unter der Einschubbahn des Laschenstifts
-SCREWS = [(s * x, z) for x, z in ((X_SCR, Z_SCR), (X_S2, Z_S2)) for s in (-1, 1)]
+SCR_L, SCR_CLR, SCR_PILOT, SCR_HEAD, SCR_CONE_D = 12.0, 3.6, 2.5, 6.4, 1.5
+DRILL = 3.5                    # Bohrer: Durchgang mit Luft, damit die Schraube nur im Gegenstück greift und die Wand sicher klemmt
+X_S, Z_S = 21.4, 88.0          # Rahmenschrauben neben dem Fenster und neben den Lagerböcken
 # --- Außenrahmen
 T_P = 2.4                      # Platte (12 Schichten)
-PX_ = 24.0                     # halbe Breite
-Z_P0, Z_P1 = V.P + 0.6, 105.0
+PX_ = 26.0                     # halbe Breite
+Z_P0, Z_P1 = V.P + 0.2, 105.0
 R_P = 4.0
-AP_X = 14.9                    # Schürze halbe Breite (Mulde 15,6)
+AP_X = 8.0                     # Schürze halbe Breite: verdeckt hinter der Lasche, Schraubenköpfe des Einsatzes bleiben frei
 Z_AP = 69.3                    # Unterkante Schürze
-# --- Innenrahmen
-T_I = 2.6
-Z_I0, Z_I1 = V.Z_LIP + 0.7, 103.5
-BOSS_X = 15.4                  # Klotz halbe Breite (Fenster 16,0)
-Z_B1 = 93.0                    # Klotz oben (Fenster bis 96,0): 3 mm Reserve für Reste an der Bruchkante
-BOSS_GAP = 0.4                 # Luft Klotz ↔ Außenrahmen, damit die Schrauben die Deckelwand klemmen
+# --- Innenleiste
+Z_I0, Z_I1 = V.Z_LIP + 0.7, 93.2
+IL_X = 26.0
 # --- Rasteinsatz
 SET_BACK = 0.3                 # unter der Schürze zurückgesetzt (Schürze liegt in der Ebene der Außenfläche)
 Z_STEP = 68.8
@@ -47,7 +43,7 @@ Z_INS1 = 77.0
 # (Jan 23.12.: keine M3-Schrauben mit Muttern, nur die Schrauben der Peppa Box). |x| > 8: neben dem Haken.
 X_E, Z_E = 11.8, 72.9
 BL_X, BL_Z0, BL_Z1, BL_D = 18.0, 66.5, 77.2, 9.2
-HEAD_IN = 0.15                 # Kopf liegt so tief unter der Vorderfläche des Einsatzes
+HEAD_IN = 0.10                 # Kopf liegt so tief unter der Vorderfläche des Einsatzes
 RIB = 0.30                     # Quetschrippen an beiden Enden: Einsatz klemmt ohne Kleber in der Mulde (Übermaß 0,15 je Seite)
 
 # Lasche/Lager/Stift aus deckel.py mit angepassten Maßen
@@ -114,34 +110,30 @@ def outer_frame():
     b = rr_pts(-AP_X + c, Z_AP + c, AP_X - c, Z_P0 + 8, 0.7)
     apron = Manifold.batch_hull([_xz(a, YP + c, YO), _xz(b, YP, YO)])
     m = plate + apron + bearings()
-    tip = YI + T_I - 0.3 - SCR_L
-    for s in (-1, 1):
-        m = m + cyl_y(s * X_S2, Z_S2, tip - 2.2, YP + 0.5, R_S2 - 0.6, R_S2 - 0.6) + cyl_y(s * X_S2, Z_S2, tip - 1.6, YP + 0.5, R_S2) \
-            + cyl_y(s * X_S2, Z_S2, tip - 2.2, tip - 1.6, R_S2 - 0.6, R_S2)
     cut = [tear_y(-D.CHEEK_X1 - 1, -D.CHEEK_X0 + 0.5, V.HOLE_PRESS, 0.3),
            tear_y(D.CHEEK_X0 - 0.5, D.CHEEK_X1 + 1, V.HOLE_SLIP, 0.3),
            tear_y(D.CHEEK_X1 - V.HEAD_T - 0.2, D.CHEEK_X1 + 1, V.HEAD_D + 0.6, 0.3)]
-    tip = YI + T_I - SCR_L                          # Schraubenspitze
-    for x, z in SCREWS:
-        cut.append(cyl_y(x, z, tip - 0.8, YO + 0.01, SCR_PILOT / 2))
-        cut.append(cyl_y(x, z, YO - 0.6, YO + 0.01, SCR_PILOT / 2, SCR_PILOT / 2 + 0.6))   # Ansenkung (Grat, Elefantenfuß)
+    for x in (-X_S, X_S):
+        cut.append(cyl_y(x, Z_S, YP - 1, YO + 1, SCR_CLR / 2))
+        cut.append(cyl_y(x, Z_S, YP + HEAD_IN, YP + HEAD_IN + (SCR_HEAD - SCR_CLR) / 2, SCR_HEAD / 2, SCR_CLR / 2))
+        cut.append(cyl_y(x, Z_S, YP - 1, YP + HEAD_IN + 0.01, SCR_HEAD / 2))
     return m - Manifold.batch_boolean(cut, ADD)
 
 
-def inner_frame():
-    c = 1.0
-    a = rr_pts(-PX_, Z_I0, PX_, Z_I1, R_P)
-    b = rr_pts(-PX_ + c, Z_I0 + c, PX_ - c, Z_I1 - c, R_P - c)
-    m = Manifold.batch_hull([_xz(a, YI, YI + T_I - c), _xz(b, YI, YI + T_I)])
-    m = m + Manifold.batch_hull([_xz(rr_pts(-BOSS_X, Z_I0, BOSS_X, Z_B1, 1.5), YO + BOSS_GAP + 0.6, YI + 0.5),
-                                 _xz(rr_pts(-BOSS_X + .6, Z_I0 + .6, BOSS_X - .6, Z_B1 - .6, 0.9), YO + BOSS_GAP, YI + 0.5)])
-    cut, yh = [], YI + T_I
-    for x, z in SCREWS:
-        cut.append(cyl_y(x, z, YO - 1, yh + 1, SCR_CLR / 2))
-        r = SCR_HEAD / 2
-        cut.append(cyl_y(x, z, yh - 0.3 - (r - SCR_CLR / 2), yh - 0.3, SCR_CLR / 2, r))
-        cut.append(cyl_y(x, z, yh - 0.3, yh + 1, r))
-    return m - Manifold.batch_boolean(cut, ADD)
+Y_STIP = YP + HEAD_IN + SCR_L   # Spitzen der Rahmenschrauben
+
+
+def bar(hx, z0, z1, y0, d, xs, zs, tip, c=2.0):
+    """Leiste/Block mit verdeckten Kernlöchern, Kanten nach innen gefast."""
+    m = Manifold.batch_hull([_xz(rr_pts(-hx, z0, hx, z1, 2.0), y0, y0 + d - c), _xz(rr_pts(-hx + c, z0 + c, hx - c, z1 - c, 1.2), y0, y0 + d)])
+    k = []
+    for q in (-xs, xs):
+        k += [cyl_y(q, zs, y0 - 0.01, tip + 0.8, SCR_PILOT / 2), cyl_y(q, zs, y0 - 0.01, y0 + 0.8, SCR_PILOT / 2 + 0.8, SCR_PILOT / 2)]
+    return m - Manifold.batch_boolean(k, ADD)
+
+
+def inner_bar():
+    return bar(IL_X, Z_I0, Z_I1, YI, Y_STIP + 0.8 + 1.3 - YI, X_S, Z_S, Y_STIP)
 
 
 def insert():
@@ -171,18 +163,13 @@ def insert():
     return m - Manifold.batch_boolean(cut, ADD)
 
 
-def screw(x, z):
-    yh = YI + T_I - 0.3
-    return cyl_y(x, z, yh - SCR_L, yh, 1.5) + cyl_y(x, z, yh - SCR_CONE_D, yh, 1.5, 3.0)
-
-
 def screws():
-    return Manifold.batch_boolean([screw(x, z) for x, z in SCREWS], ADD)
+    y0 = YP + HEAD_IN
+    return Manifold.batch_boolean([cyl_y(x, Z_S, y0, y0 + SCR_L, 1.5) + cyl_y(x, Z_S, y0, y0 + SCR_CONE_D, 3.0, 1.5) for x in (-X_S, X_S)], ADD)
 
 
 def drill():
-    """Löcher 3 mm für die Sicherungsschrauben in der Deckelwand."""
-    return cyl_y(X_S2, Z_S2, YO - 1, YI + 1, 1.5) + cyl_y(-X_S2, Z_S2, YO - 1, YI + 1, 1.5)
+    return cyl_y(X_S, Z_S, YO - 1, YI + 1, DRILL / 2) + cyl_y(-X_S, Z_S, YO - 1, YI + 1, DRILL / 2)
 
 
 Y_BW = YO + V.BOSS_T           # Innenseite der Wand hinter der Mulde
@@ -190,15 +177,7 @@ Y_ETIP = YO + SET_BACK + HEAD_IN + SCR_L
 
 
 def block():
-    """Gegenblock innen: 7 mm Gewinde, Schraubenspitzen verdeckt, Kanten zum Kartenfach gerundet/gefast."""
-    c = 2.0
-    a = rr_pts(-BL_X, BL_Z0, BL_X, BL_Z1, 2.0)
-    b = rr_pts(-BL_X + c, BL_Z0 + c, BL_X - c, BL_Z1 - c, 1.2)
-    m = Manifold.batch_hull([_xz(a, Y_BW, Y_BW + BL_D - c), _xz(b, Y_BW, Y_BW + BL_D)])
-    cut = []
-    for q in (-X_E, X_E):
-        cut += [cyl_y(q, Z_E, Y_BW - 0.01, Y_ETIP + 0.8, SCR_PILOT / 2), cyl_y(q, Z_E, Y_BW - 0.01, Y_BW + 0.6, SCR_PILOT / 2 + 0.6, SCR_PILOT / 2)]
-    return m - Manifold.batch_boolean(cut, ADD)
+    return bar(BL_X, BL_Z0, BL_Z1, Y_BW, BL_D, X_E, Z_E, Y_ETIP)
 
 
 def e_screws():
@@ -207,7 +186,7 @@ def e_screws():
 
 
 def base_drilled():
-    return V.base() - Manifold.batch_boolean([cyl_y(q, Z_E, YO + 1, YO + 8, 1.5) for q in (-X_E, X_E)], ADD)
+    return V.base() - Manifold.batch_boolean([cyl_y(q, Z_E, YO + 1, YO + 8, DRILL / 2) for q in (-X_E, X_E)], ADD)
 
 
 def lid_broken(rest=0.0):
@@ -234,8 +213,8 @@ GRIP = 4.5                     # Griffnase vor der Lasche
 D.clip_profile = clip_profile
 clip, clip_free, clip_pin = D.clip, D.clip_free, D.clip_pin
 
-_ROT = {"aussen": [-90, 0, 0], "innen": [-90, 0, 0], "block": [90, 0, 0], "lasche": [0, -90, 0]}
-# aussen: Rückseite auf der Platte (-y nach oben); innen: Innenseite mit Senkungen auf der Platte, Klotz oben
+_ROT = {"aussen": [-90, 0, 0], "innen": [90, 0, 0], "block": [90, 0, 0], "lasche": [0, -90, 0]}
+# aussen: Rückseite auf der Platte; innen, block: Wandseite mit den Kernlöchern auf der Platte
 
 
 def orient(name, m):

@@ -8,15 +8,18 @@ import export as EX
 import gegenpruefung as G
 OUT, DR = os.path.join(R.HERE, "out"), os.path.join(R.HERE, "out", "druck")
 
-parts = [("aussen", R.outer_frame(), "R1_aussenrahmen.stl"), ("innen", R.inner_bar(), "R2_innenleiste.stl"), ("einsatz", R.insert(), "R3_rasteinsatz.stl"),
-         ("lasche", R.clip_free()[0], "R4_klemmlasche.stl"), ("stift", R.clip_pin(), "R5_stift.stl"), ("block", R.block(), "R6_gegenblock.stl")]
+parts = [("aussen", R.outer_frame(), "R1_aussenrahmen.stl"), ("innen", R.inner_bar(), "R2_innenleiste.stl"), ("einsatz", R.insert(), "R3_fangplatte.stl"),
+         ("lasche", R.clip_free()[0], "R4a_klemmlasche.stl"), ("lasche_b", R.clip_free(0.6)[0], "R4b_klemmlasche_mehr_hoehenluft_KERBE.stl"), ("stift", R.clip_pin(), "R5_stift.stl"), ("block", R.block(), "R6_gegenblock.stl")]
 for n, m, f in parts:
     EX.stl(R.orient(n, m), os.path.join(DR, f))
 # alles auf einer Platte: je 2 Laschen, Stifte (Ersatz)
-pos = [("aussen", 0, 0), ("innen", 0, 32), ("einsatz", 0, -34), ("lasche", 64, 14), ("lasche", 64, -14), ("stift", -56, 8), ("stift", -56, -8), ("block", -58, 32)]
+pos = [("aussen", 0, 0), ("innen", 0, 32), ("einsatz", 0, -34), ("lasche", 66, 16), ("lasche_b", 66, -16), ("stift", -56, 8), ("stift", -56, -8), ("block", -58, 32)]
 d = {n: m for n, m, _ in parts}
 plate = R.V.Manifold.batch_boolean([R.orient(n, d[n]).translate([x, y, 0]) for n, x, y in pos], R.ADD)
 EX.stl(plate, os.path.join(DR, "R0_reparatursatz_komplett_eine_platte.stl"), len(pos))
+tausch = R.V.Manifold.batch_boolean([R.orient(n, d[n]).translate([x, y, 0]) for n, x, y in (("einsatz", 0, 0), ("lasche", 0, 28), ("lasche_b", 0, -28))], R.ADD)
+EX.stl(tausch, os.path.join(DR, "R0c_TAUSCH_fangplatte_und_2_laschen.stl"), 3)
+print("Tauschteile", [round(v, 1) for v in tausch.bounding_box()], round(tausch.volume() / 1000 * 1.27, 1), "g")
 b = plate.bounding_box(); print("Platte", [round(v, 1) for v in b], "g massiv", round(plate.volume() / 1000 * 1.27, 1))
 EX.COL.update({"einsatz": (236, 220, 191), "rahmen": (236, 220, 191)})
 txt = ["", "## 9. Schichtprüfung der fertigen STL (0,2 mm, wie im Slicer)"]

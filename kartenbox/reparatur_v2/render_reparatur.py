@@ -29,6 +29,8 @@ def shot(name, ang=0, eye=(330, -360, 260), focus=(0, 0, 55), zoom=1.0, clip_x=N
 
 VIEWS = {
     "r_zu.png": dict(eye=(210, -400, 210)),
+    "r_nah.png": dict(eye=(190, -190, 95), focus=(0, -57, 74), zoom=3.0),
+    "r_schnitt_haken.png": dict(eye=(400, -56, 72), focus=(0, -56, 72), clip_x=0.0, skip=("cards",), zoom=4.2),
     "r_offen.png": dict(ang=80, eye=(170, -420, 300), focus=(0, 0, 85)),
     "r_verschluss.png": dict(eye=(130, -240, 120), focus=(0, -52, 82), zoom=2.6),
     "r_schnitt.png": dict(eye=(400, -52, 82), focus=(0, -52, 82), clip_x=0.0, skip=("cards",), zoom=3.2),

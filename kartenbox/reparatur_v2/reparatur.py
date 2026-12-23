@@ -10,6 +10,7 @@ Teile:
   - Klemmlasche + Stift: Bauart deckel_fuer_v2, aber 18 mm breit und 3 mm längere Feder (weniger Dehnung).
 Koordinaten wie model_v2 (x rechts, y nach hinten, z oben, Box geschlossen)."""
 import math, os, sys
+import numpy as np
 from manifold3d import Manifold, CrossSection
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "deckel_fuer_v2"))
@@ -136,30 +137,41 @@ def inner_bar():
     return bar(IL_X, Z_I0, Z_I1, YI, Y_STIP + 0.8 + 1.3 - YI, X_S, Z_S, Y_STIP)
 
 
+# --- v6 (23.12. abends, nach Jans Fotos): Der gedruckte und montierte Haken griff nicht, die Lasche stand gut 1 mm von der Box ab
+# (Eingriff war nur 1,2 mm). Neu: Fangleiste 5 mm vor der Box, Haken 4,5 mm tief, Lasche mit 1,5 mm Federweg vorgespannt.
+# Rahmen, Innenleiste, Gegenblock, Stift, Schrauben und ALLE Bohrungen bleiben.
+FL_OUT = 5.0                   # Fangleiste steht so weit vor der Außenfläche
+FL_Z0, FL_ZF, FL_Z1 = 60.0, 64.5, 68.0   # Unterkante (Haltefläche), Oberkante der Stirn, Oberkante der Auflaufschräge
+FL_BACK = 0.2                  # Luft zur Außenfläche der Basis
+HK_TIP = 0.5                   # Hakenspitze endet so weit vor der Box
+HK_PLAY, HK_SLOPE = 0.25, 6.0  # Luft über dem Haken an der Wurzel; Neigung zur Spitze (selbsthemmend, gleicht Höhenversatz aus)
+HK_H = 2.4                     # Höhe der Hakenstirn
+PRE_D = 1.5                    # Vorspannweg an der Fangleiste: Lasche folgt, wenn der Deckel nach vorn verzogen ist
+SP_T = 1.4                     # Federdicke
+Z_ROOT_CL = 87.0
+
+
 def insert():
-    """Prisma entlang x: unten Lippe (Haltefläche), darüber zurückgesetzt, Zahn in der Rastnut; Rückfläche = Klebefläche."""
+    """Fangplatte: Prisma entlang x (stehend gedruckt, Schichten = volles Profil, nichts kann abscheren)."""
     yb = V.Y_RB - 0.1
-    yf, ys = YO + 0.02, YO + SET_BACK
+    ys, yk = YO + SET_BACK, YO - FL_BACK
     (y0, z0), (y1, z1), (_, zh1), (_, zh0) = V.groove_profile()
     yt = y1 - 0.2
     zf = lambda y: z0 + (y - y0) * (z1 - z0) / (y1 - y0) + 0.25
     zh = lambda y: zh0 + (y - y0) * (zh1 - zh0) / (y1 - y0) - 0.15
-    pts = [(yf, D.Z_INS0), (yb, D.Z_INS0), (yb, zf(yb)), (yt, zf(yt)), (yt, zh(yt)), (yb, zh(yb)), (yb, Z_INS1),
-           (ys + 0.9, Z_INS1), (ys, Z_INS1 - 1.8), (ys, Z_STEP + 0.1), (yf, Z_STEP - 0.5)]
+    o = YO - FL_OUT
+    pts = [(o + 0.5, FL_Z0), (yk, FL_Z0), (yk, D.Z_INS0), (yb, D.Z_INS0), (yb, zf(yb)), (yt, zf(yt)), (yt, zh(yt)), (yb, zh(yb)), (yb, Z_INS1),
+           (ys + 0.9, Z_INS1), (ys, Z_INS1 - 1.8), (ys, FL_Z1 + 0.2), (ys - 0.2, FL_Z1), (YO - 0.6, FL_Z1), (o, FL_ZF), (o, FL_Z0 + 0.5)]
     m = V._yz_prism(pts, -D.X_INS, D.X_INS)
-    zr0, zr1 = D.Z_INS0 + 0.6, 75.0
-    for s in (-1, 1):
-        x = s * D.X_INS
-        for y in (yb - 0.55, ys + 0.75):
-            tri = [(x - s * 0.3, y - 0.5), (x, y - 0.4), (x + s * RIB, y), (x, y + 0.4), (x - s * 0.3, y + 0.5)]
-            lo = [(px if abs(px) <= abs(x) else x + s * 0.02, py) for px, py in tri]
-            m = m + Manifold.batch_hull([Manifold.extrude(CrossSection([V._ccw(tri)]), zr1 - zr0 - 0.6).translate([0, 0, zr0 + 0.6]),
-                                         Manifold.extrude(CrossSection([V._ccw(lo)]), 0.05).translate([0, 0, zr0])])
     cut = []
     for q in (-X_E, X_E):
         cut.append(cyl_y(q, Z_E, YO - 1, V.Y_RB + 1.5, SCR_CLR / 2))
         cut.append(cyl_y(q, Z_E, ys + HEAD_IN, ys + HEAD_IN + (SCR_HEAD - SCR_CLR) / 2, SCR_HEAD / 2, SCR_CLR / 2))
-        cut.append(cyl_y(q, Z_E, ys - 2, ys + HEAD_IN + 0.01, SCR_HEAD / 2))
+        cut.append(cyl_y(q, Z_E, YO - 9, ys + HEAD_IN + 0.01, SCR_HEAD / 2))
+        # vordere Ecken der Fangleiste abschrägen
+        x = D.X_INS * (1 if q > 0 else -1); sg = 1 if q > 0 else -1
+        tri = [(x + sg, o - 1), (x - sg * 2.5, o - 1), (x - sg * 2.5, o), (x, o + 2.5), (x + sg, o + 2.5)]
+        cut.append(Manifold.extrude(CrossSection([V._ccw(tri)]), 20).translate([0, 0, 55]))
     return m - Manifold.batch_boolean(cut, ADD)
 
 
@@ -195,25 +207,48 @@ def lid_broken(rest=0.0):
     return m - drill()
 
 
-def clip_profile():
-    """Wie deckel.clip_profile, aber außen gerade bis zur Griffnase. Dort war am Knie eine Kerbe, die den Querschnitt auf unter 1 mm
-    schwächte (auch in deckel_fuer_v2); jetzt ist der untere Teil durchgehend dicker als die Feder."""
-    yi, yo, yb = YP - D.CL_GAP, YP - D.CL_GAP - D.CL_T, YO - D.CL_GAP
+def clip_profile(drop=0.0):
+    """Lasche in Einbaulage (y-z). drop: Haken so viel tiefer (Variante mit mehr Höhenluft)."""
+    yi, yo = YP - D.CL_GAP, YP - D.CL_GAP - SP_T
     yh, z0, z1, B = YP - 0.02, D.Z_BLK0, D.Z_BLK0 + D.BLK_H, D.BLK_T
-    hz1, hz0, yt = D.Z_HC, D.Z_HC - D.HOOK_FLAT, YO + D.HOOK_D
-    gz, g = D.Z_GRIP, GRIP
-    return [(yb, hz0 - (yt - yb) / math.tan(math.radians(D.LEAD_ANG))), (yt, hz0), (yt, hz1), (yb, hz1), (yb, D.Z_KNEE), (yi, D.Z_KNEE), (yi, z0 - 0.01),
+    a, b = YO - FL_OUT - 0.05, YO - HK_TIP
+    zr = FL_Z0 - HK_PLAY - drop
+    zt = zr - (b - a) * math.tan(math.radians(HK_SLOPE))
+    zl = zt - HK_H
+    ze = zl - (b - (a + 0.5)) / math.tan(math.radians(40))      # Einlaufschräge 40° gegen die Senkrechte
+    return [(b - 0.3, zl), (b, zl + 0.3), (b, zt - 0.3), (b - 0.3, zt), (a + 0.4, zr), (a, zr + 0.4), (a, 70.0), (yi, 86.0), (yi, z0 - 0.01),
             (yh, z0), (yh, z1), (yh - B + 1.5, z1), (yh - B, z1 - 1.5), (yh - B, z0 + 1.5), (yh - B + 1.5, z0),
             (yo - 2.5, z0 - 0.01), (yo - 1.2, z0 - 1.0), (yo - 0.4, z0 - 2.4), (yo, z0 - 4.0),
-            (yo, gz + g + 4.6), (yo - g + 0.6, gz + 5.0), (yo - g, gz + 4.0), (yo - g, gz + 2.2), (yo - g + 0.5, gz + 1.0), (yo - g + 1.6, gz + 0.2),
-            (yo - g + 3.0, gz), (YO - 0.05, gz + 0.6), (YO - 0.05, D.Z_PAD + 1.5), (yb, D.Z_PAD + 2.0)]
+            (a - SP_T, 70.2), (a - SP_T, 64.0), (a - 2.2, 62.0), (a - 3.0, 60.0), (a - 3.2, ze + 3.0), (a - 6.0, ze - 0.5), (a - 6.3, ze - 1.5), (a - 6.3, ze - 3.0),
+            (a - 5.6, ze - 4.0), (a - 4.6, ze - 4.3), (a - 0.6, ze - 4.3), (a + 0.2, ze - 3.8), (a + 0.5, ze - 3.0), (a + 0.5, ze)]
 
 
-GRIP = 4.5                     # Griffnase vor der Lasche
-D.clip_profile = clip_profile
-clip, clip_free, clip_pin = D.clip, D.clip_free, D.clip_pin
+def clip(drop=0.0):
+    pr = clip_profile(drop)
+    m = V._yz_prism(pr, -D.CL_X, D.CL_X) - cyl_x(-D.CL_X - 1, D.CL_X + 1, D.Y_PIN, D.Z_CPIN, D.HOLE_CLIP / 2, 48)
+    if drop:                                                     # Kennzeichen: Kerbe unten an der Griffnase
+        b = min(z for _, z in pr)
+        m = m - cyl_y(0, b, YO - 40, YO, 1.5)
+    return m
 
-_ROT = {"aussen": [-90, 0, 0], "innen": [90, 0, 0], "block": [90, 0, 0], "lasche": [0, -90, 0]}
+
+def clip_pivot():
+    return YP - D.CL_GAP - SP_T / 2, Z_ROOT_CL
+
+
+def clip_free(drop=0.0):
+    """Wie gedruckt: um die Wurzel so gedreht, dass sie an der Fangleiste PRE_D weiter innen stünde."""
+    m = clip(drop); py, pz = clip_pivot()
+    ang = math.atan2(PRE_D, pz - (FL_Z0 + FL_ZF) / 2)
+    lo = m ^ box(-50, -200, -50, 50, 200, pz); up = m - box(-50, -200, -50, 50, 200, pz)
+    c, s = math.cos(ang), math.sin(ang)
+    T = np.array([[1, 0, 0, 0], [0, c, -s, py - c * py + s * pz], [0, s, c, pz - s * py - c * pz]], dtype=np.float32)
+    return up + lo.transform(T), PRE_D
+
+
+clip_pin = D.clip_pin
+
+_ROT = {"aussen": [-90, 0, 0], "innen": [90, 0, 0], "block": [90, 0, 0], "lasche": [0, -90, 0], "lasche_b": [0, -90, 0], "einsatz": [0, -90, 0]}
 # aussen: Rückseite auf der Platte; innen, block: Wandseite mit den Kernlöchern auf der Platte
 
 
